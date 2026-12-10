@@ -40,7 +40,7 @@ export function loopQuarters(song) {
 
 /** Lo stile ha una griglia per questo metro? Se no si usa il pattern procedurale. */
 export function styleFitsMeter(styleId, timeSignature) {
-  const { meter } = getStyle(styleId);
+  const { meter } = typeof styleId === "string" ? getStyle(styleId) : styleId;
   return !meter || meter === timeSignature.join("/");
 }
 
@@ -59,10 +59,11 @@ function swingTime(time, mode, amount) {
 function drumBarHits(style, song, barIndex, { isLast, accent }) {
   const intensity = Number(song.intensity ?? 3);
   const [beatsPerBar] = song.timeSignature;
-  if (!style.drums || !styleFitsMeter(style.id, song.timeSignature)) return proceduralHits(style.id, beatsPerBar);
+  if (!style.drums || !styleFitsMeter(style, song.timeSignature)) return proceduralHits(style.id, beatsPerBar);
 
   const isFill = (intensity >= 3 && barIndex % 4 === 3) || isLast;
   const isB = intensity >= 4;
+  if (song.previewPattern) return gridHits(style.drums[song.previewPattern]);
   let hits = gridHits(style.drums[isFill ? "fill" : isB ? "B" : "A"]);
   if (intensity <= 2) hits = hits.filter((hit) => !hit.ghost);
   if (intensity <= 1) hits = hits.filter((hit) => ["kick", "snare", "rim", "ride", "hihat", "hhpedal"].includes(hit.inst));
@@ -81,8 +82,9 @@ function drumEvents(style, song, length, { accent = false, fillAtEnd = false } =
       accent: accent && barIndex === 0,
     };
     drumBarHits(style, song, barIndex, flags).forEach((hit) => {
+      if (hit.chance < 1 && random() >= hit.chance) return;
       let time = hit.at * bar;
-      if (style.swing && styleFitsMeter(style.id, song.timeSignature)) {
+      if (style.swing && styleFitsMeter(style, song.timeSignature)) {
         time = swingTime(time, style.swing, Number(song.swingAmount));
       }
       time += (random() - 0.5) * 0.016 * human;
@@ -131,9 +133,9 @@ function voicings(song, slots) {
  * Tracce prodotte: "chord" (solo segnalazione per il monitor), "comp", "pad", "bass", "drums".
  */
 export function buildEvents(song, { length = cycleQuarters(song), accent, fillAtEnd } = {}) {
-  const style = getStyle(song.style);
+  const style = song.styleDef ?? getStyle(song.style);
   const bar = barQuarters(song.timeSignature);
-  const fits = styleFitsMeter(style.id, song.timeSignature);
+  const fits = styleFitsMeter(style, song.timeSignature);
   const intensity = Number(song.intensity ?? 3);
   const slots = chordSlots(song, length);
   const chordNotes = voicings(song, slots);

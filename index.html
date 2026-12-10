@@ -207,6 +207,28 @@
           </div>
         </details>
 
+        <details id="sequencer" class="sequencer">
+          <summary>Pattern editor</summary>
+          <p id="seqEmpty" class="hint" hidden>This style has no editable pattern.</p>
+          <div id="seqBody">
+            <p class="hint">Tap a step: accent, medium, ghost, random, off. While open, Play loops the pattern you are editing.</p>
+            <div class="structure-add"><button id="seqTab-A" type="button" class="secondary small-btn" aria-pressed="false">A</button><button id="seqTab-B" type="button" class="secondary small-btn" aria-pressed="false">B</button><button id="seqTab-fill" type="button" class="secondary small-btn" aria-pressed="false">Fill</button><select id="seqAdd" aria-label="Add a drum piece"></select></div>
+            <div id="seqGrid"></div>
+            <label>Bass line (R 3 5 7 8, - holds, . rests) <input id="seqBass" type="text" spellcheck="false" /></label>
+            <label>Chord rhythm (x D U, - holds, . rests) <input id="seqComp" type="text" spellcheck="false" /></label>
+            <div class="structure-add">
+              <input id="seqName" type="text" maxlength="40" aria-label="Style name" />
+              <button id="seqSave" type="button">Save style</button>
+              <button id="seqRevert" type="button" class="secondary">Revert</button>
+              <button id="seqDelete" type="button" class="secondary">Delete</button>
+              <button id="seqExport" type="button" class="secondary">Export JSON</button>
+              <button id="seqImport" type="button" class="secondary">Import JSON</button>
+              <input id="seqFile" type="file" accept="application/json,.json" hidden />
+            </div>
+            <p id="seqDirty" class="hint"></p>
+          </div>
+        </details>
+
         <label class="inline-toggle" for="countIn">
           <input id="countIn" type="checkbox" />
           <span>Count-in</span>

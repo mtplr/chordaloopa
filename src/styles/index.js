@@ -181,7 +181,14 @@ export const STYLES = [
   },
 ];
 
-export const getStyle = (id) => STYLES.find((style) => style.id === id) || STYLES[0];
+let customStyles = [];
+
+export function registerCustomStyles(styles) {
+  customStyles = styles;
+}
+
+export const allStyles = () => [...STYLES, ...customStyles];
+export const getStyle = (id) => allStyles().find((style) => style.id === id) || STYLES[0];
 
 /** "auto" = il suono previsto dallo stile. */
 export function resolveInstruments(styleId, { instrument = "auto", bassSound = "auto", kit = "auto" } = {}) {

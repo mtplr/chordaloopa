@@ -547,7 +547,8 @@ button:disabled {
 }
 
 .structure,
-.generator {
+.generator,
+.sequencer {
   margin-top: 12px;
 }
 
@@ -556,7 +557,8 @@ button:disabled {
 }
 
 .structure summary,
-.generator summary {
+.generator summary,
+.sequencer summary {
   cursor: pointer;
   font-weight: 700;
 }
@@ -608,4 +610,63 @@ button:disabled {
 
 .section-field input {
   width: 70px;
+}
+
+#seqBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+#seqGrid {
+  overflow-x: auto;
+  padding: 4px;
+}
+
+.seq-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 2px;
+}
+
+.seq-row span {
+  flex: 0 0 76px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+button.seq-cell {
+  flex: 1 0 22px;
+  height: 28px;
+  padding: 0;
+  border-radius: 5px;
+  background: rgba(230, 237, 248, 0.1);
+  color: #111;
+  border-color: transparent;
+}
+
+button.seq-cell.beat {
+  border-left-color: var(--muted);
+}
+
+button.seq-cell.step-x {
+  background: var(--accent-strong);
+}
+
+button.seq-cell.step-o {
+  background: var(--accent);
+}
+
+button.seq-cell.step-g {
+  background: #8a7338;
+}
+
+button.seq-cell.step-random {
+  background: var(--ok);
+}
+
+button[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
 }

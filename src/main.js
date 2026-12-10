@@ -6,7 +6,9 @@ import { expandRoman } from "./generator/roman.js";
 import { initStructure } from "./ui/structure.js";
 import { hashString } from "./engine/random.js";
 import { createMidiFile } from "./midi/smf.js";
-import { getStyle, resolveInstruments, STYLES } from "./styles/index.js";
+import { allStyles, getStyle, resolveInstruments } from "./styles/index.js";
+import { loadCustomStyles } from "./styles/custom.js";
+import { initSequencer } from "./ui/sequencer.js";
 import { styleFitsMeter } from "./engine/arrangement.js";
 import * as player from "./audio/player.js";
 import { renderSong } from "./audio/render.js";
@@ -47,6 +49,7 @@ const state = {
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 let structure = null;
+let sequencer = null;
 
 window.__LOOP_TRAINER_BOOTED__ = true;
 
@@ -88,6 +91,8 @@ function applySettings(raw) {
   SETTING_FIELDS.forEach((key) => { ui[key].value = settings[key]; });
   SETTING_TOGGLES.forEach((key) => { ui[key].checked = settings[key]; });
   structure.set(settings.sections);
+  if (ui.beatStyle.selectedIndex < 0) ui.beatStyle.value = "rock"; // stile personale non presente qui
+  sequencer.load();
   state.sectionIndex = 0;
   state.showScales = settings.showScales;
   state.showGuideTones = settings.showGuideTones;
@@ -117,7 +122,7 @@ function parsedSections() {
 
 /** La "song" corrente nel formato del motore. */
 function currentSong() {
-  return {
+  return sequencer.apply({
     progression: parseProgression(ui.progression.value),
     sections: parsedSections(),
     chordLength: ui.chordLength.value,
@@ -131,7 +136,7 @@ function currentSong() {
     humanize: Number(ui.humanize.value),
     instruments: currentInstruments(),
     seed: state.seed,
-  };
+  });
 }
 
 function newSeed() {
@@ -545,6 +550,7 @@ onChange(ui.beatStyle, () => {
     toast(`Time signature set to ${style.meter} for ${style.name}.`);
   }
   updateControls();
+  sequencer.load();
   if (player.isPlaying()) void changeSound({ reseed: true });
   else setStatus(`Style: ${style.name} (typical tempo ${style.tempo} BPM).`);
 });
@@ -674,8 +680,26 @@ initPwa({
   onStop: () => { if (player.isPlaying()) stop(); },
 });
 
-STYLES.forEach((style) => ui.beatStyle.add(new Option(style.name, style.id)));
-ui.beatStyle.value = "rock";
+function fillStyleList(selected) {
+  ui.beatStyle.innerHTML = "";
+  allStyles().forEach((style) => ui.beatStyle.add(new Option(style.custom ? `★ ${style.name}` : style.name, style.id)));
+  ui.beatStyle.value = selected;
+}
+
+loadCustomStyles(localStorage);
+fillStyleList("rock");
+sequencer = initSequencer({
+  getStyleId: () => ui.beatStyle.value,
+  onDraft: () => reschedule(),
+  onSaved: (id) => {
+    fillStyleList(id);
+    updateControls();
+    sequencer.load();
+    if (player.isPlaying()) void changeSound();
+  },
+  download: downloadBlob,
+});
+sequencer.load();
 
 const stored = readStoredSettings(localStorage);
 const fromUrl = settingsFromQuery(window.location.search, stored);

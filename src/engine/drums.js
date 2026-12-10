@@ -19,7 +19,7 @@ export const DRUMS = {
   clickWeak: { midi: 81, durationBeats: 0.06, velocityScale: 0.8 },
 };
 
-const STEP_VELOCITY = { x: 0.95, o: 0.7, g: 0.35 };
+const STEP_VELOCITY = { x: 0.95, o: 0.7, g: 0.35, "?": 0.6 };
 
 /** Colpi di una battuta come frazioni (0..1) della battuta. */
 export function gridHits(pattern) {
@@ -27,7 +27,7 @@ export function gridHits(pattern) {
   Object.entries(pattern).forEach(([inst, steps]) => {
     [...steps].forEach((step, index) => {
       if (STEP_VELOCITY[step]) {
-        hits.push({ inst, at: index / steps.length, velocity: STEP_VELOCITY[step], ghost: step === "g" });
+        hits.push({ inst, at: index / steps.length, velocity: STEP_VELOCITY[step], ghost: step === "g", chance: step === "?" ? 0.5 : 1 });
       }
     });
   });
