@@ -1,8 +1,12 @@
-# Loop Trainer
+# Chordaloopa
 
-Loop Trainer is a browser app to practice ear training and improvisation with chord progressions in a continuous loop.
+Chordaloopa is a browser app to practice ear training and improvisation with chord progressions in a continuous loop.
 
 ## Features
+
+- Installable PWA that works offline, with update notification
+- Session library: save, load, duplicate, delete, import/export JSON
+- `avvia.command` (macOS) / `avvia.sh` (Linux): start a local server and open the app
 
 - Chord progression input with extended symbols such as `G7`, `Gm7`, `A6`, `Ddim7`, `A7b9`, `B7+`
 - Adjustable tempo (`BPM`) with `Tap` button and space-bar tap tempo capture

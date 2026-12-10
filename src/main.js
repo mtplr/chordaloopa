@@ -11,6 +11,8 @@ import {
 } from "./storage/settings.js";
 import { renderChordList, renderModalBadge } from "./ui/chordlist.js";
 import { toast } from "./ui/toast.js";
+import { initLibrary } from "./ui/library.js";
+import { initPwa, setPlaybackState } from "./ui/pwa.js";
 
 const EXPORT_LOOP_REPEATS = 4;
 const MAX_PROGRESSION_HISTORY = 10;
@@ -127,6 +129,7 @@ function updateControls() {
   ui.undoTransposeBtn.disabled = state.history.length === 0;
   ui.playBtn.disabled = player.isPlaying();
   ui.stopBtn.disabled = !player.isPlaying();
+  setPlaybackState(player.isPlaying());
 }
 
 function refreshProgression(statusMessage = "") {
@@ -515,6 +518,7 @@ const SHORTCUTS = {
 };
 
 window.addEventListener("keydown", (event) => {
+  if (ui.library.open) return;
   if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || isTypingContext(event.target)) return;
   if (event.code === "Space") {
     event.preventDefault();
@@ -526,6 +530,23 @@ window.addEventListener("keydown", (event) => {
     event.preventDefault();
     action();
   }
+});
+
+function loadSession(session) {
+  applySettings(session);
+  updateControls();
+  ui.tapValue.textContent = ui.bpm.value;
+  attempt(() => {
+    refreshProgression(`Session “${session.name}” loaded.`);
+    replaceUrl();
+    restartIfPlaying();
+  }, "Unable to load the session.");
+}
+
+initLibrary({ getSettings: collectSettings, loadSettings: loadSession, download: downloadBlob });
+initPwa({
+  onPlay: () => { if (!player.isPlaying()) void start(); },
+  onStop: () => { if (player.isPlaying()) stop(); },
 });
 
 const stored = readStoredSettings(localStorage);

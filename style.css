@@ -426,3 +426,80 @@ button:disabled {
 .toast.error {
   border-color: #ff8f8f;
 }
+
+.brand {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.brand h1 {
+  margin-right: auto;
+}
+
+.brand img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.library {
+  width: min(560px, 94vw);
+  max-height: 86vh;
+  color: var(--text);
+  background: #0f1a2e;
+}
+
+.library::backdrop {
+  background: rgba(3, 7, 15, 0.7);
+}
+
+.library-form {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.library-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+#libraryList {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#libraryList li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--panel-border);
+}
+
+#libraryList small,
+.library-empty {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.library-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

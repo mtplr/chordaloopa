@@ -3,10 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-    <meta http-equiv="Pragma" content="no-cache" />
-    <meta http-equiv="Expires" content="0" />
-    <title>Loop Trainer</title>
+    <title>Chordaloopa</title>
+    <meta name="description" content="Backing track generator: chord loops, drums and bass in the browser." />
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -18,8 +21,12 @@
   <body>
     <main class="app">
       <section class="panel controls">
-        <h1>Loop Trainer</h1>
-        <p class="subtitle">Chord loops for ear training and improvisation</p>
+        <header class="brand">
+          <h1><img src="./icons/logo.svg" alt="Chordaloopa" width="225" height="64" /></h1>
+          <span id="offlineBadge" class="badge" hidden>Offline</span>
+          <button id="installBtn" type="button" class="secondary small-btn" hidden>Install app</button>
+        </header>
+        <p class="subtitle">Backing tracks for practice, ear training and improvisation</p>
 
         <div class="grid">
           <label>
@@ -196,7 +203,7 @@
           <button id="copyLinkBtn" class="secondary" type="button">Copy Link</button>
           <button id="exportBtn" class="secondary">Export MP3 (4 loops)</button>
           <button id="exportMidiBtn" class="secondary">Export MIDI</button>
-          <a href="sessions.html" class="secondary action-link">Sessions</a>
+          <button id="libraryBtn" type="button" class="secondary">Library</button>
         </div>
 
         <div id="midiExportPanel" class="midi-export" hidden>
@@ -228,6 +235,23 @@
         <ul id="chordList"></ul>
       </section>
     </main>
+
+    <dialog id="library" class="panel library">
+      <div class="monitor-head">
+        <h2>Library</h2>
+        <button id="libraryClose" type="button" class="secondary small-btn" aria-label="Close library">✕</button>
+      </div>
+      <form id="sessionForm" class="library-form">
+        <input id="sessionName" type="text" placeholder="Session name" aria-label="Session name" />
+        <button type="submit">Save current</button>
+      </form>
+      <ul id="libraryList"></ul>
+      <div class="library-actions">
+        <button id="libraryExport" type="button" class="secondary small-btn">Export JSON</button>
+        <button id="libraryImport" type="button" class="secondary small-btn">Import JSON</button>
+        <input id="libraryFile" type="file" accept="application/json,.json" hidden />
+      </div>
+    </dialog>
 
     <script>
       (function () {
