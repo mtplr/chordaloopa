@@ -703,8 +703,15 @@ const SHORTCUTS = {
   s: saveSettings,
 };
 
+// chi naviga con Tab deve poter attivare i controlli con Space e Invio; dopo un click valgono le scorciatoie
+let tabbing = false;
+window.addEventListener("pointerdown", () => { tabbing = false; }, true);
+window.addEventListener("keydown", (event) => { if (event.key === "Tab") tabbing = true; }, true);
+const activatesFocused = (event) => tabbing && (event.key === " " || event.key === "Enter")
+  && Boolean(event.target.closest?.("button, summary, a[href], input[type=checkbox]"));
+
 window.addEventListener("keydown", (event) => {
-  if (document.querySelector("dialog[open]")) return;
+  if (document.querySelector("dialog[open]") || activatesFocused(event)) return;
   if (event.ctrlKey || event.metaKey || event.altKey || isTypingContext(event.target)) return;
   const action = SHORTCUTS[event.key.toLowerCase()];
   if (!action) return;

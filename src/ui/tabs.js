@@ -8,6 +8,12 @@ export function initTabs(root = document) {
     panels.forEach((panel) => { panel.hidden = panel.dataset.panel !== tab.dataset.tab; });
   }));
 
+  // il pannello laterale si ferma sotto la barra, che può andare su più righe
+  const bar = document.querySelector(".transport");
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty("--transport-height", `${bar.offsetHeight}px`);
+  }).observe(bar);
+
   document.addEventListener("click", (event) => {
     root.querySelectorAll("details.menu[open]").forEach((menu) => {
       if (!menu.contains(event.target)) menu.open = false;

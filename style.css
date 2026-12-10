@@ -309,8 +309,8 @@ button:disabled {
 /* pannello laterale */
 .side {
   position: sticky;
-  top: 104px;
-  max-height: calc(100vh - 120px);
+  top: calc(var(--transport-height, 100px) + 8px);
+  max-height: calc(100vh - var(--transport-height, 100px) - 24px);
   overflow-y: auto;
 }
 
