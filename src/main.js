@@ -1,5 +1,5 @@
 // Bootstrap e binding della UI.
-import { parseProgression, parseTimeSignature, rewriteProgression, tokenizeProgression, transposeChordToken } from "./theory/chords.js";
+import { INSTRUMENT_KEYS, parseProgression, parseTimeSignature, rewriteProgression, tokenizeProgression, transposeChordToken, writtenChord } from "./theory/chords.js";
 import { buildTimeline } from "./engine/song.js";
 import { generateProgression, GENRES, reharmonize } from "./generator/progressions.js";
 import { expandRoman } from "./generator/roman.js";
@@ -32,7 +32,7 @@ const FILE_PREFIX = "chordaloopa";
 const SETTING_FIELDS = ["tempoEvery", "dropout", "bpm", "beatStyle", "chordLength", "instrument", "timeSignature", "progression",
   "chordVolume", "rhythmVolume", "voicingMode", "swingAmount", "tempoChange", "tempoChangeRate",
   "modalContext", "intensity", "humanize", "kit", "bassSound", "bassVolume", "padVolume", "reverb"];
-const SETTING_TOGGLES = ["keyCycle", "earTraining", "transposeBb", "bassNote", "countIn", "muteDrums", "muteBass", "muteComp", "mutePad"];
+const SETTING_TOGGLES = ["keyCycle", "earTraining", "bassNote", "countIn", "muteDrums", "muteBass", "muteComp", "mutePad"];
 const MIX_FIELDS = ["rhythmVolume", "bassVolume", "chordVolume", "padVolume", "reverb",
   "muteDrums", "muteBass", "muteComp", "mutePad"];
 
@@ -46,6 +46,7 @@ const state = {
   seed: 0,
   showScales: false,
   showNotes: true,
+  viewKey: "C",
   midiUrl: null,
   pass: 0,
   cycles: 0,
@@ -89,6 +90,7 @@ function collectSettings() {
     sections: structure.get(),
     showScales: state.showScales,
     showNotes: state.showNotes,
+    viewKey: state.viewKey,
   };
 }
 
@@ -102,6 +104,7 @@ function applySettings(raw) {
   state.sectionIndex = 0;
   state.showScales = settings.showScales;
   state.showNotes = settings.showNotes;
+  state.viewKey = settings.viewKey;
 }
 
 function currentMix() {
@@ -136,7 +139,7 @@ function currentSong() {
     style: ui.beatStyle.value,
     swingAmount: ui.swingAmount.value,
     voicingMode: ui.voicingMode.value,
-    transpose: ui.transposeBb.checked ? -2 : 0,
+    transpose: 0,
     bass: ui.bassNote.checked,
     intensity: Number(ui.intensity.value),
     humanize: Number(ui.humanize.value),
@@ -157,9 +160,13 @@ function render() {
   // pratica: tonalità del giro in corso e accordi nascosti nei giri pari
   const playing = player.isPlaying();
   const shift = playing && ui.keyCycle.checked ? keyCycleShift(state.pass) : 0;
-  const shown = shift
+  const sounding = shift
     ? state.chords.map((chord) => parseProgression(transposeChordToken(chord.symbol, shift > 0 ? shift - 12 : shift))[0])
     : state.chords;
+  // la vista per strumenti traspositori cambia solo le scritte, l'audio resta in suoni reali
+  const shown = state.viewKey === "C"
+    ? sounding
+    : sounding.map((chord) => parseProgression(writtenChord(chord.symbol, state.viewKey))[0]);
   const hidden = ui.earTraining.checked && (!playing || state.pass % 2 === 0);
   renderChart(ui.chordList, shown, state.activeIndex, { ...state, hidden });
   renderModalBadge(ui.modalBadge, hidden ? [] : shown, state.activeIndex, ui.modalContext.value, state.showScales);
@@ -184,6 +191,8 @@ function updateControls() {
   ui.showScalesBtn.classList.toggle("active", state.showScales);
   ui.showNotesBtn.classList.toggle("active", state.showNotes);
   ui.noteLegend.hidden = !state.showNotes;
+  ui.viewKeyBtn.textContent = `Key: ${state.viewKey}`;
+  ui.viewKeyBtn.classList.toggle("active", state.viewKey !== "C");
   ui.swingAmountValue.textContent = `${ui.swingAmount.value}%`;
   ui.swingAmountWrap.classList.toggle("hidden", !getStyle(ui.beatStyle.value).swing);
   ui.intensityValue.textContent = ui.intensity.value;
@@ -209,10 +218,9 @@ function refreshProgression(statusMessage = "") {
 
 function showPlayingStatus() {
   const style = getStyle(ui.beatStyle.value);
-  const transpose = ui.transposeBb.checked ? " | transpose Bb (-2 st)" : "";
   const adapted = styleFitsMeter(style.id, parseTimeSignature(ui.timeSignature.value)) ? "" : " | pattern adapted to this meter";
   setStatus(
-    `Playing ${style.name} | ${structure.get().length ? `${structure.get().length} sections` : `${state.chords.length} chords`} @ ${ui.bpm.value} BPM (${ui.timeSignature.value})${transpose}${adapted}`,
+    `Playing ${style.name} | ${structure.get().length ? `${structure.get().length} sections` : `${state.chords.length} chords`} @ ${ui.bpm.value} BPM (${ui.timeSignature.value})${adapted}`,
   );
 }
 
@@ -662,12 +670,6 @@ ui.progression.addEventListener("blur", () => {
     reschedule();
   }, "Invalid progression.");
 });
-onChange(ui.transposeBb, () => {
-  if (!reschedule()) {
-    setStatus(ui.transposeBb.checked ? "Bb transpose enabled: playback -1 whole step." : "Bb transpose disabled.");
-  }
-});
-
 ui.midiDownloadLink.addEventListener("dragstart", (event) => {
   if (!state.midiUrl) return;
   event.dataTransfer.effectAllowed = "copy";
@@ -675,6 +677,17 @@ ui.midiDownloadLink.addEventListener("dragstart", (event) => {
   event.dataTransfer.setData("text/uri-list", state.midiUrl);
   event.dataTransfer.setData("text/plain", ui.midiDownloadLink.download);
 });
+
+function cycleViewKey() {
+  const keys = Object.keys(INSTRUMENT_KEYS);
+  state.viewKey = keys[(keys.indexOf(state.viewKey) + 1) % keys.length];
+  updateControls();
+  render();
+  const message = state.viewKey === "C" ? "Chart in concert pitch." : `Chart written for ${state.viewKey} instruments.`;
+  setStatus(message);
+  toast(message);
+}
+onClick(ui.viewKeyBtn, cycleViewKey);
 
 const isTypingContext = (target) => {
   const field = target?.closest?.("input, textarea, select");
@@ -696,10 +709,7 @@ const SHORTCUTS = {
   2: () => setChordLength("2m", "2 bars"),
   3: () => setChordLength("2n", "2 beats"),
   4: () => setChordLength("4n", "1 beat"),
-  b: () => {
-    ui.transposeBb.checked = !ui.transposeBb.checked;
-    ui.transposeBb.dispatchEvent(new Event("change"));
-  },
+  b: cycleViewKey,
   s: saveSettings,
 };
 

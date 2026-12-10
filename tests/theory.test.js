@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getChordTones, parseChord, parseProgression, parseTimeSignature, rewriteProgression } from "../src/theory/chords.js";
+import { getChordTones, parseChord, parseProgression, parseTimeSignature, rewriteProgression, writtenChord } from "../src/theory/chords.js";
 import { chordMidiNotes } from "../src/theory/voicing.js";
 
 test("intervalli degli accordi", () => {
@@ -42,5 +42,18 @@ test("note dell'accordo scritte sulla lettera giusta", () => {
   Object.entries(cases).forEach(([symbol, expected]) => {
     const names = getChordTones(parseChord(symbol)).map((tone) => tone.name).join(" ");
     assert.equal(names, expected, symbol);
+  });
+});
+
+test("parte scritta per strumenti traspositori", () => {
+  const cases = [
+    ["Cm7", "Bb", "Dm7"], ["Cm7", "Eb", "Am7"], ["Cm7", "A", "Ebm7"], ["F7", "Eb", "D7"],
+    ["Bbmaj7", "Bb", "Cmaj7"], ["E7", "Bb", "F#7"], ["B7", "Bb", "C#7"], ["C/E", "Bb", "D/F#"],
+    ["G#m", "Bb", "A#m"], ["Am7", "C", "Am7"],
+  ];
+  cases.forEach(([symbol, key, expected]) => assert.equal(writtenChord(symbol, key), expected, `${symbol} ${key}`));
+  // nessuna sigla trasposta usa nomi impossibili da leggere
+  ["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"].forEach((root) => {
+    ["Bb", "Eb", "A"].forEach((key) => assert.doesNotMatch(writtenChord(root, key), /bb|##|E#|B#|Cb|Fb/));
   });
 });

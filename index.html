@@ -23,6 +23,11 @@
       <div class="brand">
         <h1><img src="./icons/logo.svg" alt="Chordaloopa" width="180" height="51" /></h1>
         <span id="offlineBadge" class="badge" hidden>Offline</span>
+        <p class="credit">
+          Powered by Matteo Paolieri © 2026<br />
+          <a href="https://matteopaolieri.com" target="_blank" rel="noopener">matteopaolieri.com</a>
+          <a href="https://github.com/mtplr/chordaloopa/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+        </p>
       </div>
 
       <div class="transport-main">
@@ -80,6 +85,7 @@
             <h2 id="monitorTitle">Looped Chords</h2>
             <p id="noteLegend" class="note-legend"><span class="tone-third">3rd</span><span class="tone-fifth">5th</span></p>
             <div class="monitor-tools">
+              <button id="viewKeyBtn" type="button" class="secondary monitor-toggle" title="Instrument key: C, Bb, Eb, A (B)">Key: C</button>
               <button id="showScalesBtn" type="button" class="secondary monitor-toggle">Scales ○</button>
               <button id="showNotesBtn" type="button" class="secondary monitor-toggle">Notes ●</button>
             </div>
@@ -123,10 +129,6 @@
                 <button id="transposeUpBtn" type="button" class="secondary small-btn" title="Transpose written chords up 1 semitone">+</button>
                 <button id="undoTransposeBtn" type="button" class="secondary small-btn" disabled>Undo ⟲</button>
               </div>
-              <label class="inline-toggle" for="transposeBb">
-                <input id="transposeBb" type="checkbox" />
-                <span>Play in Bb</span>
-              </label>
             </div>
           </div>
           <p class="hint">
@@ -369,7 +371,7 @@
             <dt><kbd>Enter</kbd></dt><dd>Tap tempo</dd>
             <dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>Transpose</dd>
             <dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Chord duration</dd>
-            <dt><kbd>B</kbd></dt><dd>Play in Bb</dd>
+            <dt><kbd>B</kbd></dt><dd>Instrument key (C, Bb, Eb, A)</dd>
             <dt><kbd>S</kbd></dt><dd>Save settings</dd>
           </dl>
         </div>

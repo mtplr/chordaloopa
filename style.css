@@ -572,8 +572,21 @@ kbd {
 
 .brand {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.credit {
+  margin: 0;
+  font-size: 0.66rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.credit a {
+  color: var(--text);
+  margin-right: 8px;
 }
 
 .brand img {

@@ -1,5 +1,5 @@
 // Impostazioni: default, query string e localStorage. Le dipendenze del browser sono passate come argomento.
-import { tokenizeProgression } from "../theory/chords.js";
+import { INSTRUMENT_KEYS, tokenizeProgression } from "../theory/chords.js";
 
 export const SETTINGS_KEY = "loopTrainerSettingsV2";
 
@@ -12,7 +12,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   progression: "| Am | F | G | E |",
   chordVolume: "80",
   rhythmVolume: "78",
-  transposeBb: false,
+  viewKey: "C",
   voicingMode: "auto",
   swingAmount: "62",
   bassNote: true,
@@ -67,7 +67,7 @@ export function normalizeSections(value) {
 // chiave impostazione → parametro URL
 const URL_KEYS = {
   progression: "prog", bpm: "bpm", beatStyle: "style", chordLength: "len", instrument: "inst",
-  timeSignature: "ts", chordVolume: "cv", rhythmVolume: "rv", transposeBb: "bb",
+  timeSignature: "ts", chordVolume: "cv", rhythmVolume: "rv", viewKey: "key",
   voicingMode: "voicing", swingAmount: "swing", bassNote: "bass", tempoChange: "tempoChange",
   tempoChangeRate: "tempoChangeRate", modalContext: "modalContext", showScales: "showScales",
   showNotes: "notes", intensity: "int", humanize: "hum", kit: "kit",
@@ -97,6 +97,7 @@ export function normalizeSettings(raw) {
       ? normalizeBoolean(value, DEFAULT_SETTINGS[key])
       : String(value);
   });
+  if (!Object.hasOwn(INSTRUMENT_KEYS, settings.viewKey)) settings.viewKey = "C";
   ["tempoChange", "modalContext"].forEach((key) => {
     if (settings[key] === "none") settings[key] = "";
   });

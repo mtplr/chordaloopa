@@ -376,6 +376,23 @@ export function transposeChordToken(token, semitones) {
   }
 }
 
+// strumenti traspositori: [lettere, semitoni] dal suono reale alla parte scritta
+export const INSTRUMENT_KEYS = { C: [0, 0], Bb: [1, 2], Eb: [5, 9], A: [2, 3] };
+
+/** La sigla come la legge uno strumento in quella tonalità. Solo per la visualizzazione. */
+export function writtenChord(symbol, instrumentKey) {
+  const [steps, semitones] = INSTRUMENT_KEYS[instrumentKey] ?? INSTRUMENT_KEYS.C;
+  if (!semitones) return symbol;
+  const { root, descriptor, bass } = parseChordSymbolParts(symbol);
+  const move = (note) => {
+    const spelled = spell(note, semitones, steps);
+    // niente E#, Cb o doppie alterazioni: si passa al suono equivalente
+    if (NOTE_TO_SEMITONE[spelled] !== undefined) return spelled;
+    return semitoneToNoteName(NOTE_TO_SEMITONE[note] + semitones, spelled.includes("b"));
+  };
+  return `${move(root)}${descriptor}${bass ? `/${move(bass)}` : ""}`;
+}
+
 /** Riscrive tutti gli accordi di un testo, conservando barre e spaziatura. */
 export function rewriteProgression(text, semitones) {
   let changed = false;
