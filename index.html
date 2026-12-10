@@ -238,6 +238,35 @@
           </select>
         </label>
 
+        <details class="generator">
+          <summary>Progression generator</summary>
+          <div class="grid">
+            <label>Key <select id="genKey"></select></label>
+            <label>Genre <select id="genGenre"></select></label>
+            <label>
+              Chords
+              <select id="genLength">
+                <option value="4">4</option>
+                <option value="8" selected>8</option>
+                <option value="12">12</option>
+                <option value="16">16</option>
+              </select>
+            </label>
+            <label>
+              Complexity
+              <div class="range-with-value">
+                <input id="genComplexity" type="range" min="1" max="5" value="2" />
+                <span id="genComplexityValue">2</span>
+              </div>
+            </label>
+          </div>
+          <div class="structure-add">
+            <button id="generateBtn" type="button">Generate</button>
+            <button id="reharmonizeBtn" type="button" class="secondary">Reharmonize current</button>
+          </div>
+          <p id="genRomans" class="hint"></p>
+        </details>
+
         <label class="progression-field">
           Progression
           <textarea id="progression" rows="4">| Am | F | G | E |</textarea>
@@ -252,7 +281,7 @@
           <ol id="sectionList"></ol>
         </details>
         <p class="hint">
-          Supported: m, m7, maj7, 7, 7+, m7b5, dim/°, aug/+, 6, 9, 11, 13, b5, #5, b9, #9, #11, add9, sus
+          Supported: m, m7, maj7, 7, 7+, m7b5, dim/°, aug/+, 6, 9, 11, 13, b5, #5, b9, #9, #11, add9, sus. Roman numerals with a key also work: <code>ii V7 Imaj7 @Bb</code>
         </p>
         <details class="shortcut-details">
           <summary>Keyboard shortcuts</summary>

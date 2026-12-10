@@ -1,6 +1,8 @@
 // Bootstrap e binding della UI.
-import { parseProgression, parseTimeSignature, rewriteProgression } from "./theory/chords.js";
+import { parseProgression, parseTimeSignature, rewriteProgression, tokenizeProgression } from "./theory/chords.js";
 import { buildTimeline } from "./engine/song.js";
+import { generateProgression, GENRES, reharmonize } from "./generator/progressions.js";
+import { expandRoman } from "./generator/roman.js";
 import { initStructure } from "./ui/structure.js";
 import { hashString } from "./engine/random.js";
 import { createMidiFile } from "./midi/smf.js";
@@ -331,6 +333,43 @@ function undoTranspose() {
   }, "Unable to undo transpose.");
 }
 
+/** Sostituisce la progressione, con possibilità di annullare. */
+function replaceProgression(next, message) {
+  state.history.push({ progression: ui.progression.value, sections: structure.get() });
+  if (state.history.length > MAX_PROGRESSION_HISTORY) state.history.shift();
+  ui.progression.value = next;
+  updateControls();
+  attempt(() => {
+    refreshProgression(message);
+    toast(message);
+    restartIfPlaying();
+  }, "Invalid progression.");
+}
+
+function generate() {
+  const [tonic, mode] = ui.genKey.value.split(" ");
+  const genre = ui.genGenre.value;
+  const { text, romans } = generateProgression({
+    tonic,
+    minor: mode === "minor",
+    genre,
+    length: Number(ui.genLength.value),
+    complexity: Number(ui.genComplexity.value),
+    seed: Math.floor(Math.random() * 2 ** 31),
+  });
+  replaceProgression(text, `New ${GENRES[genre].name} progression in ${tonic} ${mode} ✓`);
+  ui.genRomans.textContent = romans;
+}
+
+function reharmonizeCurrent() {
+  attempt(() => {
+    parseProgression(ui.progression.value);
+    const next = reharmonize(tokenizeProgression(ui.progression.value), Math.floor(Math.random() * 2 ** 31));
+    ui.genRomans.textContent = "";
+    replaceProgression(next, "Progression reharmonized ✓");
+  }, "Unable to reharmonize.");
+}
+
 function registerTapTempo() {
   const now = performance.now();
   const last = state.tapHits[state.tapHits.length - 1];
@@ -454,6 +493,14 @@ onClick(ui.tapBtn, () => attempt(registerTapTempo, "Tap tempo error."));
 onClick(ui.transposeDownBtn, () => transposeProgression(-1));
 onClick(ui.transposeUpBtn, () => transposeProgression(1));
 onClick(ui.undoTransposeBtn, undoTranspose);
+onClick(ui.generateBtn, generate);
+onClick(ui.reharmonizeBtn, reharmonizeCurrent);
+ui.genComplexity.addEventListener("input", () => { ui.genComplexityValue.textContent = ui.genComplexity.value; });
+["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"].forEach((tonic) => {
+  ui.genKey.add(new Option(`${tonic} major`, `${tonic} major`));
+  ui.genKey.add(new Option(`${tonic} minor`, `${tonic} minor`));
+});
+Object.entries(GENRES).forEach(([id, genre]) => ui.genGenre.add(new Option(genre.name, id)));
 onClick(ui.showScalesBtn, () => {
   state.showScales = !state.showScales;
   updateControls();
@@ -542,6 +589,11 @@ ui.tempoChangeRate.addEventListener("input", updateControls);
 onChange(ui.modalContext, render);
 ui.progression.addEventListener("blur", () => {
   attempt(() => {
+    const expanded = expandRoman(ui.progression.value);
+    if (expanded) {
+      replaceProgression(expanded, "Roman numerals converted ✓");
+      return;
+    }
     refreshProgression("Progression is valid.");
     reschedule();
   }, "Invalid progression.");

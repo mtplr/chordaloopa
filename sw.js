@@ -23,6 +23,8 @@ const APP_SHELL = [
   "src/engine/lines.js",
   "src/engine/random.js",
   "src/engine/song.js",
+  "src/generator/progressions.js",
+  "src/generator/roman.js",
   "src/main.js",
   "src/midi/smf.js",
   "src/storage/sessions.js",

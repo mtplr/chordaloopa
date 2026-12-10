@@ -546,11 +546,17 @@ button:disabled {
   min-height: 36px;
 }
 
-.structure {
+.structure,
+.generator {
   margin-top: 12px;
 }
 
-.structure summary {
+.generator .grid {
+  margin: 10px 0;
+}
+
+.structure summary,
+.generator summary {
   cursor: pointer;
   font-weight: 700;
 }
