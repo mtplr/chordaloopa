@@ -39,6 +39,7 @@ const APP_SHELL = [
   "src/ui/chordlist.js",
   "src/ui/library.js",
   "src/ui/pwa.js",
+  "src/ui/tabs.js",
   "src/ui/sequencer.js",
   "src/ui/structure.js",
   "src/ui/toast.js",

@@ -19,168 +19,209 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
+    <header class="transport">
+      <div class="brand">
+        <h1><img src="./icons/logo.svg" alt="Chordaloopa" width="180" height="51" /></h1>
+        <span id="offlineBadge" class="badge" hidden>Offline</span>
+      </div>
+
+      <div class="transport-main">
+        <button id="playBtn" type="button" title="Space">Play</button>
+        <button id="stopBtn" type="button" class="secondary" disabled title="Space">Stop</button>
+        <label class="field-bpm">BPM <input id="bpm" type="number" min="40" max="260" value="90" /></label>
+        <div class="tap-row">
+          <button id="tapBtn" type="button" class="secondary" title="Enter">Tap</button>
+          <span id="tapValue">--</span>
+        </div>
+      </div>
+
+      <div class="transport-extra">
+        <label class="field-inline">Style <select id="beatStyle"></select></label>
+        <label class="field-inline field-meter">Meter <input id="timeSignature" type="text" value="4/4" placeholder="4/4" /></label>
+        <output id="nowPlaying" aria-label="Current chord"></output>
+      </div>
+
+      <nav class="transport-actions">
+        <button id="libraryBtn" type="button" class="secondary">Library</button>
+        <details class="menu">
+          <summary>Export</summary>
+          <div class="menu-panel">
+            <button id="exportBtn" type="button" class="secondary">Export MP3 (4 loops)</button>
+            <button id="exportWavBtn" type="button" class="secondary">Export WAV</button>
+            <progress id="exportProgress" max="1" aria-label="Audio export progress" hidden></progress>
+            <button id="exportMidiBtn" type="button" class="secondary">Export MIDI</button>
+            <div id="midiExportPanel" class="midi-export" hidden>
+              <div class="midi-export-head">
+                <div class="midi-export-icon" aria-hidden="true">M</div>
+                <div>
+                  <strong id="midiExportTitle">No MIDI generated</strong>
+                  <p id="midiExportMeta">Generate a file and drag it straight into your DAW.</p>
+                </div>
+              </div>
+              <div class="midi-progress" aria-hidden="true">
+                <div id="midiExportProgressBar"></div>
+              </div>
+              <a id="midiDownloadLink" class="midi-download" href="#" download hidden draggable="true">Drag or download MIDI</a>
+            </div>
+            <button id="copyLinkBtn" type="button" class="secondary">Copy link</button>
+            <button id="saveSettingsBtn" type="button" class="secondary">Save settings</button>
+          </div>
+        </details>
+        <button id="installBtn" type="button" class="secondary" hidden>Install app</button>
+      </nav>
+
+      <p id="status">Ready.</p>
+    </header>
+
     <main class="app">
-      <section class="panel controls">
-        <header class="brand">
-          <h1><img src="./icons/logo.svg" alt="Chordaloopa" width="225" height="64" /></h1>
-          <span id="offlineBadge" class="badge" hidden>Offline</span>
-          <button id="installBtn" type="button" class="secondary small-btn" hidden>Install app</button>
-        </header>
-        <p class="subtitle">Backing tracks for practice, ear training and improvisation</p>
+      <div class="stage">
+        <section class="panel monitor">
+          <div class="monitor-head">
+            <h2 id="monitorTitle">Looped Chords</h2>
+            <p id="noteLegend" class="note-legend"><span class="tone-third">3rd</span><span class="tone-fifth">5th</span></p>
+            <div class="monitor-tools">
+              <button id="showScalesBtn" type="button" class="secondary monitor-toggle">Scales ○</button>
+              <button id="showNotesBtn" type="button" class="secondary monitor-toggle">Notes ●</button>
+            </div>
+          </div>
+          <div id="modalBadge" class="modal-badge hidden"></div>
+          <ul id="chordList"></ul>
+        </section>
 
-        <div class="grid">
-          <label>
-            BPM
-            <input id="bpm" type="number" min="40" max="260" value="90" />
+        <section class="panel writer">
+          <label class="progression-field">
+            Progression
+            <textarea id="progression" rows="3" spellcheck="false">| Am | F | G | E |</textarea>
           </label>
-
-          <label>
-            Style
-            <select id="beatStyle"></select>
-          </label>
-
-          <div id="swingAmountWrap" class="control-block hidden">
-            <label>
-              Swing
-              <div class="range-with-value">
-                <input id="swingAmount" type="range" min="50" max="75" value="62" step="1" />
-                <span id="swingAmountValue">62%</span>
+          <div class="writer-tools">
+            <label class="progression-preset">
+              Preset progressions
+              <select id="presetProgression">
+                  <option value="">(select a preset...)</option>
+                  <option value="" disabled>— Jazz —</option>
+                  <option value="| Dm7 | G7 | Cmaj7 | Cmaj7 |">ii-V-I (C major)</option>
+                  <option value="| Dm7b5 | G7b9 | Cm | Cm |">ii-V-I (minor)</option>
+                  <option value="| Bbmaj7 | G7 | Cm7 | F7 | Dm7 | G7 | Cm7 | F7 |">Rhythm Changes (A)</option>
+                  <option value="" disabled>— Blues —</option>
+                  <option value="| C7 | C7 | C7 | C7 | F7 | F7 | C7 | C7 | G7 | F7 | C7 | G7 |">12-bar blues (C)</option>
+                  <option value="| G7 | G7 | C7 | C7 | G7 | D7 | C7 | G7 |">8-bar blues (G)</option>
+                  <option value="| Am7 | Am7 | Dm7 | Dm7 | Am7 | Am7 | E7 | Dm7 |">Minor blues (Am)</option>
+                  <option value="" disabled>— Pop / Rock —</option>
+                  <option value="| C | G | Am | F |">I-V-vi-IV (C)</option>
+                  <option value="| G | C | D | D |">I-IV-V (G)</option>
+                  <option value="| Am | G | F | E |">Andalusian cadence (Am)</option>
+                  <option value="| C | Am | F | G |">50s progression (C)</option>
+                  <option value="" disabled>— Modal —</option>
+                  <option value="| Dm7 | Em7 | Dm7 | Em7 |">Dorian vamp</option>
+                  <option value="| G7 | F | G7 | F |">Mixolydian vamp</option>
+                  <option value="| Em | F | Em | F |">Phrygian vamp</option>
+              </select>
+            </label>
+            <div class="transpose-tools">
+              <div class="transpose-buttons" aria-label="Transpose written progression by semitone">
+                <button id="transposeDownBtn" type="button" class="secondary small-btn" title="Transpose written chords down 1 semitone">-</button>
+                <button id="transposeUpBtn" type="button" class="secondary small-btn" title="Transpose written chords up 1 semitone">+</button>
+                <button id="undoTransposeBtn" type="button" class="secondary small-btn" disabled>Undo ⟲</button>
               </div>
-            </label>
-          </div>
-
-          <label>
-            Chord Duration
-            <select id="chordLength">
-              <option value="1m">1 bar</option>
-              <option value="2m">2 bars</option>
-              <option value="2n">2 beats</option>
-              <option value="4n">1 beat</option>
-            </select>
-          </label>
-
-          <label>
-            Chords sound
-            <select id="instrument">
-              <option value="auto">Auto</option>
-              <option value="piano">Piano</option>
-              <option value="epiano">Electric Piano</option>
-              <option value="organ">Organ</option>
-              <option value="guitar">Guitar</option>
-              <option value="pad">Pad</option>
-            </select>
-          </label>
-
-          <label>
-            Bass sound
-            <select id="bassSound">
-              <option value="auto">Auto</option>
-              <option value="finger">Electric</option>
-              <option value="upright">Upright</option>
-              <option value="synth">Synth</option>
-            </select>
-          </label>
-
-          <label>
-            Drum kit
-            <select id="kit">
-              <option value="auto">Auto</option>
-              <option value="acoustic">Acoustic</option>
-              <option value="electronic">Electronic</option>
-            </select>
-          </label>
-
-          <label>
-            Intensity
-            <div class="range-with-value">
-              <input id="intensity" type="range" min="1" max="5" value="3" step="1" />
-              <span id="intensityValue">3</span>
-            </div>
-          </label>
-
-          <label>
-            Humanize
-            <input id="humanize" type="range" min="0" max="100" value="50" />
-          </label>
-
-          <label>
-            Time Signature
-            <input id="timeSignature" type="text" value="4/4" placeholder="4/4" />
-          </label>
-
-          <label>
-            Modal Context
-            <select id="modalContext">
-              <option value="">(none)</option>
-              <option value="ionian">Ionian (major)</option>
-              <option value="dorian">Dorian</option>
-              <option value="phrygian">Phrygian</option>
-              <option value="lydian">Lydian</option>
-              <option value="mixolydian">Mixolydian</option>
-              <option value="aeolian">Aeolian (natural minor)</option>
-              <option value="locrian">Locrian</option>
-            </select>
-          </label>
-
-          <label>
-            Voicing
-            <select id="voicingMode">
-              <option value="auto">Smooth</option>
-              <option value="closed">Closed (root pos.)</option>
-              <option value="open">Open (spread)</option>
-              <option value="drop2">Drop-2</option>
-              <option value="shell">Shell (root+3+7)</option>
-            </select>
-          </label>
-
-          <label class="tap-control">
-            Tap Tempo
-            <div class="tap-row">
-              <button id="tapBtn" type="button" class="secondary small-btn">Tap</button>
-              <span id="tapValue">--</span>
-            </div>
-            <small>Click or press Enter</small>
-          </label>
-
-          <div class="transpose-tools">
-            <label class="inline-toggle" for="transposeBb">
-              <input id="transposeBb" type="checkbox" />
-              <span>Bb</span>
-            </label>
-            <div class="transpose-buttons" aria-label="Transpose written progression by semitone">
-              <button id="transposeDownBtn" type="button" class="secondary small-btn" title="Transpose written chords down 1 semitone">-</button>
-              <button id="transposeUpBtn" type="button" class="secondary small-btn" title="Transpose written chords up 1 semitone">+</button>
-              <button id="undoTransposeBtn" type="button" class="secondary" disabled>Undo ⟲</button>
+              <label class="inline-toggle" for="transposeBb">
+                <input id="transposeBb" type="checkbox" />
+                <span>Play in Bb</span>
+              </label>
             </div>
           </div>
+          <p class="hint">
+            Two chords in one bar: <code>Cmaj7_C7</code>. Roman numerals with a key: <code>ii V7 Imaj7 @Bb</code>. Supported: m, m7, maj7, 7, 7+, m7b5, dim/°, aug/+, 6, 9, 11, 13, b5, #5, b9, #9, #11, add9, sus.
+          </p>
 
-          <label class="inline-toggle" for="bassNote">
-            <input id="bassNote" type="checkbox" checked />
-            <span>Bass</span>
-          </label>
+          <details class="structure">
+            <summary>Song structure</summary>
+            <p class="hint">Add sections to turn the loop into a song. Each one starts from the progression above.</p>
+            <div class="structure-add">
+              <select id="sectionKind" aria-label="Section type"></select>
+              <button id="addSectionBtn" type="button" class="secondary">Add section</button>
+            </div>
+            <ol id="sectionList"></ol>
+          </details>
 
-          <label>
-            Tempo Change
-            <select id="tempoChange">
-              <option value="">(none)</option>
-              <option value="accelerando">Accelerando</option>
-              <option value="ritardando">Ritardando</option>
-            </select>
-          </label>
-
-          <div id="tempoChangeRateWrap" class="control-block hidden">
-            <label>
-              Rate (BPM/loop)
-              <div class="range-with-value">
-                <input id="tempoChangeRate" type="range" min="1" max="20" value="5" step="1" />
-                <span id="tempoChangeRateValue">5</span>
+          <details id="sequencer" class="sequencer">
+            <summary>Pattern editor</summary>
+            <p id="seqEmpty" class="hint" hidden>This style has no editable pattern.</p>
+            <div id="seqBody">
+              <p class="hint">Tap a step: accent, medium, ghost, random, off. While open, Play loops the pattern you are editing.</p>
+              <div class="structure-add"><button id="seqTab-A" type="button" class="secondary small-btn" aria-pressed="false">A</button><button id="seqTab-B" type="button" class="secondary small-btn" aria-pressed="false">B</button><button id="seqTab-fill" type="button" class="secondary small-btn" aria-pressed="false">Fill</button><select id="seqAdd" aria-label="Add a drum piece"></select></div>
+              <div id="seqGrid"></div>
+              <label>Bass line (R 3 5 7 8, - holds, . rests) <input id="seqBass" type="text" spellcheck="false" /></label>
+              <label>Chord rhythm (x D U, - holds, . rests) <input id="seqComp" type="text" spellcheck="false" /></label>
+              <div class="structure-add">
+                <input id="seqName" type="text" maxlength="40" aria-label="Style name" />
+                <button id="seqSave" type="button">Save style</button>
+                <button id="seqRevert" type="button" class="secondary">Revert</button>
+                <button id="seqDelete" type="button" class="secondary">Delete</button>
+                <button id="seqExport" type="button" class="secondary">Export JSON</button>
+                <button id="seqImport" type="button" class="secondary">Import JSON</button>
+                <input id="seqFile" type="file" accept="application/json,.json" hidden />
               </div>
-            </label>
-          </div>
+              <p id="seqDirty" class="hint"></p>
+            </div>
+          </details>
+        </section>
+      </div>
+
+      <aside class="panel side">
+        <div class="tabs" role="tablist" aria-label="Settings">
+          <button type="button" role="tab" data-tab="sound" aria-selected="true">Sound</button>
+          <button type="button" role="tab" data-tab="groove" aria-selected="false">Groove</button>
+          <button type="button" role="tab" data-tab="write" aria-selected="false">Write</button>
+          <button type="button" role="tab" data-tab="practice" aria-selected="false">Practice</button>
         </div>
 
-        <details class="mixer" open>
-          <summary>Mixer</summary>
+        <div class="tab-panel" data-panel="sound" role="tabpanel">
+          <div class="grid">
+            <label>
+              Chords sound
+              <select id="instrument">
+                <option value="auto">Auto</option>
+                <option value="piano">Piano</option>
+                <option value="epiano">Electric Piano</option>
+                <option value="organ">Organ</option>
+                <option value="guitar">Guitar</option>
+                <option value="pad">Pad</option>
+              </select>
+            </label>
+            <label>
+              Bass sound
+              <select id="bassSound">
+                <option value="auto">Auto</option>
+                <option value="finger">Electric</option>
+                <option value="upright">Upright</option>
+                <option value="synth">Synth</option>
+              </select>
+            </label>
+            <label>
+              Drum kit
+              <select id="kit">
+                <option value="auto">Auto</option>
+                <option value="acoustic">Acoustic</option>
+                <option value="electronic">Electronic</option>
+              </select>
+            </label>
+            <label>
+              Voicing
+              <select id="voicingMode">
+                <option value="auto">Smooth</option>
+                <option value="closed">Closed (root pos.)</option>
+                <option value="open">Open (spread)</option>
+                <option value="drop2">Drop-2</option>
+                <option value="shell">Shell (root+3+7)</option>
+              </select>
+            </label>
+          </div>
+          <label class="inline-toggle" for="bassNote">
+            <input id="bassNote" type="checkbox" checked />
+            <span>Play the bass line</span>
+          </label>
+
+          <h3>Mixer</h3>
           <div class="mix-row">
             <label for="rhythmVolume">Drums</label>
             <input id="rhythmVolume" type="range" min="0" max="100" value="78" />
@@ -205,86 +246,41 @@
             <label for="reverb">Reverb</label>
             <input id="reverb" type="range" min="0" max="100" value="25" />
           </div>
-        </details>
+        </div>
 
-        <details id="sequencer" class="sequencer">
-          <summary>Pattern editor</summary>
-          <p id="seqEmpty" class="hint" hidden>This style has no editable pattern.</p>
-          <div id="seqBody">
-            <p class="hint">Tap a step: accent, medium, ghost, random, off. While open, Play loops the pattern you are editing.</p>
-            <div class="structure-add"><button id="seqTab-A" type="button" class="secondary small-btn" aria-pressed="false">A</button><button id="seqTab-B" type="button" class="secondary small-btn" aria-pressed="false">B</button><button id="seqTab-fill" type="button" class="secondary small-btn" aria-pressed="false">Fill</button><select id="seqAdd" aria-label="Add a drum piece"></select></div>
-            <div id="seqGrid"></div>
-            <label>Bass line (R 3 5 7 8, - holds, . rests) <input id="seqBass" type="text" spellcheck="false" /></label>
-            <label>Chord rhythm (x D U, - holds, . rests) <input id="seqComp" type="text" spellcheck="false" /></label>
-            <div class="structure-add">
-              <input id="seqName" type="text" maxlength="40" aria-label="Style name" />
-              <button id="seqSave" type="button">Save style</button>
-              <button id="seqRevert" type="button" class="secondary">Revert</button>
-              <button id="seqDelete" type="button" class="secondary">Delete</button>
-              <button id="seqExport" type="button" class="secondary">Export JSON</button>
-              <button id="seqImport" type="button" class="secondary">Import JSON</button>
-              <input id="seqFile" type="file" accept="application/json,.json" hidden />
+        <div class="tab-panel" data-panel="groove" role="tabpanel" hidden>
+          <label>
+            Chord duration
+            <select id="chordLength">
+              <option value="1m">1 bar</option>
+              <option value="2m">2 bars</option>
+              <option value="2n">2 beats</option>
+              <option value="4n">1 beat</option>
+            </select>
+          </label>
+          <label>
+            Intensity
+            <div class="range-with-value">
+              <input id="intensity" type="range" min="1" max="5" value="3" step="1" />
+              <span id="intensityValue">3</span>
             </div>
-            <p id="seqDirty" class="hint"></p>
-          </div>
-        </details>
-
-        <details class="practice">
-          <summary>Practice tools</summary>
-          <div class="grid">
-            <label class="inline-toggle" for="countIn">
-              <input id="countIn" type="checkbox" />
-              <span>Count-in</span>
-            </label>
-            <label class="inline-toggle" for="keyCycle">
-              <input id="keyCycle" type="checkbox" />
-              <span>12 keys</span>
-            </label>
-            <label class="inline-toggle" for="earTraining">
-              <input id="earTraining" type="checkbox" />
-              <span>Ear training</span>
-            </label>
+          </label>
+          <div id="swingAmountWrap" class="control-block hidden">
             <label>
-              Silent bars
-              <select id="dropout">
-                <option value="">Off</option>
-                <option value="drums">Mute drums</option>
-                <option value="band">Mute band</option>
-              </select>
-            </label>
-            <label>
-              Tempo change every (loops)
-              <input id="tempoEvery" type="number" min="1" max="32" value="1" />
+              Swing
+              <div class="range-with-value">
+                <input id="swingAmount" type="range" min="50" max="75" value="62" step="1" />
+                <span id="swingAmountValue">62%</span>
+              </div>
             </label>
           </div>
-        </details>
+          <label>
+            Humanize
+            <input id="humanize" type="range" min="0" max="100" value="50" />
+          </label>
+        </div>
 
-        <label class="progression-preset">
-          Preset Progressions
-          <select id="presetProgression">
-            <option value="">(select a preset...)</option>
-            <option value="" disabled>— Jazz —</option>
-            <option value="| Dm7 | G7 | Cmaj7 | Cmaj7 |">ii-V-I (C major)</option>
-            <option value="| Dm7b5 | G7b9 | Cm | Cm |">ii-V-I (minor)</option>
-            <option value="| Bbmaj7 | G7 | Cm7 | F7 | Dm7 | G7 | Cm7 | F7 |">Rhythm Changes (A)</option>
-            <option value="" disabled>— Blues —</option>
-            <option value="| C7 | C7 | C7 | C7 | F7 | F7 | C7 | C7 | G7 | F7 | C7 | G7 |">12-bar blues (C)</option>
-            <option value="| G7 | G7 | C7 | C7 | G7 | D7 | C7 | G7 |">8-bar blues (G)</option>
-            <option value="| Am7 | Am7 | Dm7 | Dm7 | Am7 | Am7 | E7 | Dm7 |">Minor blues (Am)</option>
-            <option value="" disabled>— Pop / Rock —</option>
-            <option value="| C | G | Am | F |">I-V-vi-IV (C)</option>
-            <option value="| G | C | D | D |">I-IV-V (G)</option>
-            <option value="| Am | G | F | E |">Andalusian cadence (Am)</option>
-            <option value="| C | Am | F | G |">50s progression (C)</option>
-            <option value="" disabled>— Modal —</option>
-            <option value="| Dm7 | Em7 | Dm7 | Em7 |">Dorian vamp</option>
-            <option value="| G7 | F | G7 | F |">Mixolydian vamp</option>
-            <option value="| Em | F | Em | F |">Phrygian vamp</option>
-          </select>
-        </label>
-
-        <details class="generator">
-          <summary>Progression generator</summary>
+        <div class="tab-panel" data-panel="write" role="tabpanel" hidden>
           <div class="grid">
             <label>Key <select id="genKey"></select></label>
             <label>Genre <select id="genGenre"></select></label>
@@ -310,70 +306,74 @@
             <button id="reharmonizeBtn" type="button" class="secondary">Reharmonize current</button>
           </div>
           <p id="genRomans" class="hint"></p>
-        </details>
-
-        <label class="progression-field">
-          Progression
-          <textarea id="progression" rows="4">| Am | F | G | E |</textarea>
-        </label>
-        <details class="structure">
-          <summary>Song structure</summary>
-          <p class="hint">Add sections to turn the loop into a song. Each one starts from the progression above.</p>
-          <div class="structure-add">
-            <select id="sectionKind" aria-label="Section type"></select>
-            <button id="addSectionBtn" type="button" class="secondary">Add section</button>
-          </div>
-          <ol id="sectionList"></ol>
-        </details>
-        <p class="hint">
-          Two chords in one bar: <code>Cmaj7_C7</code>. Supported: m, m7, maj7, 7, 7+, m7b5, dim/°, aug/+, 6, 9, 11, 13, b5, #5, b9, #9, #11, add9, sus. Roman numerals with a key also work: <code>ii V7 Imaj7 @Bb</code>
-        </p>
-        <details class="shortcut-details">
-          <summary>Keyboard shortcuts</summary>
-          <p>`Space` / `P` Play/Stop, `Enter` tap tempo, `+` / `=` transpose up, `-` transpose down, `1`-`4` set chord length, `B` toggle Bb, `S` save settings</p>
-        </details>
-
-        <div class="actions">
-          <button id="playBtn">Play</button>
-          <button id="stopBtn" class="secondary" disabled>Stop</button>
-          <button id="saveSettingsBtn" class="secondary">Save Settings</button>
-          <button id="copyLinkBtn" class="secondary" type="button">Copy Link</button>
-          <button id="exportBtn" class="secondary">Export MP3 (4 loops)</button>
-          <progress id="exportProgress" max="1" aria-label="Audio export progress" hidden></progress>
-          <button id="exportWavBtn" class="secondary">Export WAV</button>
-          <button id="exportMidiBtn" class="secondary">Export MIDI</button>
-          <button id="libraryBtn" type="button" class="secondary">Library</button>
+          <label>
+            Modal context
+            <select id="modalContext">
+              <option value="">(none)</option>
+              <option value="ionian">Ionian (major)</option>
+              <option value="dorian">Dorian</option>
+              <option value="phrygian">Phrygian</option>
+              <option value="lydian">Lydian</option>
+              <option value="mixolydian">Mixolydian</option>
+              <option value="aeolian">Aeolian (natural minor)</option>
+              <option value="locrian">Locrian</option>
+            </select>
+          </label>
         </div>
 
-        <div id="midiExportPanel" class="midi-export" hidden>
-          <div class="midi-export-head">
-            <div class="midi-export-icon" aria-hidden="true">M</div>
-            <div>
-              <strong id="midiExportTitle">No MIDI generated</strong>
-              <p id="midiExportMeta">Generate a file and drag it straight into your DAW.</p>
-            </div>
+        <div class="tab-panel" data-panel="practice" role="tabpanel" hidden>
+          <label class="inline-toggle" for="countIn">
+            <input id="countIn" type="checkbox" />
+            <span>Count-in</span>
+          </label>
+          <label class="inline-toggle" for="keyCycle">
+            <input id="keyCycle" type="checkbox" />
+            <span>12 keys</span>
+          </label>
+          <label class="inline-toggle" for="earTraining">
+            <input id="earTraining" type="checkbox" />
+            <span>Ear training</span>
+          </label>
+          <label>
+            Silent bars
+            <select id="dropout">
+              <option value="">Off</option>
+              <option value="drums">Mute drums</option>
+              <option value="band">Mute band</option>
+            </select>
+          </label>
+          <label>
+            Tempo change
+            <select id="tempoChange">
+              <option value="">(none)</option>
+              <option value="accelerando">Accelerando</option>
+              <option value="ritardando">Ritardando</option>
+            </select>
+          </label>
+          <div id="tempoChangeRateWrap" class="control-block hidden">
+            <label>
+              Rate (BPM/loop)
+              <div class="range-with-value">
+                <input id="tempoChangeRate" type="range" min="1" max="20" value="5" step="1" />
+                <span id="tempoChangeRateValue">5</span>
+              </div>
+            </label>
           </div>
-          <div class="midi-progress" aria-hidden="true">
-            <div id="midiExportProgressBar"></div>
-          </div>
-          <a id="midiDownloadLink" class="midi-download" href="#" download hidden draggable="true">Drag or download MIDI</a>
+          <label>
+            Tempo change every (loops)
+            <input id="tempoEvery" type="number" min="1" max="32" value="1" />
+          </label>
+          <h3>Keyboard</h3>
+          <dl class="shortcuts">
+            <dt><kbd>Space</kbd></dt><dd>Play or stop</dd>
+            <dt><kbd>Enter</kbd></dt><dd>Tap tempo</dd>
+            <dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>Transpose</dd>
+            <dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Chord duration</dd>
+            <dt><kbd>B</kbd></dt><dd>Play in Bb</dd>
+            <dt><kbd>S</kbd></dt><dd>Save settings</dd>
+          </dl>
         </div>
-
-        <p id="status">Ready.</p>
-      </section>
-
-      <section class="panel monitor">
-        <div class="monitor-head">
-          <h2 id="monitorTitle">Looped Chords</h2>
-          <div class="monitor-tools">
-            <button id="showScalesBtn" type="button" class="secondary monitor-toggle">Scales ○</button>
-            <button id="showNotesBtn" type="button" class="secondary monitor-toggle">Notes ●</button>
-          </div>
-        </div>
-        <p id="noteLegend" class="note-legend"><span class="tone-third">3rd</span><span class="tone-fifth">5th</span></p>
-        <div id="modalBadge" class="modal-badge hidden"></div>
-        <ul id="chordList"></ul>
-      </section>
+      </aside>
     </main>
 
     <dialog id="library" class="panel library">

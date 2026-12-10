@@ -1,8 +1,7 @@
 :root {
-  --bg-1: #0f172a;
-  --bg-2: #1d4e89;
-  --panel: rgba(10, 18, 33, 0.76);
-  --panel-border: rgba(255, 255, 255, 0.18);
+  --bg: #0f172a;
+  --panel: #131f36;
+  --panel-border: rgba(230, 237, 248, 0.1);
   --text: #e6edf8;
   --muted: #a6b3c8;
   --accent: #ffb703;
@@ -10,6 +9,7 @@
   --ok: #80ed99;
   --third: #ffe23d;
   --fifth: #4cc9f0;
+  color-scheme: dark;
 }
 
 * {
@@ -21,186 +21,75 @@ body {
   min-height: 100vh;
   font-family: "Space Grotesk", sans-serif;
   color: var(--text);
-  background: radial-gradient(circle at 20% 10%, #3a86ff 0%, transparent 40%),
-    radial-gradient(circle at 90% 80%, #fb8500 0%, transparent 35%),
-    linear-gradient(140deg, var(--bg-1), var(--bg-2));
-}
-
-.app {
-  width: min(1040px, 92vw);
-  margin: 4vh auto;
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 18px;
-}
-
-.panel {
-  border: 1px solid var(--panel-border);
-  border-radius: 18px;
-  backdrop-filter: blur(8px);
-  background: var(--panel);
-  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.25);
-  padding: 22px;
+  background: var(--bg);
 }
 
 h1,
-h2 {
+h2,
+h3 {
   margin: 0;
 }
 
-.subtitle {
-  color: var(--muted);
-  margin: 8px 0 20px;
+h2 {
+  font-size: 1.15rem;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.grid > * {
-  min-width: 0;
-}
-
-.grid input:not([type="checkbox"]),
-.grid select {
-  width: 100%;
-  min-width: 0;
-}
-
-.grid .range-with-value input {
-  flex: 1;
-}
-
-.grid .transpose-tools {
-  grid-column: span 2;
+h3 {
+  margin-top: 8px;
+  font-size: 1rem;
 }
 
 label {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  font-size: 0.9rem;
   font-weight: 500;
-  font-size: 0.95rem;
-}
-
-.inline-toggle {
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  min-height: 44px;
-}
-
-.inline-toggle input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--accent);
-  margin: 0;
-}
-
-.transpose-tools {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  justify-content: flex-end;
-}
-
-.transpose-buttons {
-  display: flex;
-  gap: 8px;
-}
-
-.tap-control small {
-  color: var(--muted);
-  font-size: 0.78rem;
-}
-
-.tap-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-#tapValue {
-  min-width: 42px;
-  font-family: "IBM Plex Mono", monospace;
-  color: var(--accent);
+  min-width: 0;
 }
 
 input,
 select,
 textarea,
 button,
-a.midi-download,
-a.action-link {
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(8, 13, 23, 0.7);
+summary,
+a.midi-download {
+  border-radius: 10px;
+  border: 1px solid rgba(230, 237, 248, 0.2);
+  background: #0b1426;
   color: var(--text);
   font: inherit;
-  padding: 10px 12px;
+  padding: 9px 12px;
+  min-width: 0;
 }
 
 textarea {
+  width: 100%;
   resize: vertical;
-  min-height: 98px;
-}
-
-input:focus,
-select:focus,
-textarea:focus,
-button:focus,
-a.midi-download:focus,
-a.action-link:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.progression-field {
-  margin-top: 16px;
-}
-
-.progression-preset {
-  margin-top: 16px;
-}
-
-.hint {
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 0.88rem;
-}
-
-.shortcut-details {
-  margin-top: 10px;
-  color: var(--muted);
-}
-
-.shortcut-details summary {
-  cursor: pointer;
-  font-size: 0.9rem;
-}
-
-.shortcut-details p {
-  margin: 8px 0 0;
-  font-size: 0.86rem;
-}
-
-.actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 18px;
+  font: 500 1.05rem/1.6 "IBM Plex Mono", monospace;
 }
 
 input[type="range"] {
+  width: 100%;
   padding: 4px 0;
+  border: 0;
+  background: none;
+  accent-color: var(--accent);
+}
+
+input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 button,
-a.midi-download,
-a.action-link {
+a.midi-download {
   cursor: pointer;
   font-weight: 700;
   border-color: transparent;
@@ -211,40 +100,259 @@ a.action-link {
 
 button.secondary,
 a.midi-download,
-a.action-link.secondary {
-  background: rgba(230, 237, 248, 0.12);
+.menu > summary {
+  background: rgba(230, 237, 248, 0.09);
   color: var(--text);
-  border-color: rgba(230, 237, 248, 0.22);
-}
-
-.small-btn {
-  min-width: 44px;
-  padding: 10px;
-}
-
-.action-link {
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  border-color: rgba(230, 237, 248, 0.18);
 }
 
 button:disabled {
-  opacity: 0.55;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
-.hidden {
+.small-btn {
+  min-width: 42px;
+  padding: 8px 12px;
+}
+
+.hidden,
+[hidden] {
   display: none !important;
 }
 
-.control-block {
-  display: flex;
-  align-items: stretch;
+.inline-toggle {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
 }
 
-.control-block > label {
-  width: 100%;
+.hint {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+/* barra di trasporto */
+.transport {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px max(16px, calc((100vw - 1320px) / 2));
+  background: #0b1426;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.transport-main,
+.transport-extra,
+.transport-actions,
+.tap-row,
+.field-bpm,
+.field-inline {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.transport-extra {
+  flex-wrap: wrap;
+}
+
+.transport-actions {
+  margin-left: auto;
+}
+
+#playBtn,
+#stopBtn {
+  min-width: 92px;
+  min-height: 46px;
+  font-size: 1.1rem;
+}
+
+#bpm {
+  width: 84px;
+  font: 700 1.35rem "IBM Plex Mono", monospace;
+  color: var(--accent);
+}
+
+#timeSignature {
+  width: 64px;
+}
+
+#tapValue {
+  min-width: 34px;
+  font-family: "IBM Plex Mono", monospace;
+  color: var(--muted);
+}
+
+#nowPlaying {
+  min-width: 6ch;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+#status {
+  flex-basis: 100%;
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 0.85rem;
+  color: var(--ok);
+}
+
+.menu {
+  position: relative;
+}
+
+.menu > summary {
+  list-style: none;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+  width: min(300px, 86vw);
+  max-height: 70vh;
+  overflow-y: auto;
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--panel);
+  border: 1px solid rgba(230, 237, 248, 0.2);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+
+/* pagina */
+.app {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  align-items: start;
+}
+
+.stage {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.panel {
+  border: 1px solid var(--panel-border);
+  border-radius: 16px;
+  background: var(--panel);
+  padding: 16px;
+}
+
+.monitor-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.monitor-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.monitor-toggle {
+  padding: 7px 12px;
+}
+
+.monitor-toggle.active {
+  border-color: rgba(255, 183, 3, 0.45);
+  background: rgba(255, 183, 3, 0.16);
+}
+
+.modal-badge {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 183, 3, 0.1);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.85rem;
+  color: #ffe4a3;
+}
+
+.writer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.transpose-tools,
+.transpose-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* pannello laterale */
+.side {
+  position: sticky;
+  top: 104px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: #0b1426;
+}
+
+.tabs button {
+  padding: 8px 2px;
+  font-size: 0.9rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--accent);
+  color: #111;
+}
+
+.tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .range-with-value {
@@ -259,73 +367,65 @@ button:disabled {
   color: var(--accent);
 }
 
-.monitor-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: center;
+.shortcuts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
 }
 
-.monitor-tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.shortcuts dd {
+  margin: 0;
 }
 
-.monitor-toggle {
-  padding: 9px 12px;
+kbd {
+  font: 500 0.8rem "IBM Plex Mono", monospace;
+  color: var(--text);
+  border: 1px solid rgba(230, 237, 248, 0.25);
+  border-radius: 5px;
+  padding: 1px 6px;
 }
 
-.monitor-toggle.active {
-  border-color: rgba(255, 183, 3, 0.45);
-  background: rgba(255, 183, 3, 0.16);
-}
-
-.modal-badge {
-  margin-top: 14px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 183, 3, 0.26);
-  background: rgba(255, 183, 3, 0.12);
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.88rem;
-  color: #ffe4a3;
-}
-
+/* esportazione MIDI */
 .midi-export {
-  margin-top: 16px;
-  padding: 14px;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.06);
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .midi-export-head {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
 }
 
 .midi-export-head p {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+}
+
+.midi-export-head strong {
+  overflow-wrap: anywhere;
 }
 
 .midi-export-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
   display: grid;
   place-items: center;
   font-weight: 700;
   color: #111;
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  background: var(--accent);
 }
 
 .midi-progress {
-  margin-top: 12px;
-  height: 9px;
+  margin-top: 10px;
+  height: 7px;
   border-radius: 999px;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.1);
@@ -340,21 +440,15 @@ button:disabled {
 
 .midi-download {
   display: inline-flex;
-  align-items: center;
   justify-content: center;
-  margin-top: 12px;
-}
-
-#status {
-  margin: 14px 0 0;
-  color: var(--ok);
-  min-height: 1.2em;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
 }
 
 .note-legend {
   display: flex;
   gap: 14px;
-  margin: 12px 0 0;
+  margin: 0 auto 0 0;
   font: 500 0.78rem "IBM Plex Mono", monospace;
 }
 
@@ -374,17 +468,17 @@ button:disabled {
   padding: 2px;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-content: start;
   gap: 10px;
-  max-height: 64vh;
+  max-height: max(300px, calc(100vh - 270px));
   overflow-y: auto;
 }
 
 #chordList li {
   position: relative;
   overflow: hidden;
-  min-height: 92px;
+  min-height: 116px;
   padding: 12px 12px 14px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.05);
@@ -406,7 +500,7 @@ button:disabled {
 
 .chord-main {
   display: block;
-  font-size: 1.7rem;
+  font-size: clamp(1.5rem, 2.8vw, 2.4rem);
   font-weight: 700;
   line-height: 1.15;
   overflow-wrap: anywhere;
@@ -450,38 +544,6 @@ button:disabled {
   display: block;
 }
 
-@media (max-width: 860px) {
-  .app {
-    grid-template-columns: 1fr;
-  }
-
-  .grid {
-    grid-template-columns: repeat(2, minmax(120px, 1fr));
-  }
-}
-
-@media (max-width: 560px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
-
-  .grid .transpose-tools {
-    grid-column: auto;
-  }
-
-  .transpose-tools,
-  .tap-row,
-  .midi-export-head,
-  .monitor-head {
-    align-items: flex-start;
-  }
-
-  .range-with-value {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-}
-
 .toasts {
   position: fixed;
   left: 50%;
@@ -517,17 +579,12 @@ button:disabled {
 .brand {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.brand h1 {
-  margin-right: auto;
+  gap: 10px;
 }
 
 .brand img {
   display: block;
-  max-width: 100%;
+  max-width: 140px;
   height: auto;
 }
 
@@ -579,7 +636,11 @@ button:disabled {
   border: 1px solid var(--panel-border);
 }
 
-#libraryList small,
+#libraryList small {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 #songList {
   margin: 0;
   padding: 0;
@@ -611,22 +672,12 @@ button:disabled {
 
 .library-empty {
   color: var(--muted);
-  overflow-wrap: anywhere;
 }
 
 .library-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.mixer {
-  margin-top: 16px;
-}
-
-.mixer summary {
-  cursor: pointer;
-  font-weight: 700;
 }
 
 .mix-row {
@@ -772,14 +823,60 @@ button[aria-pressed="true"] {
   accent-color: var(--accent);
 }
 
-/* schermi larghi: il monitor resta visibile mentre si scorrono i controlli */
-@media (min-width: 861px) {
-  .panel.monitor {
-    position: sticky;
-    top: 16px;
-    align-self: start;
-    min-height: min(560px, calc(100vh - 32px));
-    max-height: calc(100vh - 32px);
-    overflow-y: auto;
+@media (max-width: 960px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    position: static;
+    max-height: none;
+  }
+
+  #chordList {
+    max-height: max(300px, 56vh);
+  }
+}
+
+@media (max-width: 720px) {
+  /* i controlli principali scendono in basso, a portata di pollice */
+  .transport {
+    position: static;
+  }
+
+  .transport-main {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 25;
+    justify-content: center;
+    padding: 10px 8px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: #0b1426;
+    border-top: 1px solid var(--panel-border);
+  }
+
+  #playBtn,
+  #stopBtn {
+    min-width: 68px;
+  }
+
+  .field-bpm {
+    font-size: 0;
+  }
+
+  #tapValue,
+  #nowPlaying {
+    display: none;
+  }
+
+  .app {
+    padding: 10px 10px 90px;
+  }
+
+  #chordList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .toasts {
+    bottom: calc(86px + env(safe-area-inset-bottom, 0px));
   }
 }
