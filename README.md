@@ -1,7 +1,8 @@
 <p align="center"><img src="icons/logo.svg" alt="Chordaloopa" width="360" /></p>
 
 <p align="center"><b>Backing tracks from a chord chart, right in your browser.</b><br />
-For improvisation, ear training and practice. No account, no backend, works offline.</p>
+For improvisation, ear training and practice. No account, no backend, works offline.<br />
+By <a href="https://matteopaolieri.com">Matteo Paolieri</a>.</p>
 
 <p align="center">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue" />
@@ -11,7 +12,7 @@ For improvisation, ear training and practice. No account, no backend, works offl
 
 [Versione italiana](README.it.md)
 
-![Chordaloopa playing a funk loop](docs/screenshot.png)
+![Chordaloopa playing Autumn Leaves](docs/screenshot.png)
 
 ## Features
 
@@ -22,6 +23,7 @@ For improvisation, ear training and practice. No account, no backend, works offl
 - Mixer with volume and mute per track, plus reverb
 
 **Writing**
+- Import your **iReal Pro** charts and playlists
 - Chord symbols with extensions (`Gm7`, `A7b9`, `Ddim7`, `B7+`) or roman numerals with a key (`ii V7 Imaj7 @Bb`)
 - Progression generator and reharmonizer by key, genre and complexity
 - Song structure: sections with their own progression, repeats and intensity
@@ -31,6 +33,7 @@ For improvisation, ear training and practice. No account, no backend, works offl
 - Count-in, tap tempo, speed trainer
 - Cycle through all 12 keys, random silent bars, ear training with hidden chords
 - Every chord spelled out under its symbol, 3rd and 5th highlighted; optional scale suggestions
+- Chart written for transposing instruments (B♭, E♭, A) while the band stays in concert pitch
 
 **Take it with you**
 - Export MP3, WAV or multitrack MIDI
@@ -65,8 +68,20 @@ The tabs next to the chart hold the rest: **Sound** (instruments and mixer), **G
 | `Enter` | Tap tempo |
 | `+` / `-` | Transpose a semitone up or down |
 | `1` `2` `3` `4` | Chord duration: 1 bar, 2 bars, 2 beats, 1 beat |
-| `B` | Play in B♭ (for B♭ instruments) |
+| `B` | Write the chart in C, B♭, E♭ or A |
 | `S` | Save settings |
+
+## Transposing instruments
+
+The **Key** button above the chart cycles through `C`, `Bb`, `Eb` and `A`. It rewrites what you read (chords, notes and scales) for your instrument: trumpet and tenor sax in `Bb`, alto and baritone sax in `Eb`, clarinet in `A`. The sound, the progression you typed and the exports stay in concert pitch. To transpose the music itself use `+` and `-`.
+
+## Importing from iReal Pro
+
+1. In iReal Pro share a song or a playlist as **HTML**, or copy its `irealb://` link.
+2. Open **Library**, then **Open exported file**, or paste the link and press **Import**.
+3. The songs appear in **My sessions** with their sections, repeats, tempo and ending chord. Use the search box to find one.
+
+Chords that share a bar are split in equal parts. D.C., D.S., coda jumps and mid-song meter changes are not followed: the app tells you when a chart has them. Only import charts you are allowed to use; the app keeps them in your browser and sends them nowhere.
 
 ## Writing progressions
 
@@ -78,6 +93,10 @@ ii V7 Imaj7 vim7 @Eb
 ```
 
 Supported: `m`, `m7`, `maj7`, `7`, `7+`, `m7b5`, `dim`, `aug`, `6`, `9`, `11`, `13`, `b5`, `#5`, `b9`, `#9`, `#11`, `add9`, `sus`. Time signatures use `X/X` (numerator 1–12, denominator 1, 2, 4, 8 or 16).
+
+## Ending
+
+Songs with sections, and any chart with an **Ending chord** (under the progression), close the MP3, WAV and MIDI exports with one held bar and a crash. Leave the field empty to let a plain loop export as a loop.
 
 ## Pattern editor
 
@@ -92,10 +111,11 @@ src/generator  progression generator, roman numerals
 src/styles     style library and custom styles
 src/audio      Tone.js playback, offline render, MP3/WAV
 src/midi       MIDI file writer
+src/storage    settings, sessions, built-in songs, iReal Pro import
 src/ui         DOM
 ```
 
-Plain ES modules, no bundler, no npm dependencies. See [architecture.md](architecture.md) (Italian).
+Plain ES modules, no bundler, no npm dependencies.
 
 ## Tests
 
@@ -105,7 +125,7 @@ npm test   # Node 22+
 
 ## Roadmap
 
-Open items live in [backlog.md](backlog.md): sampled electric piano, brush kit, mixer solo/pan, stem export, Web MIDI.
+Ideas for later: sampled electric piano, brush kit, mixer solo/pan, stem export, Web MIDI. Requests and bug reports go in the [issues](https://github.com/mtplr/chordaloopa/issues).
 
 ## Contributing
 
@@ -113,10 +133,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits and licenses
 
-Code: [MIT](LICENSE).
+Chordaloopa is made by [Matteo Paolieri](https://matteopaolieri.com). Code: [MIT](LICENSE).
 
 Third-party files in `vendor/` keep their own licenses ([details](vendor/LICENSES.md)):
 
 - [Tone.js](https://tonejs.github.io/) (MIT) and [lamejs](https://github.com/zhuker/lamejs) (LGPL-3.0)
 - Piano: *Salamander Grand Piano V2* by Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 - Drums, bass and guitar samples (CC0): Versilian Studios, FreePats, Karoryfer Samples
+- iReal Pro link decoding follows [pianosnake/ireal-reader](https://github.com/pianosnake/ireal-reader) (MIT), based on notes by [ironss/accompaniser](https://github.com/ironss/accompaniser). iReal Pro is a trademark of its owner; this project is not affiliated with it.
