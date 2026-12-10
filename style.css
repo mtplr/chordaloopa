@@ -734,6 +734,22 @@ kbd {
   color: var(--muted);
 }
 
+#irealNotes:empty {
+  display: none;
+}
+
+#sessionSearch {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+#libraryList small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 .library-actions {
   display: flex;
   flex-wrap: wrap;

@@ -8,7 +8,7 @@ test("intervalli degli accordi", () => {
     Em7: [0, 3, 7, 10], A7: [0, 4, 7, 10], Dmaj7: [0, 4, 7, 11], "C#m7b5": [0, 3, 6, 10],
     Bm: [0, 3, 7], Cdim: [0, 3, 6], "C°7": [0, 3, 6, 9], Caug: [0, 4, 8], C6: [0, 4, 7, 9],
     Cm6: [0, 3, 7, 9], C7b9: [0, 4, 7, 10, 13], "C7#9": [0, 4, 7, 10, 15],
-    Cmaj9: [0, 4, 7, 11, 14], "B7+": [0, 4, 8, 10],
+    Cmaj9: [0, 4, 7, 11, 14], "B7+": [0, 4, 8, 10], Cadd9: [0, 4, 7, 14], Cmadd9: [0, 3, 7, 14],
   };
   Object.entries(cases).forEach(([symbol, expected]) => {
     const { notes } = parseChord(symbol);

@@ -401,7 +401,16 @@
       </form>
       <h3>Songs</h3>
       <ul id="songList"></ul>
+      <h3>iReal Pro</h3>
+      <button id="irealImport" type="button" class="secondary small-btn">Open exported file (.html)</button>
+      <input id="irealFile" type="file" accept="text/html,.html,.htm,.txt" hidden />
+      <form id="irealForm" class="library-form">
+        <input id="irealLink" type="text" placeholder="…or paste an irealb:// link" aria-label="iReal Pro link" spellcheck="false" />
+        <button type="submit" class="secondary">Import</button>
+      </form>
+      <p id="irealNotes" class="library-empty"></p>
       <h3>My sessions</h3>
+      <input id="sessionSearch" type="search" placeholder="Search sessions" aria-label="Search sessions" hidden />
       <ul id="libraryList"></ul>
       <div class="library-actions">
         <button id="libraryExport" type="button" class="secondary small-btn">Export JSON</button>

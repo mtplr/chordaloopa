@@ -7,8 +7,10 @@ export function toast(message, { error = false, duration = 2600, action } = {}) 
     container.className = "toasts";
     container.setAttribute("role", "status");
     container.setAttribute("aria-live", "polite");
-    document.body.appendChild(container);
   }
+  // un dialog modale copre il body: il messaggio va dentro quello aperto
+  const host = document.querySelector("dialog[open]") || document.body;
+  if (container.parentNode !== host) host.appendChild(container);
   const item = document.createElement("div");
   item.className = error ? "toast error" : "toast";
   item.textContent = message;

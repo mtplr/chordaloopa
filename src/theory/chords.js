@@ -73,7 +73,8 @@ export function normalizeDescriptor(descriptorRaw) {
 }
 
 export function getBaseIntervals(descriptor) {
-  const hasExtensions = /(?:^|[^0-9])(9|11|13)/.test(descriptor);
+  // "add9" aggiunge solo la nona: non implica la settima
+  const hasExtensions = /(?:^|[^0-9])(9|11|13)/.test(descriptor.replace(/add\d+/g, ""));
   if (!descriptor) {
     return [0, 4, 7];
   }

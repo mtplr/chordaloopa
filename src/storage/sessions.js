@@ -16,7 +16,11 @@ export function readSessions(storage) {
 }
 
 function write(storage, sessions) {
-  storage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
+  try {
+    storage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
+  } catch (_error) {
+    throw new Error("Browser storage is full: export or delete some sessions first.");
+  }
 }
 
 export function createSession(name, settings) {
@@ -27,6 +31,13 @@ export function addSession(storage, name, settings) {
   const session = createSession(name, settings);
   write(storage, [...readSessions(storage), session]);
   return session;
+}
+
+/** Aggiunge molte sessioni con una sola scrittura: o entrano tutte o nessuna. */
+export function addSessions(storage, items) {
+  const added = items.map(({ name, settings }) => createSession(name, settings));
+  write(storage, [...readSessions(storage), ...added]);
+  return added.length;
 }
 
 export function deleteSession(storage, id) {
