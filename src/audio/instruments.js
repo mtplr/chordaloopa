@@ -3,6 +3,9 @@
 const poly = (voice, options, volume) => (destination) => {
   const synth = new Tone.PolySynth(voice, options).connect(destination);
   synth.volume.value = volume;
+  // nel render offline Tone "ripulisce" le voci senza eliminarle e ne crea di nuove:
+  // il grafo cresce di continuo e l'export rallenta in modo quadratico
+  if (synth.context.isOffline) synth.context.clearInterval(synth._gcTimeout);
   return synth;
 };
 

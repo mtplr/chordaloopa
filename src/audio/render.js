@@ -9,7 +9,8 @@ export function renderSong(song, { bpm, mix, repeats = 4 }) {
   const secondsPerQuarter = 60 / bpm;
   const timeline = buildTimeline(song, exportOptions(song, repeats));
   const { length } = timeline;
-  const events = timeline.events.filter((event) => event.track !== "chord");
+  // in ordine di tempo: lo richiede il pool delle voci
+  const events = timeline.events.filter((event) => event.track !== "chord").sort((a, b) => a.time - b.time);
 
   return Tone.Offline(async () => {
     const rig = createRig({ oneShot: true });
