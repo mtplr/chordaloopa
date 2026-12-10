@@ -75,13 +75,15 @@ function createTrackChunk(events) {
   ]);
 }
 
+const PROGRAMS = { piano: 0, epiano: 4, organ: 16, guitar: 25, pad: 89, upright: 32, finger: 33, synth: 38 };
 const TRACKS = [
-  { id: "comp", name: "Chords", channel: 0, program: 0, velocity: 88 },
-  { id: "bass", name: "Bass", channel: 1, program: 33, velocity: 96 },
+  { id: "comp", name: "Chords", channel: 0, velocity: 88 },
+  { id: "bass", name: "Bass", channel: 1, velocity: 96 },
+  { id: "pad", name: "Pad", channel: 2, velocity: 64 },
   { id: "drums", name: "Drums", channel: 9 },
 ];
 
-export function createMidiFile({ events, bpm, timeSignature }) {
+export function createMidiFile({ events, bpm, timeSignature, instruments = {} }) {
   const tempo = Math.round(60000000 / bpm);
   const metaTrack = createTrackChunk([
     { tick: 0, order: 0, bytes: createMetaEvent(0x03, bytesFromString("Chordaloopa")) },
@@ -95,8 +97,9 @@ export function createMidiFile({ events, bpm, timeSignature }) {
     if (trackEvents.length === 0) return;
 
     const midiEvents = [{ tick: 0, order: 0, bytes: createMetaEvent(0x03, bytesFromString(track.name)) }];
-    if (track.program !== undefined) {
-      midiEvents.push({ tick: 0, order: 1, bytes: [0xc0 | track.channel, track.program] });
+    if (track.id !== "drums") {
+      const program = PROGRAMS[track.id === "pad" ? "pad" : instruments[track.id]] ?? (track.id === "bass" ? 33 : 0);
+      midiEvents.push({ tick: 0, order: 1, bytes: [0xc0 | track.channel, program] });
     }
     trackEvents.forEach((event) => {
       const tick = Math.round(event.time * MIDI_PPQ);

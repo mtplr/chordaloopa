@@ -7,13 +7,13 @@ export const DEFAULT_SETTINGS = Object.freeze({
   bpm: "90",
   beatStyle: "rock",
   chordLength: "1m",
-  instrument: "piano",
+  instrument: "auto",
   timeSignature: "4/4",
   progression: "| Am | F | G | E |",
   chordVolume: "80",
   rhythmVolume: "78",
   transposeBb: false,
-  voicingMode: "closed",
+  voicingMode: "auto",
   swingAmount: "62",
   bassNote: true,
   tempoChange: "",
@@ -21,6 +21,17 @@ export const DEFAULT_SETTINGS = Object.freeze({
   modalContext: "",
   showScales: false,
   showGuideTones: false,
+  intensity: "3",
+  humanize: "50",
+  kit: "auto",
+  bassSound: "auto",
+  bassVolume: "80",
+  padVolume: "60",
+  reverb: "25",
+  muteDrums: false,
+  muteBass: false,
+  muteComp: false,
+  mutePad: false,
 });
 
 // chiave impostazione → parametro URL
@@ -29,7 +40,9 @@ const URL_KEYS = {
   timeSignature: "ts", chordVolume: "cv", rhythmVolume: "rv", transposeBb: "bb",
   voicingMode: "voicing", swingAmount: "swing", bassNote: "bass", tempoChange: "tempoChange",
   tempoChangeRate: "tempoChangeRate", modalContext: "modalContext", showScales: "showScales",
-  showGuideTones: "showGuideTones",
+  showGuideTones: "showGuideTones", intensity: "int", humanize: "hum", kit: "kit",
+  bassSound: "bsnd", bassVolume: "bv", padVolume: "pv", reverb: "rev",
+  muteDrums: "md", muteBass: "mb", muteComp: "mc", mutePad: "mp",
 };
 
 export function normalizeBoolean(value, fallback = false) {

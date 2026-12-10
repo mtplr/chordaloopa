@@ -10,11 +10,11 @@ Chordaloopa is a browser app to practice ear training and improvisation with cho
 
 - Chord progression input with extended symbols such as `G7`, `Gm7`, `A6`, `Ddim7`, `A7b9`, `B7+`
 - Adjustable tempo (`BPM`) with `Tap` button and space-bar tap tempo capture
-- Beat styles: `Rock`, `Swing`, `Pop`, `Metronome`
-- More distinct `Pop` and `Swing` grooves with procedural kick/hat/ride variation and automatic humanization
+- 16 styles with matching drums, bass and comping: rock, pop, funk, disco, blues shuffle, jazz swing, jazz ballad, bossa nova, samba, reggae, hip-hop, country, latin son, waltz, slow 6/8, metronome
+- Generated walking bass, voice-led chord voicings, drum fills, intensity (1-5) and humanize controls
+- Sampled acoustic drum kit, electric and upright bass, grand piano and guitar; synthesized 808 kit, electric piano, organ, pad and synth bass
 - Time signature input in `X/X` format (default `4/4`)
-- Instrument selector: `Piano`, `Electric Piano`, `Pad`
-- Independent volume controls for `Chords` and `Rhythm`
+- Chord, bass and drum kit sound selectors, plus a mixer with volume and mute per track and reverb
 - `Bb` checkbox to transpose playback down 1 tone (`-2 semitones`) while keeping written chords unchanged
 - `+` / `-` semitone buttons to rewrite the written progression instantly
 - Save current settings in browser (`Save Settings`)
@@ -73,9 +73,10 @@ If invalid, the app shows an explicit error in the status area.
 
 ## Notes
 
-- The piano uses sampled audio via Tone.js when available, otherwise it falls back to a synth.
+- If a sample bank fails to load, a synth patch is used instead.
+- Sample and library licenses: [vendor/LICENSES.md](vendor/LICENSES.md).
 - MP3 export uses local `lamejs` encoder in-browser.
 - MIDI export generates a standard `.mid` file in-browser.
 - Saved settings are auto-loaded on next page open in the same browser.
-- If MP3 export is silent, check `Chord Volume` and `Rhythm Volume` are not zero.
+- If MP3 export is silent, check the mixer volumes and mute boxes.
 - First playback may take a moment while audio assets load.

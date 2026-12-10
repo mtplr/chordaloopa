@@ -35,13 +35,8 @@
           </label>
 
           <label>
-            Beat Style
-            <select id="beatStyle">
-              <option value="rock">Rock</option>
-              <option value="swing">Swing</option>
-              <option value="metronome">Metronome</option>
-              <option value="pop">Pop</option>
-            </select>
+            Style
+            <select id="beatStyle"></select>
           </label>
 
           <div id="swingAmountWrap" class="control-block hidden">
@@ -65,12 +60,47 @@
           </label>
 
           <label>
-            Instrument
+            Chords sound
             <select id="instrument">
+              <option value="auto">Auto</option>
               <option value="piano">Piano</option>
               <option value="epiano">Electric Piano</option>
+              <option value="organ">Organ</option>
+              <option value="guitar">Guitar</option>
               <option value="pad">Pad</option>
             </select>
+          </label>
+
+          <label>
+            Bass sound
+            <select id="bassSound">
+              <option value="auto">Auto</option>
+              <option value="finger">Electric</option>
+              <option value="upright">Upright</option>
+              <option value="synth">Synth</option>
+            </select>
+          </label>
+
+          <label>
+            Drum kit
+            <select id="kit">
+              <option value="auto">Auto</option>
+              <option value="acoustic">Acoustic</option>
+              <option value="electronic">Electronic</option>
+            </select>
+          </label>
+
+          <label>
+            Intensity
+            <div class="range-with-value">
+              <input id="intensity" type="range" min="1" max="5" value="3" step="1" />
+              <span id="intensityValue">3</span>
+            </div>
+          </label>
+
+          <label>
+            Humanize
+            <input id="humanize" type="range" min="0" max="100" value="50" />
           </label>
 
           <label>
@@ -93,18 +123,9 @@
           </label>
 
           <label>
-            Chord Volume
-            <input id="chordVolume" type="range" min="0" max="100" value="80" />
-          </label>
-
-          <label>
-            Rhythm Volume
-            <input id="rhythmVolume" type="range" min="0" max="100" value="78" />
-          </label>
-
-          <label>
             Voicing
             <select id="voicingMode">
+              <option value="auto">Smooth</option>
               <option value="closed">Closed (root pos.)</option>
               <option value="open">Open (spread)</option>
               <option value="drop2">Drop-2</option>
@@ -157,6 +178,34 @@
             </label>
           </div>
         </div>
+
+        <details class="mixer" open>
+          <summary>Mixer</summary>
+          <div class="mix-row">
+            <label for="rhythmVolume">Drums</label>
+            <input id="rhythmVolume" type="range" min="0" max="100" value="78" />
+            <label class="inline-toggle"><input id="muteDrums" type="checkbox" /> Mute</label>
+          </div>
+          <div class="mix-row">
+            <label for="bassVolume">Bass</label>
+            <input id="bassVolume" type="range" min="0" max="100" value="80" />
+            <label class="inline-toggle"><input id="muteBass" type="checkbox" /> Mute</label>
+          </div>
+          <div class="mix-row">
+            <label for="chordVolume">Chords</label>
+            <input id="chordVolume" type="range" min="0" max="100" value="80" />
+            <label class="inline-toggle"><input id="muteComp" type="checkbox" /> Mute</label>
+          </div>
+          <div class="mix-row">
+            <label for="padVolume">Pad</label>
+            <input id="padVolume" type="range" min="0" max="100" value="60" />
+            <label class="inline-toggle"><input id="mutePad" type="checkbox" /> Mute</label>
+          </div>
+          <div class="mix-row">
+            <label for="reverb">Reverb</label>
+            <input id="reverb" type="range" min="0" max="100" value="25" />
+          </div>
+        </details>
 
         <label class="progression-preset">
           Preset Progressions

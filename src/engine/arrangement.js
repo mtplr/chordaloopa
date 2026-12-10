@@ -1,17 +1,13 @@
 // Motore unico: da una "song" a una lista di eventi usata da play, render MP3 e MIDI.
 // Tempi e durate sono in quarti (il BPM è sempre riferito al quarto).
-import { chordMidiNotes } from "../theory/voicing.js";
-import { buildBaseDrumPattern, DRUMS } from "./drums.js";
+import { getStyle } from "../styles/index.js";
+import { chordMidiNotes, voiceLead } from "../theory/voicing.js";
+import { DRUMS, gridHits, proceduralHits } from "./drums.js";
+import { compHits, patternBass, walkingBass } from "./lines.js";
 import { createSeededRandom } from "./random.js";
 
 const GRID = 480; // risoluzione usata per i calcoli di ciclo
-const HUMANIZE = {
-  rock: { timing: 0.018, velocity: 0.1 },
-  pop: { timing: 0.012, velocity: 0.07 },
-  swing: { timing: 0.024, velocity: 0.14 },
-  metronome: { timing: 0, velocity: 0 },
-};
-
+const EPSILON = 1e-9;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 /** Quarti che occupa una battuta: 4/4 → 4, 6/8 → 3. */
@@ -42,84 +38,123 @@ export function loopQuarters(song) {
   return (cycle / gcd(cycle, bar)) * bar / GRID;
 }
 
-// Stessa curva dello swing di Tone.Transport sugli ottavi.
-function applySwing(time, swing) {
-  const progress = time % 1;
-  return progress === 0 ? time : time + Math.sin(progress * Math.PI) * swing / 3;
+/** Lo stile ha una griglia per questo metro? Se no si usa il pattern procedurale. */
+export function styleFitsMeter(styleId, timeSignature) {
+  const { meter } = getStyle(styleId);
+  return !meter || meter === timeSignature.join("/");
 }
 
-/** Una battuta di batteria umanizzata, in quarti. */
-export function buildDrumBar(song) {
-  const { style, timeSignature, seed } = song;
-  const [beatsPerBar, denominator] = timeSignature;
-  const beatQuarters = 4 / denominator;
-  const random = createSeededRandom(seed ^ 0x9e3779b9);
-  const config = HUMANIZE[style] || { timing: 0.016, velocity: 0.08 };
-  const swing = style === "swing" ? clamp((Number(song.swingAmount) - 50) / 25, 0, 1) : 0;
-  const lastTime = barQuarters(timeSignature) - 1 / GRID;
+function swingTime(time, mode, amount) {
+  if (mode === "triplet") {
+    // la terza terzina si sposta da metà quarto (50%) fino al 75%
+    const beat = Math.floor(time + EPSILON);
+    return Math.abs(time - beat - 2 / 3) < 0.01 ? beat + amount / 100 : time;
+  }
+  const unit = mode === "16n" ? 0.5 : 1;
+  const progress = (time % unit) / unit;
+  const shift = (amount - 50) / 25;
+  return progress < EPSILON ? time : time + Math.sin(progress * Math.PI) * shift * (unit / 3);
+}
 
-  return buildBaseDrumPattern(style, beatsPerBar, seed)
-    .map((event) => {
-      let beat = event.beat;
-      let velocity = event.velocity;
-      if (style !== "metronome") {
-        const timingJitter = (random() - 0.5) * config.timing;
-        const velocityJitter = (random() - 0.5) * config.velocity;
-        beat += event.tighten ? timingJitter * 0.55 : timingJitter;
-        velocity = clamp(velocity + velocityJitter, 0.15, 1);
-        const fractional = ((event.beat % 1) + 1) % 1;
-        if (style === "swing" && Math.abs(fractional - 2 / 3) < 0.06) {
-          beat += 0.014 + random() * 0.01;
-        }
+function drumBarHits(style, song, barIndex) {
+  const intensity = Number(song.intensity ?? 3);
+  const [beatsPerBar] = song.timeSignature;
+  if (!style.drums || !styleFitsMeter(style.id, song.timeSignature)) return proceduralHits(style.id, beatsPerBar);
+
+  const isFill = intensity >= 3 && barIndex % 4 === 3;
+  const isB = intensity >= 4;
+  let hits = gridHits(style.drums[isFill ? "fill" : isB ? "B" : "A"]);
+  if (intensity <= 2) hits = hits.filter((hit) => !hit.ghost);
+  if (intensity <= 1) hits = hits.filter((hit) => ["kick", "snare", "rim", "ride", "hihat", "hhpedal"].includes(hit.inst));
+  if (intensity >= 5 && barIndex % 4 === 0) hits = [{ inst: "crash", at: 0, velocity: 0.8 }, ...hits];
+  return hits;
+}
+
+function drumEvents(style, song, length) {
+  const bar = barQuarters(song.timeSignature);
+  const random = createSeededRandom(song.seed ^ 0x9e3779b9);
+  const human = style.id === "metronome" ? 0 : Number(song.humanize ?? 50) / 50;
+  const events = [];
+  for (let barIndex = 0; barIndex * bar < length - EPSILON; barIndex += 1) {
+    drumBarHits(style, song, barIndex % 4).forEach((hit) => {
+      let time = hit.at * bar;
+      if (style.swing && styleFitsMeter(style.id, song.timeSignature)) {
+        time = swingTime(time, style.swing, Number(song.swingAmount));
       }
-      let time = clamp(beat * beatQuarters, 0, lastTime);
-      if (swing > 0) time = Math.min(lastTime, applySwing(time, swing));
-      return {
+      time += (random() - 0.5) * 0.016 * human;
+      const velocity = hit.velocity + (random() - 0.5) * 0.12 * human;
+      time = barIndex * bar + clamp(time, 0, bar - 1 / GRID);
+      if (time >= length - EPSILON) return;
+      const drum = DRUMS[hit.inst];
+      events.push({
         track: "drums",
-        inst: event.inst,
+        inst: hit.inst,
         time,
-        dur: Math.max(0.0625, event.durationBeats * beatQuarters),
-        vel: clamp(velocity * DRUMS[event.inst].velocityScale, 0.08, 1),
-      };
-    })
-    .sort((a, b) => a.time - b.time);
+        dur: Math.min(drum.durationBeats, length - time),
+        vel: clamp(velocity * drum.velocityScale, 0.08, 1),
+      });
+    });
+  }
+  return events;
+}
+
+function chordSlots(song, length) {
+  const chordLen = chordQuarters(song.chordLength, song.timeSignature);
+  const slots = [];
+  for (let i = 0; i * chordLen < length - EPSILON; i += 1) {
+    const chordIndex = i % song.progression.length;
+    const time = i * chordLen;
+    slots.push({ time, dur: Math.min(chordLen, length - time), chordIndex, chord: song.progression[chordIndex] });
+  }
+  return slots;
+}
+
+function voicings(song, slots) {
+  const mode = song.voicingMode || "auto";
+  let previous = null;
+  return slots.map((slot) => {
+    if (mode !== "auto") return chordMidiNotes(slot.chord, mode, song.transpose);
+    previous = voiceLead(slot.chord, previous, song.transpose);
+    return previous;
+  });
 }
 
 /**
- * @param song {progression, chordLength, timeSignature:[n,d], style, swingAmount,
- *              voicingMode, transpose, bass, seed}
+ * @param song {progression, chordLength, timeSignature:[n,d], style, swingAmount, voicingMode,
+ *              transpose, bass, seed, intensity, humanize}
  * @param options.length durata totale in quarti (default: un giro di accordi)
+ *
+ * Tracce prodotte: "chord" (solo segnalazione per il monitor), "comp", "pad", "bass", "drums".
  */
 export function buildEvents(song, { length = cycleQuarters(song) } = {}) {
-  const events = [];
-  const chordLen = chordQuarters(song.chordLength, song.timeSignature);
-  const count = song.progression.length;
-  const epsilon = 1e-9;
+  const style = getStyle(song.style);
+  const bar = barQuarters(song.timeSignature);
+  const fits = styleFitsMeter(style.id, song.timeSignature);
+  const intensity = Number(song.intensity ?? 3);
+  const slots = chordSlots(song, length);
+  const chordNotes = voicings(song, slots);
+  const noteOf = new Map(slots.map((slot, i) => [slot, chordNotes[i]]));
+  const events = slots.map(({ time, dur, chordIndex }) => ({ track: "chord", time, dur, chordIndex }));
 
-  for (let i = 0; i * chordLen < length - epsilon; i += 1) {
-    const chordIndex = i % count;
-    const chord = song.progression[chordIndex];
-    const time = i * chordLen;
-    const dur = Math.min(chordLen, length - time);
-    events.push({
-      track: "comp", time, dur, chordIndex,
-      notes: chordMidiNotes(chord, song.voicingMode, song.transpose),
+  compHits(fits ? style.compLine : null, slots, bar, length).forEach(({ slot, time, dur, strum }) => {
+    events.push({ track: "comp", time, dur, strum, chordIndex: slot.chordIndex, notes: noteOf.get(slot), vel: 0.8 });
+  });
+
+  if (intensity >= 5) {
+    slots.forEach((slot) => {
+      events.push({ track: "pad", time: slot.time, dur: slot.dur, chordIndex: slot.chordIndex, notes: noteOf.get(slot), vel: 0.6 });
     });
-    if (song.bass) {
-      events.push({ track: "bass", time, dur, chordIndex, notes: [chord.rootMidi + song.transpose - 12] });
+  }
+
+  if (song.bass) {
+    if (fits && style.bass_mode === "walking") {
+      events.push(...walkingBass(slots, song.transpose, createSeededRandom(song.seed ^ 0x51ed270b)));
+    } else {
+      // fuori metro o metronomo: una fondamentale tenuta per accordo
+      events.push(...patternBass((fits && style.bassLine) || ".", slots, bar, length, song.transpose));
     }
   }
 
-  const bar = barQuarters(song.timeSignature);
-  const drumBar = buildDrumBar(song);
-  for (let barStart = 0; barStart < length - epsilon; barStart += bar) {
-    drumBar.forEach((event) => {
-      const time = barStart + event.time;
-      if (time < length - epsilon) {
-        events.push({ ...event, time, dur: Math.min(event.dur, length - time) });
-      }
-    });
-  }
-
+  events.push(...drumEvents(style, song, length));
   return events.sort((a, b) => a.time - b.time);
 }

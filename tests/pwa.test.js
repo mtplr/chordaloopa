@@ -15,3 +15,9 @@ test("tutti i moduli di src/ sono in APP_SHELL", () => {
     .filter((file) => file.endsWith(".js"))
     .forEach((file) => assert.ok(shell.includes(`src/${file}`), file));
 });
+
+test("tutti i campioni sono in APP_SHELL, per l'uso offline", () => {
+  readdirSync(new URL("vendor/samples/", root), { recursive: true })
+    .filter((file) => /\.(mp3|wav)$/.test(file))
+    .forEach((file) => assert.ok(shell.includes(`vendor/samples/${file}`), file));
+});

@@ -207,7 +207,7 @@ export function parseChordSymbolParts(chordSymbol) {
 }
 
 export function parseChord(chordSymbol) {
-  const { root, descriptor: descriptorRaw } = parseChordSymbolParts(chordSymbol);
+  const { root, descriptor: descriptorRaw, bass } = parseChordSymbolParts(chordSymbol);
   const descriptor = normalizeDescriptor(descriptorRaw);
 
   if (NOTE_TO_SEMITONE[root] === undefined) {
@@ -226,6 +226,7 @@ export function parseChord(chordSymbol) {
     rootMidi,
     intervals,
     notes,
+    bassPc: bass ? NOTE_TO_SEMITONE[bass] : undefined,
   };
 }
 

@@ -3,6 +3,8 @@ import { parseProgression, parseTimeSignature, rewriteProgression } from "./theo
 import { buildEvents } from "./engine/arrangement.js";
 import { hashString } from "./engine/random.js";
 import { createMidiFile } from "./midi/smf.js";
+import { getStyle, resolveInstruments, STYLES } from "./styles/index.js";
+import { styleFitsMeter } from "./engine/arrangement.js";
 import * as player from "./audio/player.js";
 import { renderSong } from "./audio/render.js";
 import { encodeAudioBufferToMp3, getBufferPeak } from "./audio/encode.js";
@@ -17,6 +19,13 @@ import { initPwa, setPlaybackState } from "./ui/pwa.js";
 const EXPORT_LOOP_REPEATS = 4;
 const MAX_PROGRESSION_HISTORY = 10;
 const FILE_PREFIX = "chordaloopa";
+
+const SETTING_FIELDS = ["bpm", "beatStyle", "chordLength", "instrument", "timeSignature", "progression",
+  "chordVolume", "rhythmVolume", "voicingMode", "swingAmount", "tempoChange", "tempoChangeRate",
+  "modalContext", "intensity", "humanize", "kit", "bassSound", "bassVolume", "padVolume", "reverb"];
+const SETTING_TOGGLES = ["transposeBb", "bassNote", "muteDrums", "muteBass", "muteComp", "mutePad"];
+const MIX_FIELDS = ["rhythmVolume", "bassVolume", "chordVolume", "padVolume", "reverb",
+  "muteDrums", "muteBass", "muteComp", "mutePad"];
 
 const ui = Object.fromEntries(
   [...document.querySelectorAll("[id]")].map((element) => [element.id, element]),
@@ -62,21 +71,8 @@ function readBpm() {
 
 function collectSettings() {
   return {
-    bpm: ui.bpm.value,
-    beatStyle: ui.beatStyle.value,
-    chordLength: ui.chordLength.value,
-    instrument: ui.instrument.value,
-    timeSignature: ui.timeSignature.value,
-    progression: ui.progression.value,
-    chordVolume: ui.chordVolume.value,
-    rhythmVolume: ui.rhythmVolume.value,
-    transposeBb: ui.transposeBb.checked,
-    voicingMode: ui.voicingMode.value,
-    swingAmount: ui.swingAmount.value,
-    bassNote: ui.bassNote.checked,
-    tempoChange: ui.tempoChange.value,
-    tempoChangeRate: ui.tempoChangeRate.value,
-    modalContext: ui.modalContext.value,
+    ...Object.fromEntries(SETTING_FIELDS.map((key) => [key, ui[key].value])),
+    ...Object.fromEntries(SETTING_TOGGLES.map((key) => [key, ui[key].checked])),
     showScales: state.showScales,
     showGuideTones: state.showGuideTones,
   };
@@ -84,14 +80,23 @@ function collectSettings() {
 
 function applySettings(raw) {
   const settings = normalizeSettings(raw);
-  ["bpm", "beatStyle", "chordLength", "instrument", "timeSignature", "progression", "chordVolume",
-    "rhythmVolume", "voicingMode", "swingAmount", "tempoChange", "tempoChangeRate", "modalContext",
-  ].forEach((key) => { ui[key].value = settings[key]; });
-  ui.transposeBb.checked = settings.transposeBb;
-  ui.bassNote.checked = settings.bassNote;
+  SETTING_FIELDS.forEach((key) => { ui[key].value = settings[key]; });
+  SETTING_TOGGLES.forEach((key) => { ui[key].checked = settings[key]; });
   state.showScales = settings.showScales;
   state.showGuideTones = settings.showGuideTones;
 }
+
+function currentMix() {
+  return {
+    drums: { volume: ui.rhythmVolume.value, mute: ui.muteDrums.checked },
+    bass: { volume: ui.bassVolume.value, mute: ui.muteBass.checked },
+    comp: { volume: ui.chordVolume.value, mute: ui.muteComp.checked },
+    pad: { volume: ui.padVolume.value, mute: ui.mutePad.checked },
+    reverb: ui.reverb.value,
+  };
+}
+
+const currentInstruments = () => resolveInstruments(ui.beatStyle.value, collectSettings());
 
 /** La "song" corrente nel formato del motore. */
 function currentSong() {
@@ -104,6 +109,9 @@ function currentSong() {
     voicingMode: ui.voicingMode.value,
     transpose: ui.transposeBb.checked ? -2 : 0,
     bass: ui.bassNote.checked,
+    intensity: Number(ui.intensity.value),
+    humanize: Number(ui.humanize.value),
+    instruments: currentInstruments(),
     seed: state.seed,
   };
 }
@@ -123,7 +131,8 @@ function updateControls() {
   ui.showScalesBtn.classList.toggle("active", state.showScales);
   ui.showGuideTonesBtn.classList.toggle("active", state.showGuideTones);
   ui.swingAmountValue.textContent = `${ui.swingAmount.value}%`;
-  ui.swingAmountWrap.classList.toggle("hidden", ui.beatStyle.value !== "swing");
+  ui.swingAmountWrap.classList.toggle("hidden", !getStyle(ui.beatStyle.value).swing);
+  ui.intensityValue.textContent = ui.intensity.value;
   ui.tempoChangeRateValue.textContent = ui.tempoChangeRate.value;
   ui.tempoChangeRateWrap.classList.toggle("hidden", !ui.tempoChange.value);
   ui.undoTransposeBtn.disabled = state.history.length === 0;
@@ -140,9 +149,11 @@ function refreshProgression(statusMessage = "") {
 }
 
 function showPlayingStatus() {
+  const style = getStyle(ui.beatStyle.value);
   const transpose = ui.transposeBb.checked ? " | transpose Bb (-2 st)" : "";
+  const adapted = styleFitsMeter(style.id, parseTimeSignature(ui.timeSignature.value)) ? "" : " | pattern adapted to this meter";
   setStatus(
-    `Playing ${ui.beatStyle.value} | ${ui.instrument.value} | ${state.chords.length} chords @ ${ui.bpm.value} BPM (${ui.timeSignature.value})${transpose}`,
+    `Playing ${style.name} | ${state.chords.length} chords @ ${ui.bpm.value} BPM (${ui.timeSignature.value})${transpose}${adapted}`,
   );
 }
 
@@ -169,7 +180,6 @@ function applyTempoChange() {
 }
 
 const playerHandlers = {
-  getInstrument: () => ui.instrument.value,
   onCycle: applyTempoChange,
   onChord: (index) => {
     if (!player.isPlaying()) return;
@@ -178,7 +188,10 @@ const playerHandlers = {
   },
 };
 
-const volumes = () => [ui.chordVolume.value, ui.rhythmVolume.value];
+async function loadSounds() {
+  const missing = await player.prepare(currentInstruments());
+  if (missing.length) toast(`Samples unavailable (${missing.join(", ")}), using synth.`, { error: true });
+}
 
 async function start() {
   try {
@@ -187,12 +200,9 @@ async function start() {
     parseTimeSignature(ui.timeSignature.value);
     refreshProgression();
     newSeed();
-    await player.unlockAudio(volumes());
-    if (ui.instrument.value === "piano") {
-      setStatus("Loading piano samples...");
-      if (!(await player.preloadPiano())) toast("Piano samples unavailable, using synth.", { error: true });
-      await Tone.loaded();
-    }
+    setStatus("Loading sounds...");
+    player.setMix(currentMix());
+    await loadSounds();
     player.start(currentSong(), bpm, playerHandlers);
     tempoLimitNotice = "";
     updateControls();
@@ -337,13 +347,7 @@ async function exportMp3() {
   try {
     const bpm = readBpm();
     if (!state.seed) newSeed();
-    const rendered = await renderSong(currentSong(), {
-      bpm,
-      instrument: ui.instrument.value,
-      chordVolume: ui.chordVolume.value,
-      rhythmVolume: ui.rhythmVolume.value,
-      repeats: EXPORT_LOOP_REPEATS,
-    });
+    const rendered = await renderSong(currentSong(), { bpm, mix: currentMix(), repeats: EXPORT_LOOP_REPEATS });
     const peak = getBufferPeak(rendered);
     if (peak < 0.0001) console.warn("Rendered buffer peak is very low:", peak);
     downloadBlob(encodeAudioBufferToMp3(rendered), `${FILE_PREFIX}-${timestamp()}.mp3`);
@@ -373,7 +377,7 @@ function exportMidi() {
     const bpm = readBpm();
     if (!state.seed) newSeed();
     const song = currentSong();
-    const bytes = createMidiFile({ events: buildEvents(song), bpm, timeSignature: song.timeSignature });
+    const bytes = createMidiFile({ events: buildEvents(song), bpm, timeSignature: song.timeSignature, instruments: song.instruments });
     const filename = `${FILE_PREFIX}-${timestamp()}.mid`;
     if (state.midiUrl) URL.revokeObjectURL(state.midiUrl);
     state.midiUrl = URL.createObjectURL(new Blob([bytes], { type: "audio/midi" }));
@@ -443,12 +447,38 @@ onChange(ui.bpm, () => {
     showPlayingStatus();
   }, "Invalid BPM.");
 });
-ui.chordVolume.addEventListener("input", () => player.setVolumes(...volumes()));
-ui.rhythmVolume.addEventListener("input", () => player.setVolumes(...volumes()));
+MIX_FIELDS.forEach((key) => ui[key].addEventListener("input", () => player.setMix(currentMix())));
+
+/** Cambio di suono: carica i campioni prima di riprogrammare il loop. */
+async function changeSound(options) {
+  if (!player.isPlaying()) return false;
+  await loadSounds();
+  return reschedule(options);
+}
+
 onChange(ui.beatStyle, () => {
+  const style = getStyle(ui.beatStyle.value);
+  if (style.meter && !styleFitsMeter(style.id, attemptMeter())) {
+    ui.timeSignature.value = style.meter;
+    toast(`Time signature set to ${style.meter} for ${style.name}.`);
+  }
   updateControls();
-  if (!reschedule({ reseed: true })) setStatus(`Selected beat style: ${ui.beatStyle.value}`);
+  if (player.isPlaying()) void changeSound({ reseed: true });
+  else setStatus(`Style: ${style.name} (typical tempo ${style.tempo} BPM).`);
 });
+
+function attemptMeter() {
+  try {
+    return parseTimeSignature(ui.timeSignature.value);
+  } catch (_error) {
+    return [0, 0];
+  }
+}
+
+[ui.instrument, ui.bassSound, ui.kit].forEach((select) => onChange(select, () => void changeSound()));
+onChange(ui.intensity, () => reschedule());
+ui.intensity.addEventListener("input", updateControls);
+onChange(ui.humanize, () => reschedule());
 ui.swingAmount.addEventListener("input", () => {
   updateControls();
   reschedule();
@@ -461,10 +491,6 @@ ui.timeSignature.addEventListener("blur", () => {
   }, "Invalid time signature.");
 });
 onChange(ui.chordLength, () => restartIfPlaying());
-onChange(ui.instrument, () => {
-  if (ui.instrument.value === "piano" && player.isPlaying()) void player.preloadPiano();
-  if (player.isPlaying()) showPlayingStatus();
-});
 onChange(ui.voicingMode, () => {
   if (!reschedule()) setStatus(`Voicing set to ${ui.voicingMode.value}.`);
 });
@@ -548,6 +574,9 @@ initPwa({
   onPlay: () => { if (!player.isPlaying()) void start(); },
   onStop: () => { if (player.isPlaying()) stop(); },
 });
+
+STYLES.forEach((style) => ui.beatStyle.add(new Option(style.name, style.id)));
+ui.beatStyle.value = "rock";
 
 const stored = readStoredSettings(localStorage);
 const fromUrl = settingsFromQuery(window.location.search, stored);

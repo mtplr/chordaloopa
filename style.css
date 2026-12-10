@@ -53,8 +53,26 @@ h2 {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(120px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
+}
+
+.grid > * {
+  min-width: 0;
+}
+
+.grid input:not([type="checkbox"]),
+.grid select {
+  width: 100%;
+  min-width: 0;
+}
+
+.grid .range-with-value input {
+  flex: 1;
+}
+
+.grid .transpose-tools {
+  grid-column: span 2;
 }
 
 label {
@@ -382,6 +400,10 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 
+  .grid .transpose-tools {
+    grid-column: auto;
+  }
+
   .transpose-tools,
   .tap-row,
   .midi-export-head,
@@ -502,4 +524,24 @@ button:disabled {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.mixer {
+  margin-top: 16px;
+}
+
+.mixer summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.mix-row {
+  display: grid;
+  grid-template-columns: 70px 1fr 80px;
+  align-items: center;
+  gap: 10px;
+}
+
+.mix-row .inline-toggle {
+  min-height: 36px;
 }

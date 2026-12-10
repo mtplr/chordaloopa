@@ -48,3 +48,43 @@ export function applyVoicing(_midiNotes, mode, chord) {
 export function chordMidiNotes(chord, mode = "closed", semitones = 0) {
   return applyVoicing(chord.notes, mode, chord).map((note) => note + semitones);
 }
+
+/** Note essenziali: con più di 4 suoni si tolgono prima la quinta e poi la fondamentale. */
+function essentialPitchClasses(chord, semitones) {
+  let intervals = [...chord.intervals];
+  if (intervals.length > 4) intervals = intervals.filter((i) => i !== 7);
+  if (intervals.length > 4) intervals = intervals.filter((i) => i !== 0);
+  return [...new Set(intervals.slice(0, 4).map((i) => (((chord.rootMidi + i + semitones) % 12) + 12) % 12))];
+}
+
+/**
+ * Voicing con voice leading: tra tutti i rivolti intorno al Do centrale sceglie
+ * quello più vicino all'accordo precedente.
+ */
+export function voiceLead(chord, previous, semitones = 0, center = 60) {
+  const pitchClasses = essentialPitchClasses(chord, semitones).sort((a, b) => a - b);
+  const mean = (notes) => notes.reduce((sum, n) => sum + n, 0) / notes.length;
+  const distance = (from, to) => from.reduce(
+    (sum, note) => sum + Math.min(...to.map((other) => Math.abs(other - note))), 0);
+
+  let best = null;
+  let bestCost = Infinity;
+  for (let inversion = 0; inversion < pitchClasses.length; inversion += 1) {
+    for (let octave = 3; octave <= 5; octave += 1) {
+      const notes = [];
+      pitchClasses.forEach((_, i) => {
+        const pc = pitchClasses[(inversion + i) % pitchClasses.length];
+        let note = octave * 12 + pc;
+        while (notes.length && note <= notes[notes.length - 1]) note += 12;
+        notes.push(note);
+      });
+      const movement = previous ? distance(notes, previous) + distance(previous, notes) : 0;
+      const cost = movement + Math.abs(mean(notes) - center) * 1.5;
+      if (cost < bestCost) {
+        best = notes;
+        bestCost = cost;
+      }
+    }
+  }
+  return best;
+}
