@@ -734,10 +734,19 @@ window.addEventListener("keydown", (event) => { if (event.key === "Tab") tabbing
 const activatesFocused = (event) => tabbing && (event.key === " " || event.key === "Enter")
   && Boolean(event.target.closest?.("button, summary, a[href], input[type=checkbox]"));
 
+const shortcutFor = (event) => {
+  if (document.querySelector("dialog[open]") || activatesFocused(event)) return null;
+  if (event.ctrlKey || event.metaKey || event.altKey || isTypingContext(event.target)) return null;
+  return SHORTCUTS[event.key.toLowerCase()];
+};
+
+// alcuni browser attivano il bottone a fuoco al rilascio di Space
+window.addEventListener("keyup", (event) => {
+  if (shortcutFor(event)) event.preventDefault();
+});
+
 window.addEventListener("keydown", (event) => {
-  if (document.querySelector("dialog[open]") || activatesFocused(event)) return;
-  if (event.ctrlKey || event.metaKey || event.altKey || isTypingContext(event.target)) return;
-  const action = SHORTCUTS[event.key.toLowerCase()];
+  const action = shortcutFor(event);
   if (!action) return;
   // blocca anche il click nativo sul bottone a fuoco, che raddoppierebbe l'azione
   event.preventDefault();
