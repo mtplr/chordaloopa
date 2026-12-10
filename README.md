@@ -2,7 +2,7 @@
 
 <p align="center"><b>Backing tracks from a chord chart, right in your browser.</b><br />
 For improvisation, ear training and practice. No account, no backend, works offline.<br />
-By <a href="https://matteopaolieri.com">Matteo Paolieri</a>.</p>
+By <a href="https://matteopaolieri.com">Matteo Paolieri</a></p>
 
 <p align="center">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue" />
