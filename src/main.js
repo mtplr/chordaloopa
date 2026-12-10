@@ -259,7 +259,11 @@ async function loadSounds() {
   if (missing.length) toast(`Samples unavailable (${missing.join(", ")}), using synth.`, { error: true });
 }
 
+let starting = false; // evita due avvii mentre i campioni si caricano
+
 async function start() {
+  if (starting) return;
+  starting = true;
   try {
     if (!window.Tone) throw new Error("Tone.js is not loaded. Reload the page.");
     const bpm = readBpm();
@@ -279,6 +283,8 @@ async function start() {
   } catch (error) {
     console.error(error);
     setStatus(error.message || "Startup error.", true);
+  } finally {
+    starting = false;
   }
 }
 
@@ -668,11 +674,19 @@ ui.midiDownloadLink.addEventListener("dragstart", (event) => {
   event.dataTransfer.setData("text/plain", ui.midiDownloadLink.download);
 });
 
-const isTypingContext = (target) =>
-  Boolean(target?.closest?.("input, textarea, select") || target?.isContentEditable);
+const isTypingContext = (target) => {
+  const field = target?.closest?.("input, textarea, select");
+  // slider, spunte e bottoni non sono campi di testo: lì le scorciatoie valgono
+  return Boolean(field && !["range", "checkbox", "button", "submit"].includes(field.type)) || Boolean(target?.isContentEditable);
+};
+
+const togglePlay = () => (player.isPlaying() ? stop() : void start());
+const tapTempo = () => attempt(registerTapTempo, "Tap tempo error.");
 
 const SHORTCUTS = {
-  p: () => (player.isPlaying() ? stop() : void start()),
+  " ": togglePlay,
+  enter: tapTempo,
+  p: togglePlay,
   "+": () => transposeProgression(1),
   "=": () => transposeProgression(1),
   "-": () => transposeProgression(-1),
@@ -688,18 +702,13 @@ const SHORTCUTS = {
 };
 
 window.addEventListener("keydown", (event) => {
-  if (ui.library.open) return;
-  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || isTypingContext(event.target)) return;
-  if (event.code === "Space") {
-    event.preventDefault();
-    attempt(registerTapTempo, "Tap tempo error.");
-    return;
-  }
+  if (document.querySelector("dialog[open]")) return;
+  if (event.ctrlKey || event.metaKey || event.altKey || isTypingContext(event.target)) return;
   const action = SHORTCUTS[event.key.toLowerCase()];
-  if (action) {
-    event.preventDefault();
-    action();
-  }
+  if (!action) return;
+  // blocca anche il click nativo sul bottone a fuoco, che raddoppierebbe l'azione
+  event.preventDefault();
+  if (!event.repeat) action();
 });
 
 function loadSession(session) {
