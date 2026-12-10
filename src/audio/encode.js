@@ -8,7 +8,7 @@ function floatTo16BitPCM(float32Array) {
   return output;
 }
 
-export function encodeAudioBufferToMp3(audioBuffer) {
+export async function encodeAudioBufferToMp3(audioBuffer, onProgress) {
   if (!window.lamejs) {
     throw new Error("lamejs not loaded.");
   }
@@ -21,6 +21,11 @@ export function encodeAudioBufferToMp3(audioBuffer) {
   const mp3Chunks = [];
 
   for (let i = 0; i < left.length; i += blockSize) {
+    // ogni tanto si lascia respirare la pagina, così la barra avanza
+    if (onProgress && i % (blockSize * 200) === 0) {
+      onProgress(i / left.length);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
     const leftChunk = floatTo16BitPCM(left.subarray(i, i + blockSize));
     let mp3buf;
     if (channels === 2 && right) {

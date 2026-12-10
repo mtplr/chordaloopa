@@ -1,5 +1,6 @@
 // Riproduzione live: consuma gli eventi del motore con Tone.Part.
 import { barQuarters } from "../engine/arrangement.js";
+import { practiceEvent } from "../engine/practice.js";
 import { buildTimeline, countInEvents } from "../engine/song.js";
 import { createRig } from "./rig.js";
 
@@ -31,19 +32,27 @@ export async function prepare(instruments) {
 
 const toTicks = (quarters) => `${Math.round(quarters * PPQ)}i`;
 let offset = 0; // ritardo del loop dovuto al conteggio iniziale
+let pass = -1; // giro in corso, per le modalità di pratica
 
 /** (Ri)programma il loop. Si può chiamare anche durante la riproduzione. */
-export function schedule(song, { onChord, onCycle }) {
+export function schedule(song, { onChord, onCycle, getPractice }) {
   part?.dispose();
-  const { events, length, sections } = buildTimeline(song);
+  const { events, length } = buildTimeline(song);
+
+  const bar = barQuarters(song.timeSignature);
+  const lastChord = events.findLast((event) => event.track === "chord");
 
   part = new Tone.Part((time, event) => {
     if (event.track === "chord") {
-      if (event.chordIndex === sections[event.sectionIndex].progression.length - 1) onCycle?.();
-      Tone.Draw.schedule(() => onChord?.(event), time);
+      if (event.time === 0) pass += 1;
+      const current = Math.max(0, pass);
+      // un giro = tutto il loop (o il brano): il tempo cambia sull'ultimo accordo
+      if (event === lastChord) onCycle?.();
+      Tone.Draw.schedule(() => onChord?.(event, current), time);
       return;
     }
-    rig.play(event, time, toTicks(event.dur), song.instruments);
+    const played = practiceEvent(event, Math.max(0, pass), { ...getPractice?.(), barQuarters: bar, seed: song.seed });
+    if (played) rig.play(played, time, toTicks(played.dur), song.instruments);
   }, events.map((event) => [toTicks(event.time), event]));
 
   part.loop = true;
@@ -53,6 +62,7 @@ export function schedule(song, { onChord, onCycle }) {
 
 export function start(song, bpm, handlers, { countIn = false } = {}) {
   stop();
+  pass = -1;
   ensureRig();
   Tone.Transport.PPQ = PPQ;
   Tone.Transport.bpm.value = bpm;

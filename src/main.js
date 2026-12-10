@@ -1,11 +1,13 @@
 // Bootstrap e binding della UI.
-import { parseProgression, parseTimeSignature, rewriteProgression, tokenizeProgression } from "./theory/chords.js";
+import { parseProgression, parseTimeSignature, rewriteProgression, tokenizeProgression, transposeChordToken } from "./theory/chords.js";
 import { buildTimeline } from "./engine/song.js";
 import { generateProgression, GENRES, reharmonize } from "./generator/progressions.js";
 import { expandRoman } from "./generator/roman.js";
 import { initStructure } from "./ui/structure.js";
 import { hashString } from "./engine/random.js";
 import { createMidiFile } from "./midi/smf.js";
+import { encodeWav } from "./audio/wav.js";
+import { keyCycleShift } from "./engine/practice.js";
 import { allStyles, getStyle, resolveInstruments } from "./styles/index.js";
 import { loadCustomStyles } from "./styles/custom.js";
 import { initSequencer } from "./ui/sequencer.js";
@@ -25,10 +27,10 @@ const EXPORT_LOOP_REPEATS = 4;
 const MAX_PROGRESSION_HISTORY = 10;
 const FILE_PREFIX = "chordaloopa";
 
-const SETTING_FIELDS = ["bpm", "beatStyle", "chordLength", "instrument", "timeSignature", "progression",
+const SETTING_FIELDS = ["tempoEvery", "dropout", "bpm", "beatStyle", "chordLength", "instrument", "timeSignature", "progression",
   "chordVolume", "rhythmVolume", "voicingMode", "swingAmount", "tempoChange", "tempoChangeRate",
   "modalContext", "intensity", "humanize", "kit", "bassSound", "bassVolume", "padVolume", "reverb"];
-const SETTING_TOGGLES = ["transposeBb", "bassNote", "countIn", "muteDrums", "muteBass", "muteComp", "mutePad"];
+const SETTING_TOGGLES = ["keyCycle", "earTraining", "transposeBb", "bassNote", "countIn", "muteDrums", "muteBass", "muteComp", "mutePad"];
 const MIX_FIELDS = ["rhythmVolume", "bassVolume", "chordVolume", "padVolume", "reverb",
   "muteDrums", "muteBass", "muteComp", "mutePad"];
 
@@ -43,6 +45,8 @@ const state = {
   showScales: false,
   showGuideTones: false,
   midiUrl: null,
+  pass: 0,
+  cycles: 0,
   tapHits: [],
   history: [],
 };
@@ -147,8 +151,25 @@ function render() {
   const sections = structure.get();
   ui.monitorTitle.textContent = sections.length ? sections[state.sectionIndex]?.name ?? "Song" : "Looped Chords";
   structure.highlight(player.isPlaying() && sections.length ? state.sectionIndex : -1);
-  renderChordList(ui.chordList, state.chords, state.activeIndex, state);
-  renderModalBadge(ui.modalBadge, state.chords, state.activeIndex, ui.modalContext.value, state.showScales);
+  // pratica: tonalità del giro in corso e accordi nascosti nei giri pari
+  const playing = player.isPlaying();
+  const shift = playing && ui.keyCycle.checked ? keyCycleShift(state.pass) : 0;
+  const shown = shift
+    ? state.chords.map((chord) => parseProgression(transposeChordToken(chord.symbol, shift > 0 ? shift - 12 : shift))[0])
+    : state.chords;
+  const hidden = ui.earTraining.checked && (!playing || state.pass % 2 === 0);
+  if (hidden) {
+    ui.chordList.innerHTML = "";
+    shown.forEach((_, index) => {
+      const item = document.createElement("li");
+      item.textContent = `${index + 1}. ?`;
+      item.classList.toggle("active", index === state.activeIndex);
+      ui.chordList.appendChild(item);
+    });
+  } else {
+    renderChordList(ui.chordList, shown, state.activeIndex, state);
+  }
+  renderModalBadge(ui.modalBadge, hidden ? [] : shown, state.activeIndex, ui.modalContext.value, state.showScales);
 }
 
 function updateControls() {
@@ -191,6 +212,8 @@ let tempoLimitNotice = "";
 
 function applyTempoChange() {
   if (!ui.tempoChange.value) return;
+  state.cycles += 1;
+  if (state.cycles % Math.max(1, Number(ui.tempoEvery.value) || 1) !== 0) return;
   const rate = Number(ui.tempoChangeRate.value);
   const speedingUp = ui.tempoChange.value === "accelerando";
   const current = Number(Tone.Transport.bpm.value);
@@ -211,8 +234,10 @@ function applyTempoChange() {
 
 const playerHandlers = {
   onCycle: applyTempoChange,
-  onChord: ({ chordIndex, sectionIndex }) => {
+  getPractice: () => ({ keyCycle: ui.keyCycle.checked, dropout: ui.dropout.value }),
+  onChord: ({ chordIndex, sectionIndex }, pass) => {
     if (!player.isPlaying()) return;
+    state.pass = pass;
     const sections = parsedSections();
     if (sections.length && sections[sectionIndex]) {
       state.sectionIndex = sectionIndex;
@@ -238,6 +263,8 @@ async function start() {
     setStatus("Loading sounds...");
     player.setMix(currentMix());
     await loadSounds();
+    state.pass = 0;
+    state.cycles = 0;
     player.start(currentSong(), bpm, playerHandlers, { countIn: ui.countIn.checked });
     tempoLimitNotice = "";
     updateControls();
@@ -252,6 +279,7 @@ async function start() {
 function stop() {
   player.stop();
   state.sectionIndex = 0;
+  state.pass = 0;
   state.activeIndex = -1;
   updateControls();
   render();
@@ -419,28 +447,40 @@ function downloadBlob(blob, filename) {
 
 const timestamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
 
-async function exportMp3() {
+/** Render offline e download: `encode` trasforma l'AudioBuffer in un Blob. */
+async function exportAudio(extension, encode) {
+  const label = extension.toUpperCase();
   ui.exportBtn.disabled = true;
+  ui.exportWavBtn.disabled = true;
   ui.playBtn.disabled = true;
-  setStatus("Rendering MP3...");
+  setStatus(`Rendering ${label}...`);
+  ui.exportProgress.removeAttribute("value"); // indeterminata durante il render
+  ui.exportProgress.hidden = false;
   try {
     const bpm = readBpm();
     if (!state.seed) newSeed();
     const rendered = await renderSong(currentSong(), { bpm, mix: currentMix(), repeats: EXPORT_LOOP_REPEATS });
     const peak = getBufferPeak(rendered);
     if (peak < 0.0001) console.warn("Rendered buffer peak is very low:", peak);
-    downloadBlob(encodeAudioBufferToMp3(rendered), `${FILE_PREFIX}-${timestamp()}.mp3`);
-    setStatus("MP3 export complete.");
-    toast("MP3 downloaded ✓");
+    const blob = await encode(rendered, (ratio) => { ui.exportProgress.value = ratio; });
+    downloadBlob(blob, `${FILE_PREFIX}-${timestamp()}.${extension}`);
+    setStatus(`${label} export complete.`);
+    toast(`${label} downloaded ✓`);
   } catch (error) {
     console.error(error);
-    setStatus(error.message || "MP3 export error.", true);
-    toast("MP3 export failed.", { error: true });
+    setStatus(error.message || `${label} export error.`, true);
+    toast(`${label} export failed.`, { error: true });
   } finally {
+    ui.exportProgress.hidden = true;
     ui.exportBtn.disabled = false;
+    ui.exportWavBtn.disabled = false;
     ui.playBtn.disabled = player.isPlaying();
   }
 }
+
+const exportMp3 = () => exportAudio("mp3", encodeAudioBufferToMp3);
+const exportWav = () =>
+  exportAudio("wav", (buffer) => new Blob([encodeWav(buffer)], { type: "audio/wav" }));
 
 function updateMidiPanel(progress, title, meta, isError = false) {
   ui.midiExportPanel.hidden = false;
@@ -491,6 +531,10 @@ function onChange(element, action) {
 onClick(ui.playBtn, () => void start());
 onClick(ui.stopBtn, stop);
 onClick(ui.exportBtn, () => void exportMp3());
+onClick(ui.exportWavBtn, () => void exportWav());
+onChange(ui.keyCycle, () => { render(); setStatus(ui.keyCycle.checked ? "Key cycle on: up a fourth at every loop." : "Key cycle off."); });
+onChange(ui.dropout, () => setStatus(ui.dropout.value ? "Silent bars on, from the second loop." : "Silent bars off."));
+onChange(ui.earTraining, () => { render(); setStatus(ui.earTraining.checked ? "Ear training: chords hidden on one loop, shown on the next." : "Chords visible."); });
 onClick(ui.exportMidiBtn, exportMidi);
 onClick(ui.copyLinkBtn, () => void copyLink());
 onClick(ui.saveSettingsBtn, saveSettings);

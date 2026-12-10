@@ -1,6 +1,6 @@
 // Generatore e riarmonizzatore di progressioni (puro, deterministico a parità di seed).
 import { createSeededRandom } from "../engine/random.js";
-import { FLAT_NOTES, NOTE_TO_SEMITONE, parseChord, SHARP_NOTES } from "../theory/chords.js";
+import { FLAT_NOTES, NOTE_TO_SEMITONE, parseChord } from "../theory/chords.js";
 import { romanToChord, usesFlats } from "./roman.js";
 
 // Frasi di 4 accordi. La complessità aggiunge estensioni e riarmonizzazioni.
@@ -127,8 +127,6 @@ export function reharmonize(symbols, seed = 1) {
     const chord = parseChord(symbol);
     const next = parseChord(symbols[(index + 1) % symbols.length]);
     const root = NOTE_TO_SEMITONE[chord.root];
-    const names = chord.root.includes("b") ? FLAT_NOTES : SHARP_NOTES;
-    const name = (semitone) => names[(semitone + 12) % 12];
     const minor = chord.intervals.includes(3);
     const seventh = chord.intervals.includes(10);
     const resolvesDown = (NOTE_TO_SEMITONE[next.root] - root + 12) % 12 === 5;
@@ -139,11 +137,6 @@ export function reharmonize(symbols, seed = 1) {
       else if (!minor) replacement = chord.intervals.includes(11) ? `${chord.root}maj9` : `${chord.root}maj7`;
       else if (seventh) replacement = `${chord.root}m9`;
       else replacement = random() < 0.5 ? `${chord.root}m7` : `${chord.root}m9`;
-    } else if (resolvesDown && !minor && seventh && random() < 0.5) {
-      replacement = `${name(root + 7)}m7`; // ii-V: il V viene preceduto dal suo ii
-      result.push(replacement);
-      changed += 1;
-      replacement = symbol;
     }
     if (replacement !== symbol) changed += 1;
     result.push(replacement);

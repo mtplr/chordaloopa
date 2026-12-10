@@ -548,6 +548,7 @@ button:disabled {
 
 .structure,
 .generator,
+.practice,
 .sequencer {
   margin-top: 12px;
 }
@@ -558,7 +559,8 @@ button:disabled {
 
 .structure summary,
 .generator summary,
-.sequencer summary {
+.sequencer summary,
+.practice summary {
   cursor: pointer;
   font-weight: 700;
 }
@@ -669,4 +671,9 @@ button.seq-cell.step-random {
 
 button[aria-pressed="true"] {
   outline: 2px solid var(--accent);
+}
+
+#exportProgress {
+  width: 100%;
+  accent-color: var(--accent);
 }

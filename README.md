@@ -11,6 +11,8 @@ Chordaloopa is a browser app to practice ear training and improvisation with cho
 - Song structure: named sections with their own progression, repeats and intensity, end-of-section fills, count-in, ending on export
 - Pattern editor: edit drum, bass and chord patterns on a step grid and save your own styles (JSON import/export)
 - Progression generator and reharmonizer by key, genre and complexity; roman numeral input such as `ii V7 Imaj7 @Bb`
+- Practice tools: count-in, speed trainer, 12-key cycle, silent bars, ear training
+- Export to MP3, WAV and multitrack MIDI
 - Chord progression input with extended symbols such as `G7`, `Gm7`, `A6`, `Ddim7`, `A7b9`, `B7+`
 - Adjustable tempo (`BPM`) with `Tap` button and space-bar tap tempo capture
 - 16 styles with matching drums, bass and comping: rock, pop, funk, disco, blues shuffle, jazz swing, jazz ballad, bossa nova, samba, reggae, hip-hop, country, latin son, waltz, slow 6/8, metronome

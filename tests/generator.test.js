@@ -37,7 +37,7 @@ test("ogni genere, tonalità, complessità e lunghezza produce accordi validi", 
 test("riarmonizzazione: cambia qualcosa e resta valida", () => {
   for (let seed = 0; seed < 50; seed += 1) {
     const result = reharmonize(["C", "Am", "F", "G7"], seed);
-    assert.ok(parseProgression(result).length >= 4);
+    assert.equal(parseProgression(result).length, 4);
     assert.notDeepEqual(tokenizeProgression(result), ["C", "Am", "F", "G7"]);
   }
 });

@@ -33,6 +33,10 @@ export const DEFAULT_SETTINGS = Object.freeze({
   muteComp: false,
   mutePad: false,
   countIn: false,
+  tempoEvery: "1",
+  keyCycle: false,
+  dropout: "",
+  earTraining: false,
   sections: Object.freeze([]),
 });
 
@@ -68,7 +72,8 @@ const URL_KEYS = {
   tempoChangeRate: "tempoChangeRate", modalContext: "modalContext", showScales: "showScales",
   showGuideTones: "showGuideTones", intensity: "int", humanize: "hum", kit: "kit",
   bassSound: "bsnd", bassVolume: "bv", padVolume: "pv", reverb: "rev",
-  muteDrums: "md", muteBass: "mb", muteComp: "mc", mutePad: "mp", countIn: "ci", sections: "song",
+  muteDrums: "md", muteBass: "mb", muteComp: "mc", mutePad: "mp", countIn: "ci", sections: "song", tempoEvery: "every", keyCycle: "kc", dropout: "drop",
+  earTraining: "ear",
 };
 
 export function normalizeBoolean(value, fallback = false) {

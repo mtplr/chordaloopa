@@ -162,5 +162,5 @@ export function buildEvents(song, { length = cycleQuarters(song), accent, fillAt
   }
 
   events.push(...drumEvents(style, song, length, { accent, fillAtEnd }));
-  return events.sort((a, b) => a.time - b.time);
+  return events.sort((a, b) => a.time - b.time || (b.track === "chord") - (a.track === "chord"));
 }

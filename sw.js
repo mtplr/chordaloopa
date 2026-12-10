@@ -1,6 +1,6 @@
 // Service worker: app in network-first (aggiornamenti subito), vendor in cache-first (file grossi e immutabili).
 // Incrementare CACHE_VERSION a ogni release.
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const CACHE = `chordaloopa-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -18,9 +18,11 @@ const APP_SHELL = [
   "src/audio/player.js",
   "src/audio/render.js",
   "src/audio/rig.js",
+  "src/audio/wav.js",
   "src/engine/arrangement.js",
   "src/engine/drums.js",
   "src/engine/lines.js",
+  "src/engine/practice.js",
   "src/engine/random.js",
   "src/engine/song.js",
   "src/generator/progressions.js",
@@ -137,8 +139,8 @@ self.addEventListener("message", (event) => {
   if (event.data === "skipWaiting") void self.skipWaiting();
 });
 
-async function fromNetwork(request) {
-  const response = await fetch(request);
+async function fromNetwork(request, options) {
+  const response = await fetch(request, options);
   if (response.ok) {
     const cache = await caches.open(CACHE);
     await cache.put(request, response.clone());
@@ -155,6 +157,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.includes("/vendor/")) {
     event.respondWith(cached().then((hit) => hit || fromNetwork(request)));
   } else {
-    event.respondWith(fromNetwork(request).catch(async () => (await cached()) || Response.error()));
+    // "no-cache" rivalida col server: senza, la cache HTTP può mescolare moduli vecchi e nuovi
+    event.respondWith(fromNetwork(request, { cache: "no-cache" }).catch(async () => (await cached()) || Response.error()));
   }
 });
