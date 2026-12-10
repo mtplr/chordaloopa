@@ -1,6 +1,6 @@
 // Bootstrap e binding della UI.
 import { INSTRUMENT_KEYS, parseProgression, parseTimeSignature, rewriteProgression, tokenizeProgression, transposeChordToken, writtenChord } from "./theory/chords.js";
-import { buildTimeline } from "./engine/song.js";
+import { buildTimeline, exportOptions } from "./engine/song.js";
 import { generateProgression, GENRES, reharmonize } from "./generator/progressions.js";
 import { expandRoman } from "./generator/roman.js";
 import { initStructure } from "./ui/structure.js";
@@ -31,7 +31,7 @@ const FILE_PREFIX = "chordaloopa";
 
 const SETTING_FIELDS = ["tempoEvery", "dropout", "bpm", "beatStyle", "chordLength", "instrument", "timeSignature", "progression",
   "chordVolume", "rhythmVolume", "voicingMode", "swingAmount", "tempoChange", "tempoChangeRate",
-  "modalContext", "intensity", "humanize", "kit", "bassSound", "bassVolume", "padVolume", "reverb"];
+  "modalContext", "endChord", "intensity", "humanize", "kit", "bassSound", "bassVolume", "padVolume", "reverb"];
 const SETTING_TOGGLES = ["keyCycle", "earTraining", "bassNote", "countIn", "muteDrums", "muteBass", "muteComp", "mutePad"];
 const MIX_FIELDS = ["rhythmVolume", "bassVolume", "chordVolume", "padVolume", "reverb",
   "muteDrums", "muteBass", "muteComp", "mutePad"];
@@ -134,6 +134,7 @@ function currentSong() {
   return sequencer.apply({
     progression: parseProgression(ui.progression.value),
     sections: parsedSections(),
+    endChord: ui.endChord.value.trim() ? parseProgression(ui.endChord.value)[0] : null,
     chordLength: ui.chordLength.value,
     timeSignature: parseTimeSignature(ui.timeSignature.value),
     style: ui.beatStyle.value,
@@ -358,8 +359,9 @@ async function copyLink() {
 
 function transposeProgression(semitones) {
   attempt(() => {
-    const previous = { progression: ui.progression.value, sections: structure.get() };
+    const previous = { progression: ui.progression.value, sections: structure.get(), endChord: ui.endChord.value };
     ui.progression.value = rewriteProgression(previous.progression, semitones);
+    if (previous.endChord.trim()) ui.endChord.value = rewriteProgression(previous.endChord, semitones);
     structure.set(previous.sections.map((section) => ({
       ...section,
       progression: rewriteProgression(section.progression, semitones),
@@ -379,6 +381,7 @@ function undoTranspose() {
   if (state.history.length === 0) return;
   const previous = state.history.pop();
   ui.progression.value = previous.progression;
+  ui.endChord.value = previous.endChord;
   structure.set(previous.sections);
   updateControls();
   attempt(() => {
@@ -390,7 +393,7 @@ function undoTranspose() {
 
 /** Sostituisce la progressione, con possibilità di annullare. */
 function replaceProgression(next, message) {
-  state.history.push({ progression: ui.progression.value, sections: structure.get() });
+  state.history.push({ progression: ui.progression.value, sections: structure.get(), endChord: ui.endChord.value });
   if (state.history.length > MAX_PROGRESSION_HISTORY) state.history.shift();
   ui.progression.value = next;
   updateControls();
@@ -412,6 +415,7 @@ function generate() {
     complexity: Number(ui.genComplexity.value),
     seed: Math.floor(Math.random() * 2 ** 31),
   });
+  ui.endChord.value = "";
   replaceProgression(text, `New ${GENRES[genre].name} progression in ${tonic} ${mode} ✓`);
   ui.genRomans.textContent = romans;
 }
@@ -518,7 +522,7 @@ function exportMidi() {
     const bpm = readBpm();
     if (!state.seed) newSeed();
     const song = currentSong();
-    const bytes = createMidiFile({ events: buildTimeline(song, { cycles: 1, ending: song.sections.length > 0 }).events, bpm, timeSignature: song.timeSignature, instruments: song.instruments });
+    const bytes = createMidiFile({ events: buildTimeline(song, exportOptions(song, 1)).events, bpm, timeSignature: song.timeSignature, instruments: song.instruments });
     const filename = `${FILE_PREFIX}-${timestamp()}.mid`;
     if (state.midiUrl) URL.revokeObjectURL(state.midiUrl);
     state.midiUrl = URL.createObjectURL(new Blob([bytes], { type: "audio/midi" }));
@@ -587,6 +591,7 @@ onChange(ui.presetProgression, () => {
   if (!ui.presetProgression.value) return;
   ui.progression.value = ui.presetProgression.value;
   ui.presetProgression.value = "";
+  ui.endChord.value = "";
   attempt(() => {
     refreshProgression("Preset loaded.");
     toast("Preset loaded ✓");
@@ -659,6 +664,15 @@ onChange(ui.tempoChange, () => {
 });
 ui.tempoChangeRate.addEventListener("input", updateControls);
 onChange(ui.modalContext, render);
+onChange(ui.endChord, () => {
+  attempt(() => {
+    const value = ui.endChord.value.trim();
+    if (value) parseProgression(value);
+    const message = value ? `Exports end on ${value}.` : "Exports end on the first chord.";
+    setStatus(message);
+    toast(message);
+  }, "Invalid ending chord.");
+});
 ui.progression.addEventListener("blur", () => {
   attempt(() => {
     const expanded = expandRoman(ui.progression.value);

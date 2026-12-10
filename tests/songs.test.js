@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { BUILTIN_SONGS, songSettings } from "../src/storage/songs.js";
 import { parseProgression, rewriteProgression } from "../src/theory/chords.js";
 import { cycleQuarters } from "../src/engine/arrangement.js";
-import { buildTimeline } from "../src/engine/song.js";
+import { buildTimeline, exportOptions } from "../src/engine/song.js";
 
 const BARS = {
   "Autumn Leaves": [8, 16],
@@ -32,4 +32,22 @@ test("due accordi nella stessa battuta", () => {
   const chords = buildTimeline(song, { cycles: 1 }).events.filter((e) => e.track === "chord");
   assert.deepEqual(chords.map((e) => [e.time, e.dur]), [[0, 2], [2, 2], [4, 4]]);
   assert.equal(rewriteProgression("| Cmaj7_C7 |", 1), "| C#maj7_C#7 |");
+});
+
+test("gli export chiudono sulla tonica, anche senza sezioni", () => {
+  const expected = { "Autumn Leaves": "Gm6", "Fly Me to the Moon": "Cmaj7", "Blue Bossa": "Cm7", Summertime: "Am6" };
+  BUILTIN_SONGS.forEach((builtin) => {
+    const settings = songSettings(builtin);
+    assert.equal(settings.endChord, expected[builtin.name]);
+    const song = {
+      progression: parseProgression(settings.progression),
+      sections: settings.sections.map((s) => ({ ...s, progression: parseProgression(s.progression) })),
+      endChord: parseProgression(settings.endChord)[0],
+      chordLength: "1m", timeSignature: [4, 4], style: settings.beatStyle, bass: true, seed: 1,
+    };
+    const { events, length } = buildTimeline(song, exportOptions(song, 1));
+    const last = events.filter((e) => e.track === "comp" && e.time >= length - 4);
+    assert.equal(last.length, 1, builtin.name);
+    assert.equal(last[0].dur, 4);
+  });
 });

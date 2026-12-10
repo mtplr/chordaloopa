@@ -1,11 +1,11 @@
 // Struttura del brano: concatena le sezioni (puro). Senza sezioni è il normale loop.
 import { barQuarters, buildEvents, cycleQuarters, loopQuarters } from "./arrangement.js";
 
-/** Un finale: accordo tenuto, cassa e crash. */
+/** Un finale: accordo tenuto, cassa e crash. `song.endChord` vince sul primo accordo del brano. */
 function endingEvents(song, firstSection, start) {
   const bar = barQuarters(song.timeSignature);
   const events = buildEvents(
-    { ...song, progression: [{ ...firstSection.progression[0], share: 1 }], chordLength: "1m", intensity: 3 },
+    { ...song, progression: [{ ...(song.endChord ?? firstSection.progression[0]), share: 1 }], chordLength: "1m", intensity: 3 },
     { length: bar },
   ).filter((event) => event.time === 0 || (event.track !== "drums" && event.time < 0.001));
   const held = events
@@ -58,11 +58,20 @@ export function buildTimeline(song, { cycles, ending = false } = {}) {
   }
 
   if (ending) {
+    // il finale cade sempre sul primo quarto di una battuta
+    const bar = barQuarters(song.timeSignature);
+    length = Math.ceil(length / bar - 1e-9) * bar;
     const first = parts ? parts[0] : song;
     events.push(...endingEvents(song, first, length).map((event) => ({ ...event, sectionIndex: 0 })));
     length += barQuarters(song.timeSignature);
   }
   return { events, length, sections };
+}
+
+/** Opzioni per gli export: un brano suona una volta, il loop `repeats` volte; finale se previsto. */
+export function exportOptions(song, repeats) {
+  const isSong = Boolean(song.sections?.length);
+  return { cycles: isSong ? 1 : repeats, ending: isSong || Boolean(song.endChord) };
 }
 
 /** Una battuta di click prima dell'attacco. */

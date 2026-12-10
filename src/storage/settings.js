@@ -19,6 +19,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   tempoChange: "",
   tempoChangeRate: "5",
   modalContext: "",
+  endChord: "",
   showScales: false,
   showNotes: true,
   intensity: "3",
@@ -67,7 +68,7 @@ export function normalizeSections(value) {
 // chiave impostazione → parametro URL
 const URL_KEYS = {
   progression: "prog", bpm: "bpm", beatStyle: "style", chordLength: "len", instrument: "inst",
-  timeSignature: "ts", chordVolume: "cv", rhythmVolume: "rv", viewKey: "key",
+  timeSignature: "ts", chordVolume: "cv", rhythmVolume: "rv", viewKey: "key", endChord: "end",
   voicingMode: "voicing", swingAmount: "swing", bassNote: "bass", tempoChange: "tempoChange",
   tempoChangeRate: "tempoChangeRate", modalContext: "modalContext", showScales: "showScales",
   showNotes: "notes", intensity: "int", humanize: "hum", kit: "kit",

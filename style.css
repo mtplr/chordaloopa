@@ -298,6 +298,10 @@ button:disabled {
   margin-top: 12px;
 }
 
+.ending-field input {
+  width: 150px;
+}
+
 .transpose-tools,
 .transpose-buttons {
   display: flex;
