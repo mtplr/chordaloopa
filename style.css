@@ -677,3 +677,15 @@ button[aria-pressed="true"] {
   width: 100%;
   accent-color: var(--accent);
 }
+
+/* schermi larghi: il monitor resta visibile mentre si scorrono i controlli */
+@media (min-width: 861px) {
+  .panel.monitor {
+    position: sticky;
+    top: 16px;
+    align-self: start;
+    min-height: min(560px, calc(100vh - 32px));
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+  }
+}

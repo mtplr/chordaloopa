@@ -1,87 +1,103 @@
-# Chordaloopa
+<p align="center"><img src="icons/logo.svg" alt="Chordaloopa" width="360" /></p>
 
-Chordaloopa is a browser app to practice ear training and improvisation with chord progressions in a continuous loop.
+<p align="center"><b>Backing tracks from a chord chart, right in your browser.</b><br />
+For improvisation, ear training and practice. No account, no backend, works offline.</p>
+
+<p align="center">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue" />
+  <img alt="PWA" src="https://img.shields.io/badge/PWA-installable-orange" />
+  <img alt="No build step" src="https://img.shields.io/badge/build-none-success" />
+</p>
+
+[Versione italiana](README.it.md)
+
+![Chordaloopa playing a funk loop](docs/screenshot.png)
 
 ## Features
 
-- Installable PWA that works offline, with update notification
-- Session library: save, load, duplicate, delete, import/export JSON
-- `avvia.command` (macOS) / `avvia.sh` (Linux): start a local server and open the app
-
-- Song structure: named sections with their own progression, repeats and intensity, end-of-section fills, count-in, ending on export
-- Pattern editor: edit drum, bass and chord patterns on a step grid and save your own styles (JSON import/export)
-- Progression generator and reharmonizer by key, genre and complexity; roman numeral input such as `ii V7 Imaj7 @Bb`
-- Practice tools: count-in, speed trainer, 12-key cycle, silent bars, ear training
-- Export to MP3, WAV and multitrack MIDI
-- Chord progression input with extended symbols such as `G7`, `Gm7`, `A6`, `Ddim7`, `A7b9`, `B7+`
-- Adjustable tempo (`BPM`) with `Tap` button and space-bar tap tempo capture
+**Band**
 - 16 styles with matching drums, bass and comping: rock, pop, funk, disco, blues shuffle, jazz swing, jazz ballad, bossa nova, samba, reggae, hip-hop, country, latin son, waltz, slow 6/8, metronome
-- Generated walking bass, voice-led chord voicings, drum fills, intensity (1-5) and humanize controls
-- Sampled acoustic drum kit, electric and upright bass, grand piano and guitar; synthesized 808 kit, electric piano, organ, pad and synth bass
-- Time signature input in `X/X` format (default `4/4`)
-- Chord, bass and drum kit sound selectors, plus a mixer with volume and mute per track and reverb
-- `Bb` checkbox to transpose playback down 1 tone (`-2 semitones`) while keeping written chords unchanged
-- `+` / `-` semitone buttons to rewrite the written progression instantly
-- Save current settings in browser (`Save Settings`)
-- MP3 export of 4 full loop cycles
-- MIDI export with chord, bass and drum tracks, plus drag-and-drop ready download chip for DAW import
-- Live chord list with active chord highlight while playing
-- Explicit runtime/resource error reporting in the status area
+- Sampled acoustic drums, electric and upright bass, grand piano and guitar; synthesized 808 kit, electric piano, organ, pad and synth bass
+- Walking bass, voice-led chord voicings, fills, intensity (1–5), swing and humanize
+- Mixer with volume and mute per track, plus reverb
 
-## Tech Stack
+**Writing**
+- Chord symbols with extensions (`Gm7`, `A7b9`, `Ddim7`, `B7+`) or roman numerals with a key (`ii V7 Imaj7 @Bb`)
+- Progression generator and reharmonizer by key, genre and complexity
+- Song structure: sections with their own progression, repeats and intensity
+- Step pattern editor with your own saved styles (JSON import/export)
 
-- HTML
-- CSS
-- JavaScript
-- [Tone.js](https://tonejs.github.io/)
+**Practice**
+- Count-in, tap tempo, speed trainer
+- Cycle through all 12 keys, random silent bars, ear training with hidden chords
+- Scale suggestions and guide tones
 
-## Run Locally
+**Take it with you**
+- Export MP3, WAV or multitrack MIDI
+- Session library and shareable links
+- Installable PWA that works offline
 
-1. Clone/download this repository.
-2. Start a local static server from the project folder:
+## Quick start
 
-```bash
-python3 -m http.server 5173
-```
+Download or clone the repository, then:
 
-3. Open `http://localhost:5173`.
-4. Click `Play`.
+| System | Command |
+|---|---|
+| macOS | double-click `avvia.command` |
+| Linux | `./avvia.sh` |
+| Anything | `python3 -m http.server 5173`, then open <http://localhost:5173> |
 
-No backend is required. Run the tests with `npm test` (Node 22+, no dependencies).
+The app needs a server: opening `index.html` as a file will not work.
 
-## Usage
+**Install as an app:** use *Install app* (Chrome, Edge, Android) or *Share → Add to Home Screen* (iOS Safari). Installation requires HTTPS or `localhost`.
 
-1. Set `BPM` or use `Tap` / space bar.
-2. Choose a beat style.
-3. Choose chord duration.
-4. Select instrument.
-5. Enter time signature (for example `4/4`, `3/4`, `5/4`).
-6. Write your progression, for example:
+## Writing progressions
 
 ```text
-| Am | F | G | E |
+| Am7 | Dm7 G7 | Cmaj7 | E7 |
+ii V7 Imaj7 vim7 @Eb
 ```
 
-7. Optional: use `+` / `-` to transpose the written progression by semitone.
-8. Optional: enable `Bb` to hear everything 1 tone lower without changing the written symbols.
-9. Click `Play` to start the loop.
-10. Optional: export `MP3` or `MIDI`.
-11. Optional: click `Save Settings` to store current values in browser local storage.
+Supported: `m`, `m7`, `maj7`, `7`, `7+`, `m7b5`, `dim`, `aug`, `6`, `9`, `11`, `13`, `b5`, `#5`, `b9`, `#9`, `#11`, `add9`, `sus`. Time signatures use `X/X` (numerator 1–12, denominator 1, 2, 4, 8 or 16).
 
-## Time Signature Validation
+## Pattern editor
 
-- Format must be `X/X` (e.g. `4/4`).
-- Numerator: `1` to `12`
-- Denominator: `1`, `2`, `4`, `8`, or `16`
+<img src="docs/pattern-editor.png" alt="Step pattern editor" width="520" />
 
-If invalid, the app shows an explicit error in the status area.
+## Project layout
 
-## Notes
+```text
+src/theory     chords, voicing and voice leading
+src/engine     styles + progression → timed events (live, audio export and MIDI share it)
+src/generator  progression generator, roman numerals
+src/styles     style library and custom styles
+src/audio      Tone.js playback, offline render, MP3/WAV
+src/midi       MIDI file writer
+src/ui         DOM
+```
 
-- If a sample bank fails to load, a synth patch is used instead.
-- Sample and library licenses: [vendor/LICENSES.md](vendor/LICENSES.md).
-- MP3 export uses local `lamejs` encoder in-browser.
-- MIDI export generates a standard `.mid` file in-browser.
-- Saved settings are auto-loaded on next page open in the same browser.
-- If MP3 export is silent, check the mixer volumes and mute boxes.
-- First playback may take a moment while audio assets load.
+Plain ES modules, no bundler, no npm dependencies. See [architecture.md](architecture.md) (Italian).
+
+## Tests
+
+```bash
+npm test   # Node 22+
+```
+
+## Roadmap
+
+Open items live in [backlog.md](backlog.md): sampled electric piano, brush kit, mixer solo/pan, stem export, Web MIDI.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Credits and licenses
+
+Code: [MIT](LICENSE).
+
+Third-party files in `vendor/` keep their own licenses ([details](vendor/LICENSES.md)):
+
+- [Tone.js](https://tonejs.github.io/) (MIT) and [lamejs](https://github.com/zhuker/lamejs) (LGPL-3.0)
+- Piano: *Salamander Grand Piano V2* by Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
+- Drums, bass and guitar samples (CC0): Versilian Studios, FreePats, Karoryfer Samples
