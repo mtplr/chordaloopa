@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Loop Trainer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <section class="panel controls">
+        <h1>Loop Trainer</h1>
+        <p class="subtitle">Chord loops for ear training and improvisation</p>
+
+        <div class="grid">
+          <label>
+            BPM
+            <input id="bpm" type="number" min="40" max="260" value="90" />
+          </label>
+
+          <label>
+            Beat Style
+            <select id="beatStyle">
+              <option value="rock">Rock</option>
+              <option value="swing">Swing</option>
+              <option value="metronome">Metronome</option>
+              <option value="pop">Pop</option>
+            </select>
+          </label>
+
+          <div id="swingAmountWrap" class="control-block hidden">
+            <label>
+              Swing
+              <div class="range-with-value">
+                <input id="swingAmount" type="range" min="50" max="75" value="62" step="1" />
+                <span id="swingAmountValue">62%</span>
+              </div>
+            </label>
+          </div>
+
+          <label>
+            Chord Duration
+            <select id="chordLength">
+              <option value="1m">1 bar</option>
+              <option value="2m">2 bars</option>
+              <option value="2n">2 beats</option>
+              <option value="4n">1 beat</option>
+            </select>
+          </label>
+
+          <label>
+            Instrument
+            <select id="instrument">
+              <option value="piano">Piano</option>
+              <option value="epiano">Electric Piano</option>
+              <option value="pad">Pad</option>
+            </select>
+          </label>
+
+          <label>
+            Time Signature
+            <input id="timeSignature" type="text" value="4/4" placeholder="4/4" />
+          </label>
+
+          <label>
+            Modal Context
+            <select id="modalContext">
+              <option value="">(none)</option>
+              <option value="ionian">Ionian (major)</option>
+              <option value="dorian">Dorian</option>
+              <option value="phrygian">Phrygian</option>
+              <option value="lydian">Lydian</option>
+              <option value="mixolydian">Mixolydian</option>
+              <option value="aeolian">Aeolian (natural minor)</option>
+              <option value="locrian">Locrian</option>
+            </select>
+          </label>
+
+          <label>
+            Chord Volume
+            <input id="chordVolume" type="range" min="0" max="100" value="80" />
+          </label>
+
+          <label>
+            Rhythm Volume
+            <input id="rhythmVolume" type="range" min="0" max="100" value="78" />
+          </label>
+
+          <label>
+            Voicing
+            <select id="voicingMode">
+              <option value="closed">Closed (root pos.)</option>
+              <option value="open">Open (spread)</option>
+              <option value="drop2">Drop-2</option>
+              <option value="shell">Shell (root+3+7)</option>
+            </select>
+          </label>
+
+          <label class="tap-control">
+            Tap Tempo
+            <div class="tap-row">
+              <button id="tapBtn" type="button" class="secondary small-btn">Tap</button>
+              <span id="tapValue">--</span>
+            </div>
+            <small>Click or press space</small>
+          </label>
+
+          <div class="transpose-tools">
+            <label class="inline-toggle" for="transposeBb">
+              <input id="transposeBb" type="checkbox" />
+              <span>Bb</span>
+            </label>
+            <div class="transpose-buttons" aria-label="Transpose written progression by semitone">
+              <button id="transposeDownBtn" type="button" class="secondary small-btn" title="Transpose written chords down 1 semitone">-</button>
+              <button id="transposeUpBtn" type="button" class="secondary small-btn" title="Transpose written chords up 1 semitone">+</button>
+              <button id="undoTransposeBtn" type="button" class="secondary" disabled>Undo ⟲</button>
+            </div>
+          </div>
+
+          <label class="inline-toggle" for="bassNote">
+            <input id="bassNote" type="checkbox" checked />
+            <span>Bass</span>
+          </label>
+
+          <label>
+            Tempo Change
+            <select id="tempoChange">
+              <option value="">(none)</option>
+              <option value="accelerando">Accelerando</option>
+              <option value="ritardando">Ritardando</option>
+            </select>
+          </label>
+
+          <div id="tempoChangeRateWrap" class="control-block hidden">
+            <label>
+              Rate (BPM/loop)
+              <div class="range-with-value">
+                <input id="tempoChangeRate" type="range" min="1" max="20" value="5" step="1" />
+                <span id="tempoChangeRateValue">5</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <label class="progression-preset">
+          Preset Progressions
+          <select id="presetProgression">
+            <option value="">(select a preset...)</option>
+            <option value="" disabled>— Jazz —</option>
+            <option value="| Dm7 | G7 | Cmaj7 | Cmaj7 |">ii-V-I (C major)</option>
+            <option value="| Dm7b5 | G7b9 | Cm | Cm |">ii-V-I (minor)</option>
+            <option value="| Bbmaj7 | G7 | Cm7 | F7 | Dm7 | G7 | Cm7 | F7 |">Rhythm Changes (A)</option>
+            <option value="| Bmaj7 | D7 | Gmaj7 | Bb7 | Ebmaj7 | Ebmaj7 |">Giant Steps (1 cycle)</option>
+            <option value="| Cm7 | F7 | Bbmaj7 | Ebmaj7 | Am7b5 | D7b9 | Gm | Gm |">Autumn Leaves (8 bars)</option>
+            <option value="" disabled>— Blues —</option>
+            <option value="| C7 | C7 | C7 | C7 | F7 | F7 | C7 | C7 | G7 | F7 | C7 | G7 |">12-bar blues (C)</option>
+            <option value="| G7 | G7 | C7 | C7 | G7 | D7 | C7 | G7 |">8-bar blues (G)</option>
+            <option value="| Am7 | Am7 | Dm7 | Dm7 | Am7 | Am7 | E7 | Dm7 |">Minor blues (Am)</option>
+            <option value="" disabled>— Pop / Rock —</option>
+            <option value="| C | G | Am | F |">I-V-vi-IV (C)</option>
+            <option value="| G | C | D | D |">I-IV-V (G)</option>
+            <option value="| Am | G | F | E |">Andalusian cadence (Am)</option>
+            <option value="| C | Am | F | G |">50s progression (C)</option>
+            <option value="" disabled>— Modal —</option>
+            <option value="| Dm7 | Em7 | Dm7 | Em7 |">Dorian vamp</option>
+            <option value="| G7 | F | G7 | F |">Mixolydian vamp</option>
+            <option value="| Em | F | Em | F |">Phrygian vamp</option>
+          </select>
+        </label>
+
+        <label class="progression-field">
+          Progression
+          <textarea id="progression" rows="4">| Am | F | G | E |</textarea>
+        </label>
+        <p class="hint">
+          Supported: m, m7, maj7, 7, 7+, m7b5, dim/°, aug/+, 6, 9, 11, 13, b5, #5, b9, #9, #11, add9, sus
+        </p>
+        <details class="shortcut-details">
+          <summary>Keyboard shortcuts</summary>
+          <p>`P` Play/Stop, `+` / `=` transpose up, `-` transpose down, `1`-`4` set chord length, `B` toggle Bb, `S` save settings</p>
+        </details>
+
+        <div class="actions">
+          <button id="playBtn">Play</button>
+          <button id="stopBtn" class="secondary" disabled>Stop</button>
+          <button id="saveSettingsBtn" class="secondary">Save Settings</button>
+          <button id="copyLinkBtn" class="secondary" type="button">Copy Link</button>
+          <button id="exportBtn" class="secondary">Export MP3 (4 loops)</button>
+          <button id="exportMidiBtn" class="secondary">Export MIDI</button>
+          <a href="sessions.html" class="secondary action-link">Sessions</a>
+        </div>
+
+        <div id="midiExportPanel" class="midi-export" hidden>
+          <div class="midi-export-head">
+            <div class="midi-export-icon" aria-hidden="true">M</div>
+            <div>
+              <strong id="midiExportTitle">No MIDI generated</strong>
+              <p id="midiExportMeta">Generate a file and drag it straight into your DAW.</p>
+            </div>
+          </div>
+          <div class="midi-progress" aria-hidden="true">
+            <div id="midiExportProgressBar"></div>
+          </div>
+          <a id="midiDownloadLink" class="midi-download" href="#" download hidden draggable="true">Drag or download MIDI</a>
+        </div>
+
+        <p id="status">Ready.</p>
+      </section>
+
+      <section class="panel monitor">
+        <div class="monitor-head">
+          <h2>Looped Chords</h2>
+          <div class="monitor-tools">
+            <button id="showScalesBtn" type="button" class="secondary monitor-toggle">Scales ○</button>
+            <button id="showGuideTonesBtn" type="button" class="secondary monitor-toggle">Guide tones ○</button>
+          </div>
+        </div>
+        <div id="modalBadge" class="modal-badge hidden"></div>
+        <ul id="chordList"></ul>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        function shortSourceName(source) {
+          if (!source) return "unknown source";
+          try {
+            var url = new URL(source, window.location.href);
+            var parts = url.pathname.split("/").filter(Boolean);
+            return parts.slice(-2).join("/") || url.pathname || url.href;
+          } catch (_error) {
+            return String(source);
+          }
+        }
+
+        function setBootError(message) {
+          window.__LOOP_TRAINER_LAST_ERROR__ = message;
+          var status = document.getElementById("status");
+          if (!status) return;
+          status.textContent = message;
+          status.style.color = "#ff8f8f";
+        }
+
+        window.addEventListener("error", function (event) {
+          if (event.target && event.target !== window) {
+            var resource = event.target.currentSrc || event.target.src || event.target.href || event.target.baseURI || "unknown resource";
+            setBootError("Resource load error: " + shortSourceName(resource));
+            return;
+          }
+          var message = (event.error && event.error.message) || event.message || "Unknown script error.";
+          var location = event.filename
+            ? " (" + shortSourceName(event.filename) + ":" + (event.lineno || 0) + ":" + (event.colno || 0) + ")"
+            : "";
+          setBootError("Runtime error: " + message + location);
+        }, true);
+
+        window.addEventListener("unhandledrejection", function (event) {
+          var reason = event && event.reason;
+          var message = typeof reason === "string" ? reason : (reason && reason.message) || "Unhandled promise rejection.";
+          setBootError("Runtime error: " + message);
+        });
+      })();
+    </script>
+    <script src="./vendor/tone/Tone.js"></script>
+    <script src="./vendor/lamejs/lame.min.js"></script>
+    <script src="./app.js"></script>
+    <script>
+      (function () {
+        var playBtn = document.getElementById("playBtn");
+        var status = document.getElementById("status");
+        if (!playBtn || !status) return;
+        playBtn.addEventListener("click", function () {
+          if (!window.__LOOP_TRAINER_BOOTED__) {
+            var fileHint = window.location.protocol === "file:"
+              ? " If you opened this file directly, run a local server and open http://localhost."
+              : "";
+            var details = window.__LOOP_TRAINER_LAST_ERROR__
+              ? " Last error: " + window.__LOOP_TRAINER_LAST_ERROR__
+              : " App script did not boot.";
+            status.textContent = details + fileHint;
+            status.style.color = "#ff8f8f";
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
