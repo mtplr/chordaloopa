@@ -15,7 +15,7 @@ Loop Trainer is a browser app to practice ear training and improvisation with ch
 - `+` / `-` semitone buttons to rewrite the written progression instantly
 - Save current settings in browser (`Save Settings`)
 - MP3 export of 4 full loop cycles
-- MIDI export with chord track + drum track, plus drag-and-drop ready download chip for DAW import
+- MIDI export with chord, bass and drum tracks, plus drag-and-drop ready download chip for DAW import
 - Live chord list with active chord highlight while playing
 - Explicit runtime/resource error reporting in the status area
 
@@ -38,7 +38,7 @@ python3 -m http.server 5173
 3. Open `http://localhost:5173`.
 4. Click `Play`.
 
-No backend is required.
+No backend is required. Run the tests with `npm test` (Node 22+, no dependencies).
 
 ## Usage
 
