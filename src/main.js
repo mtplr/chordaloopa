@@ -1,6 +1,7 @@
 // Bootstrap e binding della UI.
 import { parseProgression, parseTimeSignature, rewriteProgression } from "./theory/chords.js";
-import { buildEvents } from "./engine/arrangement.js";
+import { buildTimeline } from "./engine/song.js";
+import { initStructure } from "./ui/structure.js";
 import { hashString } from "./engine/random.js";
 import { createMidiFile } from "./midi/smf.js";
 import { getStyle, resolveInstruments, STYLES } from "./styles/index.js";
@@ -23,7 +24,7 @@ const FILE_PREFIX = "chordaloopa";
 const SETTING_FIELDS = ["bpm", "beatStyle", "chordLength", "instrument", "timeSignature", "progression",
   "chordVolume", "rhythmVolume", "voicingMode", "swingAmount", "tempoChange", "tempoChangeRate",
   "modalContext", "intensity", "humanize", "kit", "bassSound", "bassVolume", "padVolume", "reverb"];
-const SETTING_TOGGLES = ["transposeBb", "bassNote", "muteDrums", "muteBass", "muteComp", "mutePad"];
+const SETTING_TOGGLES = ["transposeBb", "bassNote", "countIn", "muteDrums", "muteBass", "muteComp", "mutePad"];
 const MIX_FIELDS = ["rhythmVolume", "bassVolume", "chordVolume", "padVolume", "reverb",
   "muteDrums", "muteBass", "muteComp", "mutePad"];
 
@@ -43,6 +44,7 @@ const state = {
 };
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+let structure = null;
 
 window.__LOOP_TRAINER_BOOTED__ = true;
 
@@ -73,6 +75,7 @@ function collectSettings() {
   return {
     ...Object.fromEntries(SETTING_FIELDS.map((key) => [key, ui[key].value])),
     ...Object.fromEntries(SETTING_TOGGLES.map((key) => [key, ui[key].checked])),
+    sections: structure.get(),
     showScales: state.showScales,
     showGuideTones: state.showGuideTones,
   };
@@ -82,6 +85,8 @@ function applySettings(raw) {
   const settings = normalizeSettings(raw);
   SETTING_FIELDS.forEach((key) => { ui[key].value = settings[key]; });
   SETTING_TOGGLES.forEach((key) => { ui[key].checked = settings[key]; });
+  structure.set(settings.sections);
+  state.sectionIndex = 0;
   state.showScales = settings.showScales;
   state.showGuideTones = settings.showGuideTones;
 }
@@ -98,10 +103,21 @@ function currentMix() {
 
 const currentInstruments = () => resolveInstruments(ui.beatStyle.value, collectSettings());
 
+function parsedSections() {
+  return structure.get().map((section) => {
+    try {
+      return { ...section, progression: parseProgression(section.progression) };
+    } catch (error) {
+      throw new Error(`Section “${section.name}”: ${error.message}`);
+    }
+  });
+}
+
 /** La "song" corrente nel formato del motore. */
 function currentSong() {
   return {
     progression: parseProgression(ui.progression.value),
+    sections: parsedSections(),
     chordLength: ui.chordLength.value,
     timeSignature: parseTimeSignature(ui.timeSignature.value),
     style: ui.beatStyle.value,
@@ -121,6 +137,9 @@ function newSeed() {
 }
 
 function render() {
+  const sections = structure.get();
+  ui.monitorTitle.textContent = sections.length ? sections[state.sectionIndex]?.name ?? "Song" : "Looped Chords";
+  structure.highlight(player.isPlaying() && sections.length ? state.sectionIndex : -1);
   renderChordList(ui.chordList, state.chords, state.activeIndex, state);
   renderModalBadge(ui.modalBadge, state.chords, state.activeIndex, ui.modalContext.value, state.showScales);
 }
@@ -142,7 +161,11 @@ function updateControls() {
 }
 
 function refreshProgression(statusMessage = "") {
-  state.chords = parseProgression(ui.progression.value);
+  // con un brano il monitor segue la sezione in riproduzione
+  const sections = parsedSections();
+  state.sectionIndex = Math.min(state.sectionIndex ?? 0, Math.max(0, sections.length - 1));
+  parseProgression(ui.progression.value);
+  state.chords = sections.length ? sections[state.sectionIndex].progression : parseProgression(ui.progression.value);
   state.activeIndex = -1;
   render();
   if (statusMessage) setStatus(statusMessage);
@@ -153,7 +176,7 @@ function showPlayingStatus() {
   const transpose = ui.transposeBb.checked ? " | transpose Bb (-2 st)" : "";
   const adapted = styleFitsMeter(style.id, parseTimeSignature(ui.timeSignature.value)) ? "" : " | pattern adapted to this meter";
   setStatus(
-    `Playing ${style.name} | ${state.chords.length} chords @ ${ui.bpm.value} BPM (${ui.timeSignature.value})${transpose}${adapted}`,
+    `Playing ${style.name} | ${structure.get().length ? `${structure.get().length} sections` : `${state.chords.length} chords`} @ ${ui.bpm.value} BPM (${ui.timeSignature.value})${transpose}${adapted}`,
   );
 }
 
@@ -181,9 +204,14 @@ function applyTempoChange() {
 
 const playerHandlers = {
   onCycle: applyTempoChange,
-  onChord: (index) => {
+  onChord: ({ chordIndex, sectionIndex }) => {
     if (!player.isPlaying()) return;
-    state.activeIndex = index;
+    const sections = parsedSections();
+    if (sections.length && sections[sectionIndex]) {
+      state.sectionIndex = sectionIndex;
+      state.chords = sections[sectionIndex].progression;
+    }
+    state.activeIndex = chordIndex;
     render();
   },
 };
@@ -203,7 +231,7 @@ async function start() {
     setStatus("Loading sounds...");
     player.setMix(currentMix());
     await loadSounds();
-    player.start(currentSong(), bpm, playerHandlers);
+    player.start(currentSong(), bpm, playerHandlers, { countIn: ui.countIn.checked });
     tempoLimitNotice = "";
     updateControls();
     replaceUrl();
@@ -216,6 +244,7 @@ async function start() {
 
 function stop() {
   player.stop();
+  state.sectionIndex = 0;
   state.activeIndex = -1;
   updateControls();
   render();
@@ -272,8 +301,12 @@ async function copyLink() {
 
 function transposeProgression(semitones) {
   attempt(() => {
-    const previous = ui.progression.value;
-    ui.progression.value = rewriteProgression(previous, semitones);
+    const previous = { progression: ui.progression.value, sections: structure.get() };
+    ui.progression.value = rewriteProgression(previous.progression, semitones);
+    structure.set(previous.sections.map((section) => ({
+      ...section,
+      progression: rewriteProgression(section.progression, semitones),
+    })));
     state.history.push(previous);
     if (state.history.length > MAX_PROGRESSION_HISTORY) state.history.shift();
     updateControls();
@@ -287,7 +320,9 @@ function transposeProgression(semitones) {
 
 function undoTranspose() {
   if (state.history.length === 0) return;
-  ui.progression.value = state.history.pop();
+  const previous = state.history.pop();
+  ui.progression.value = previous.progression;
+  structure.set(previous.sections);
   updateControls();
   attempt(() => {
     refreshProgression("Transpose undone.");
@@ -377,7 +412,7 @@ function exportMidi() {
     const bpm = readBpm();
     if (!state.seed) newSeed();
     const song = currentSong();
-    const bytes = createMidiFile({ events: buildEvents(song), bpm, timeSignature: song.timeSignature, instruments: song.instruments });
+    const bytes = createMidiFile({ events: buildTimeline(song, { cycles: 1, ending: song.sections.length > 0 }).events, bpm, timeSignature: song.timeSignature, instruments: song.instruments });
     const filename = `${FILE_PREFIX}-${timestamp()}.mid`;
     if (state.midiUrl) URL.revokeObjectURL(state.midiUrl);
     state.midiUrl = URL.createObjectURL(new Blob([bytes], { type: "audio/midi" }));
@@ -484,6 +519,7 @@ ui.swingAmount.addEventListener("input", () => {
   reschedule();
 });
 onChange(ui.timeSignature, () => restartIfPlaying());
+onChange(ui.countIn, () => setStatus(ui.countIn.checked ? "Count-in enabled." : "Count-in disabled."));
 ui.timeSignature.addEventListener("blur", () => {
   attempt(() => {
     ui.timeSignature.value = parseTimeSignature(ui.timeSignature.value).join("/");
@@ -568,6 +604,17 @@ function loadSession(session) {
     restartIfPlaying();
   }, "Unable to load the session.");
 }
+
+structure = initStructure({
+  getProgression: () => ui.progression.value,
+  getIntensity: () => Number(ui.intensity.value),
+  onChange: () => {
+    attempt(() => {
+      refreshProgression();
+      reschedule();
+    }, "Invalid section.");
+  },
+});
 
 initLibrary({ getSettings: collectSettings, loadSettings: loadSession, download: downloadBlob });
 initPwa({

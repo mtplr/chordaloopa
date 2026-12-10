@@ -207,6 +207,11 @@
           </div>
         </details>
 
+        <label class="inline-toggle" for="countIn">
+          <input id="countIn" type="checkbox" />
+          <span>Count-in</span>
+        </label>
+
         <label class="progression-preset">
           Preset Progressions
           <select id="presetProgression">
@@ -237,6 +242,15 @@
           Progression
           <textarea id="progression" rows="4">| Am | F | G | E |</textarea>
         </label>
+        <details class="structure">
+          <summary>Song structure</summary>
+          <p class="hint">Add sections to turn the loop into a song. Each one starts from the progression above.</p>
+          <div class="structure-add">
+            <select id="sectionKind" aria-label="Section type"></select>
+            <button id="addSectionBtn" type="button" class="secondary">Add section</button>
+          </div>
+          <ol id="sectionList"></ol>
+        </details>
         <p class="hint">
           Supported: m, m7, maj7, 7, 7+, m7b5, dim/°, aug/+, 6, 9, 11, 13, b5, #5, b9, #9, #11, add9, sus
         </p>
@@ -274,7 +288,7 @@
 
       <section class="panel monitor">
         <div class="monitor-head">
-          <h2>Looped Chords</h2>
+          <h2 id="monitorTitle">Looped Chords</h2>
           <div class="monitor-tools">
             <button id="showScalesBtn" type="button" class="secondary monitor-toggle">Scales ○</button>
             <button id="showGuideTonesBtn" type="button" class="secondary monitor-toggle">Guide tones ○</button>

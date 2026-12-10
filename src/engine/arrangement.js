@@ -56,27 +56,31 @@ function swingTime(time, mode, amount) {
   return progress < EPSILON ? time : time + Math.sin(progress * Math.PI) * shift * (unit / 3);
 }
 
-function drumBarHits(style, song, barIndex) {
+function drumBarHits(style, song, barIndex, { isLast, accent }) {
   const intensity = Number(song.intensity ?? 3);
   const [beatsPerBar] = song.timeSignature;
   if (!style.drums || !styleFitsMeter(style.id, song.timeSignature)) return proceduralHits(style.id, beatsPerBar);
 
-  const isFill = intensity >= 3 && barIndex % 4 === 3;
+  const isFill = (intensity >= 3 && barIndex % 4 === 3) || isLast;
   const isB = intensity >= 4;
   let hits = gridHits(style.drums[isFill ? "fill" : isB ? "B" : "A"]);
   if (intensity <= 2) hits = hits.filter((hit) => !hit.ghost);
   if (intensity <= 1) hits = hits.filter((hit) => ["kick", "snare", "rim", "ride", "hihat", "hhpedal"].includes(hit.inst));
-  if (intensity >= 5 && barIndex % 4 === 0) hits = [{ inst: "crash", at: 0, velocity: 0.8 }, ...hits];
+  if ((accent && intensity >= 3) || (intensity >= 5 && barIndex % 4 === 0)) hits = [{ inst: "crash", at: 0, velocity: 0.8 }, ...hits];
   return hits;
 }
 
-function drumEvents(style, song, length) {
+function drumEvents(style, song, length, { accent = false, fillAtEnd = false } = {}) {
   const bar = barQuarters(song.timeSignature);
   const random = createSeededRandom(song.seed ^ 0x9e3779b9);
   const human = style.id === "metronome" ? 0 : Number(song.humanize ?? 50) / 50;
   const events = [];
   for (let barIndex = 0; barIndex * bar < length - EPSILON; barIndex += 1) {
-    drumBarHits(style, song, barIndex % 4).forEach((hit) => {
+    const flags = {
+      isLast: fillAtEnd && (barIndex + 1) * bar >= length - EPSILON,
+      accent: accent && barIndex === 0,
+    };
+    drumBarHits(style, song, barIndex, flags).forEach((hit) => {
       let time = hit.at * bar;
       if (style.swing && styleFitsMeter(style.id, song.timeSignature)) {
         time = swingTime(time, style.swing, Number(song.swingAmount));
@@ -126,7 +130,7 @@ function voicings(song, slots) {
  *
  * Tracce prodotte: "chord" (solo segnalazione per il monitor), "comp", "pad", "bass", "drums".
  */
-export function buildEvents(song, { length = cycleQuarters(song) } = {}) {
+export function buildEvents(song, { length = cycleQuarters(song), accent, fillAtEnd } = {}) {
   const style = getStyle(song.style);
   const bar = barQuarters(song.timeSignature);
   const fits = styleFitsMeter(style.id, song.timeSignature);
@@ -155,6 +159,6 @@ export function buildEvents(song, { length = cycleQuarters(song) } = {}) {
     }
   }
 
-  events.push(...drumEvents(style, song, length));
+  events.push(...drumEvents(style, song, length, { accent, fillAtEnd }));
   return events.sort((a, b) => a.time - b.time);
 }

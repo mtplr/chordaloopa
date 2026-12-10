@@ -1,5 +1,5 @@
 // Render offline: scheduling esplicito in secondi, niente Transport/Part (decisione 2026-06-28).
-import { buildEvents, cycleQuarters } from "../engine/arrangement.js";
+import { buildTimeline } from "../engine/song.js";
 import { createRig } from "./rig.js";
 
 const TAIL_SECONDS = 1.5;
@@ -7,8 +7,10 @@ const SAFETY_SECONDS = 0.03;
 
 export function renderSong(song, { bpm, mix, repeats = 4 }) {
   const secondsPerQuarter = 60 / bpm;
-  const length = cycleQuarters(song) * repeats;
-  const events = buildEvents(song, { length }).filter((event) => event.track !== "chord");
+  // un brano con sezioni si esporta una volta sola, con il finale
+  const timeline = buildTimeline(song, song.sections?.length ? { cycles: 1, ending: true } : { cycles: repeats });
+  const { length } = timeline;
+  const events = timeline.events.filter((event) => event.track !== "chord");
 
   return Tone.Offline(async () => {
     const rig = createRig({ oneShot: true });
