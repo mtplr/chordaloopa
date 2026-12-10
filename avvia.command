@@ -8,8 +8,17 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 1
 fi
 
+open_browser() {
+  if command -v open >/dev/null 2>&1; then open "$1"; else xdg-open "$1"; fi
+}
+
 PORT=5173
 while lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; do
+  # Se è già Chordaloopa, riapro quella: cambiare porta significherebbe libreria e impostazioni vuote.
+  if curl -fs -m 2 "http://localhost:$PORT/manifest.webmanifest" | grep -q '"Chordaloopa"'; then
+    open_browser "http://localhost:$PORT/"
+    exit 0
+  fi
   PORT=$((PORT + 1))
 done
 
@@ -22,5 +31,5 @@ sleep 1
 URL="http://localhost:$PORT/"
 echo "Chordaloopa è attiva su $URL"
 echo "Chiudi questa finestra (o premi Ctrl+C) per spegnerla."
-if command -v open >/dev/null 2>&1; then open "$URL"; else xdg-open "$URL"; fi
+open_browser "$URL"
 wait "$SERVER"
