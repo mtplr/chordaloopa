@@ -5,3 +5,10 @@ dist/
 coverage/
 node_modules/
 .playwright-mcp/
+
+# note di lavoro, non pubblicate
+/AGENTS.md
+/architecture.md
+/backlog.md
+/tree.txt
+/opencode.json
