@@ -12,6 +12,16 @@ Basi musicali da un giro di accordi, direttamente nel browser: per improvvisare,
 - Pratica: conteggio, speed trainer, 12 tonalità, battute mute, accordi nascosti
 - Export MP3, WAV e MIDI multitraccia; libreria sessioni; installabile come app
 
+## Come si usa
+
+1. Scrivi gli accordi in **Progression**, scegli un preset oppure apri **Library** e carica uno standard (Autumn Leaves, Fly Me to the Moon, Blue Bossa, Summertime).
+2. Scegli stile e BPM nella barra in alto e premi **Play** (o la barra spaziatrice).
+3. Ogni accordo si riempie mentre suona, poi tocca al successivo. Sotto la sigla ci sono le note: la **3ª in giallo**, la **5ª in azzurro**.
+
+Scorciatoie: `Space` play/stop, `Invio` tap tempo, `+`/`-` trasposizione, `1`-`4` durata accordo, `B` Si♭, `S` salva.
+
+Due accordi nella stessa battuta si uniscono con il trattino basso: `Cmaj7_A7`.
+
 ## Avvio
 
 - **macOS:** doppio click su `avvia.command`

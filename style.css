@@ -145,6 +145,7 @@ button:disabled {
   align-items: center;
   gap: 8px 14px;
   padding: 10px max(16px, calc((100vw - 1320px) / 2));
+  font-size: 0.95rem;
   background: #0b1426;
   border-bottom: 1px solid var(--panel-border);
 }
@@ -190,13 +191,6 @@ button:disabled {
   min-width: 34px;
   font-family: "IBM Plex Mono", monospace;
   color: var(--muted);
-}
-
-#nowPlaying {
-  min-width: 6ch;
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--accent);
 }
 
 #status {
@@ -603,6 +597,55 @@ kbd {
   background: #0f1a2e;
 }
 
+.guide {
+  width: min(760px, 94vw);
+  max-height: 88vh;
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.guide img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+
+.guide h1,
+.guide h2,
+.guide h3 {
+  margin: 22px 0 8px;
+}
+
+.guide pre {
+  overflow-x: auto;
+  padding: 12px;
+  border-radius: 10px;
+  background: #0b1426;
+}
+
+.guide code {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.9em;
+  color: #ffe4a3;
+}
+
+.guide table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.guide th,
+.guide td {
+  padding: 6px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.guide a {
+  color: var(--fifth);
+}
+
+.guide::backdrop,
 .library::backdrop {
   background: rgba(3, 7, 15, 0.7);
 }
@@ -863,8 +906,7 @@ button[aria-pressed="true"] {
     font-size: 0;
   }
 
-  #tapValue,
-  #nowPlaying {
+  #tapValue {
     display: none;
   }
 

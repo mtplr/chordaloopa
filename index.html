@@ -38,11 +38,11 @@
       <div class="transport-extra">
         <label class="field-inline">Style <select id="beatStyle"></select></label>
         <label class="field-inline field-meter">Meter <input id="timeSignature" type="text" value="4/4" placeholder="4/4" /></label>
-        <output id="nowPlaying" aria-label="Current chord"></output>
       </div>
 
       <nav class="transport-actions">
         <button id="libraryBtn" type="button" class="secondary">Library</button>
+        <button id="guideBtn" type="button" class="secondary">Guide</button>
         <details class="menu">
           <summary>Export</summary>
           <div class="menu-panel">
@@ -375,6 +375,14 @@
         </div>
       </aside>
     </main>
+
+    <dialog id="guide" class="panel guide">
+      <div class="monitor-head">
+        <h2>Guide</h2>
+        <button id="guideClose" type="button" class="secondary small-btn" aria-label="Close guide">✕</button>
+      </div>
+      <article id="guideContent"></article>
+    </dialog>
 
     <dialog id="library" class="panel library">
       <div class="monitor-head">

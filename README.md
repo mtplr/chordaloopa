@@ -30,11 +30,11 @@ For improvisation, ear training and practice. No account, no backend, works offl
 **Practice**
 - Count-in, tap tempo, speed trainer
 - Cycle through all 12 keys, random silent bars, ear training with hidden chords
-- Scale suggestions and guide tones
+- Every chord spelled out under its symbol, 3rd and 5th highlighted; optional scale suggestions
 
 **Take it with you**
 - Export MP3, WAV or multitrack MIDI
-- Session library and shareable links
+- Library with four standards ready to play (Autumn Leaves, Fly Me to the Moon, Blue Bossa, Summertime), your own sessions and shareable links
 - Installable PWA that works offline
 
 ## Quick start
@@ -51,7 +51,26 @@ The app needs a server: opening `index.html` as a file will not work.
 
 **Install as an app:** use *Install app* (Chrome, Edge, Android) or *Share → Add to Home Screen* (iOS Safari). Installation requires HTTPS or `localhost`.
 
+## How to use
+
+1. Type a chord chart in **Progression**, pick a preset, or open **Library** and load a standard.
+2. Pick a **Style** and a tempo in the top bar, then press **Play** (or the space bar).
+3. The chart fills up as each chord plays and moves on to the next one. Under every chord you see its notes: the **3rd in yellow**, the **5th in blue**.
+
+The tabs next to the chart hold the rest: **Sound** (instruments and mixer), **Groove** (chord duration, intensity, swing), **Write** (progression generator), **Practice** (count-in, 12 keys, ear training, speed trainer). **Export** saves MP3, WAV or MIDI.
+
+| Key | Does |
+|---|---|
+| `Space` or `P` | Play or stop |
+| `Enter` | Tap tempo |
+| `+` / `-` | Transpose a semitone up or down |
+| `1` `2` `3` `4` | Chord duration: 1 bar, 2 bars, 2 beats, 1 beat |
+| `B` | Play in B♭ (for B♭ instruments) |
+| `S` | Save settings |
+
 ## Writing progressions
+
+Each chord lasts as long as **Chord duration** says; bar lines are only for reading. To put two chords in one bar join them with an underscore: `| Dm7 | G7 | Cmaj7_A7 |`.
 
 ```text
 | Am7 | Dm7 G7 | Cmaj7 | E7 |

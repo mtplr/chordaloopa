@@ -22,6 +22,7 @@ import { renderChart, renderModalBadge } from "./ui/chordlist.js";
 import { toast } from "./ui/toast.js";
 import { initLibrary } from "./ui/library.js";
 import { initTabs } from "./ui/tabs.js";
+import { initGuide } from "./ui/guide.js";
 import { initPwa, setPlaybackState } from "./ui/pwa.js";
 
 const EXPORT_LOOP_REPEATS = 4;
@@ -161,8 +162,6 @@ function render() {
     : state.chords;
   const hidden = ui.earTraining.checked && (!playing || state.pass % 2 === 0);
   renderChart(ui.chordList, shown, state.activeIndex, { ...state, hidden });
-  const sounding = playing && !hidden ? shown[state.activeIndex] : null;
-  ui.nowPlaying.textContent = sounding ? sounding.symbol : "";
   renderModalBadge(ui.modalBadge, hidden ? [] : shown, state.activeIndex, ui.modalContext.value, state.showScales);
 }
 
@@ -737,6 +736,7 @@ structure = initStructure({
 });
 
 initTabs();
+initGuide();
 initLibrary({ getSettings: collectSettings, loadSettings: loadSession, download: downloadBlob });
 initPwa({
   onPlay: () => { if (!player.isPlaying()) void start(); },
