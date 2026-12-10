@@ -10,7 +10,7 @@ By <a href="https://matteopaolieri.com">Matteo Paolieri</a></p>
   <img alt="No build step" src="https://img.shields.io/badge/build-none-success" />
 </p>
 
-[Versione italiana](README.it.md)
+**[Open the app](https://mtplr.github.io/chordaloopa/)** · [Versione italiana](README.it.md)
 
 ![Chordaloopa playing Autumn Leaves](docs/screenshot.png)
 

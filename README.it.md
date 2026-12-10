@@ -4,7 +4,7 @@ Basi musicali da un giro di accordi, direttamente nel browser: per improvvisare,
 
 Di [Matteo Paolieri](https://matteopaolieri.com).
 
-[English version](README.md)
+**[Apri l'app](https://mtplr.github.io/chordaloopa/)** · [English version](README.md)
 
 ## Cosa fa
 
