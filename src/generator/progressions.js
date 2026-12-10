@@ -133,8 +133,12 @@ function substitute(symbols, seed) {
   let changed = 0;
   const result = [];
   symbols.forEach((symbol, index) => {
+    if (symbol.includes("_")) {
+      result.push(symbol); // due accordi nella stessa battuta: restano come sono
+      return;
+    }
     const chord = parseChord(symbol);
-    const next = parseChord(symbols[(index + 1) % symbols.length]);
+    const next = parseChord(symbols[(index + 1) % symbols.length].split("_")[0]);
     const root = NOTE_TO_SEMITONE[chord.root];
     const minor = chord.intervals.includes(3);
     const seventh = chord.intervals.includes(10);

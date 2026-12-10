@@ -5,7 +5,7 @@ import { barQuarters, buildEvents, cycleQuarters, loopQuarters } from "./arrange
 function endingEvents(song, firstSection, start) {
   const bar = barQuarters(song.timeSignature);
   const events = buildEvents(
-    { ...song, progression: [firstSection.progression[0]], chordLength: "1m", intensity: 3 },
+    { ...song, progression: [{ ...firstSection.progression[0], share: 1 }], chordLength: "1m", intensity: 3 },
     { length: bar },
   ).filter((event) => event.time === 0 || (event.track !== "drums" && event.time < 0.001));
   const held = events

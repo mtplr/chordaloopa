@@ -1,5 +1,7 @@
 // Pannello "Library": salva, carica, duplica, elimina, importa ed esporta i preset.
 import { addSession, deleteSession, exportSessions, importSessions, readSessions } from "../storage/sessions.js";
+import { BUILTIN_SONGS, songSettings } from "../storage/songs.js";
+import { getStyle } from "../styles/index.js";
 import { toast } from "./toast.js";
 
 function button(label, className, onClick) {
@@ -16,6 +18,40 @@ export function initLibrary({ getSettings, loadSettings, download }) {
   const list = document.getElementById("libraryList");
   const name = document.getElementById("sessionName");
   const file = document.getElementById("libraryFile");
+  const songList = document.getElementById("songList");
+
+  function row(title, meta, buttons) {
+    const item = document.createElement("li");
+    const heading = document.createElement("strong");
+    heading.textContent = title;
+    const small = document.createElement("small");
+    small.textContent = meta;
+    const actions = document.createElement("div");
+    actions.className = "library-actions";
+    actions.append(...buttons);
+    item.append(heading, small, actions);
+    return item;
+  }
+
+  function load(settings, label) {
+    loadSettings({ ...settings, name: label });
+    dialog.close();
+    toast(`Loaded “${label}”`);
+  }
+
+  function renderSongs() {
+    songList.replaceChildren(...BUILTIN_SONGS.map((builtin) => {
+      const { beatStyle, bpm } = builtin.settings;
+      return row(builtin.name, `${builtin.info} · ${bpm} BPM · ${getStyle(beatStyle).name}`, [
+        button("Load", "small-btn", () => load(songSettings(builtin, getSettings()), builtin.name)),
+        button("Copy to my sessions", "secondary small-btn", () => {
+          addSession(localStorage, builtin.name, songSettings(builtin, getSettings()));
+          render();
+          toast(`Copied “${builtin.name}” to my sessions ✓`);
+        }),
+      ]);
+    }));
+  }
 
   function render() {
     const sessions = readSessions(localStorage)
@@ -28,19 +64,8 @@ export function initLibrary({ getSettings, loadSettings, download }) {
       list.appendChild(empty);
     }
     sessions.forEach((session) => {
-      const item = document.createElement("li");
-      const title = document.createElement("strong");
-      title.textContent = session.name;
-      const meta = document.createElement("small");
-      meta.textContent = `${session.progression} · ${session.bpm} BPM · ${session.beatStyle}`;
-      const actions = document.createElement("div");
-      actions.className = "library-actions";
-      actions.append(
-        button("Load", "small-btn", () => {
-          loadSettings(session);
-          dialog.close();
-          toast(`Loaded “${session.name}”`);
-        }),
+      list.appendChild(row(session.name, `${session.progression} · ${session.bpm} BPM · ${session.beatStyle}`, [
+        button("Load", "small-btn", () => load(session, session.name)),
         button("Duplicate", "secondary small-btn", () => {
           addSession(localStorage, `${session.name} (copy)`, session);
           render();
@@ -52,13 +77,12 @@ export function initLibrary({ getSettings, loadSettings, download }) {
           render();
           toast(`Deleted “${session.name}”`);
         }),
-      );
-      item.append(title, meta, actions);
-      list.appendChild(item);
+      ]));
     });
   }
 
   function open() {
+    renderSongs();
     render();
     dialog.showModal();
   }

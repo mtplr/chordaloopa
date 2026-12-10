@@ -235,7 +235,11 @@ export function parseProgression(raw) {
   if (tokens.length === 0) {
     throw new Error("Please enter at least one chord.");
   }
-  return tokens.map(parseChord);
+  // "Cmaj7_C7": gli accordi uniti si dividono la durata di uno
+  return tokens.flatMap((token) => {
+    const group = token.split("_").filter(Boolean);
+    return group.map((symbol) => (group.length > 1 ? { ...parseChord(symbol), share: 1 / group.length } : parseChord(symbol)));
+  });
 }
 
 export function parseTimeSignature(signature) {
@@ -375,8 +379,8 @@ export function transposeChordToken(token, semitones) {
 /** Riscrive tutti gli accordi di un testo, conservando barre e spaziatura. */
 export function rewriteProgression(text, semitones) {
   let changed = false;
-  const rewritten = text.split(/(\||[\s,;]+)/).map((part) => {
-    if (!part || /^(\||[\s,;]+)$/.test(part)) return part;
+  const rewritten = text.split(/(\||[\s,;_]+)/).map((part) => {
+    if (!part || /^(\||[\s,;_]+)$/.test(part)) return part;
     const next = transposeChordToken(part, semitones);
     if (next !== part) changed = true;
     return next;

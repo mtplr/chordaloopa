@@ -267,8 +267,6 @@
             <option value="| Dm7 | G7 | Cmaj7 | Cmaj7 |">ii-V-I (C major)</option>
             <option value="| Dm7b5 | G7b9 | Cm | Cm |">ii-V-I (minor)</option>
             <option value="| Bbmaj7 | G7 | Cm7 | F7 | Dm7 | G7 | Cm7 | F7 |">Rhythm Changes (A)</option>
-            <option value="| Bmaj7 | D7 | Gmaj7 | Bb7 | Ebmaj7 | Ebmaj7 |">Giant Steps (1 cycle)</option>
-            <option value="| Cm7 | F7 | Bbmaj7 | Ebmaj7 | Am7b5 | D7b9 | Gm | Gm |">Autumn Leaves (8 bars)</option>
             <option value="" disabled>— Blues —</option>
             <option value="| C7 | C7 | C7 | C7 | F7 | F7 | C7 | C7 | G7 | F7 | C7 | G7 |">12-bar blues (C)</option>
             <option value="| G7 | G7 | C7 | C7 | G7 | D7 | C7 | G7 |">8-bar blues (G)</option>
@@ -328,7 +326,7 @@
           <ol id="sectionList"></ol>
         </details>
         <p class="hint">
-          Supported: m, m7, maj7, 7, 7+, m7b5, dim/°, aug/+, 6, 9, 11, 13, b5, #5, b9, #9, #11, add9, sus. Roman numerals with a key also work: <code>ii V7 Imaj7 @Bb</code>
+          Two chords in one bar: <code>Cmaj7_C7</code>. Supported: m, m7, maj7, 7, 7+, m7b5, dim/°, aug/+, 6, 9, 11, 13, b5, #5, b9, #9, #11, add9, sus. Roman numerals with a key also work: <code>ii V7 Imaj7 @Bb</code>
         </p>
         <details class="shortcut-details">
           <summary>Keyboard shortcuts</summary>
@@ -387,6 +385,9 @@
         <input id="sessionName" type="text" placeholder="Session name" aria-label="Session name" />
         <button type="submit">Save current</button>
       </form>
+      <h3>Songs</h3>
+      <ul id="songList"></ul>
+      <h3>My sessions</h3>
       <ul id="libraryList"></ul>
       <div class="library-actions">
         <button id="libraryExport" type="button" class="secondary small-btn">Export JSON</button>

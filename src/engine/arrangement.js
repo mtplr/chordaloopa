@@ -27,7 +27,8 @@ export function chordQuarters(chordLength, timeSignature) {
 
 /** Durata di un giro di accordi. */
 export function cycleQuarters(song) {
-  return song.progression.length * chordQuarters(song.chordLength, song.timeSignature);
+  const units = song.progression.reduce((sum, chord) => sum + (chord.share ?? 1), 0);
+  return units * chordQuarters(song.chordLength, song.timeSignature);
 }
 
 /** Loop di riproduzione: minimo comune multiplo tra giro di accordi e battuta. */
@@ -107,10 +108,12 @@ function drumEvents(style, song, length, { accent = false, fillAtEnd = false } =
 function chordSlots(song, length) {
   const chordLen = chordQuarters(song.chordLength, song.timeSignature);
   const slots = [];
-  for (let i = 0; i * chordLen < length - EPSILON; i += 1) {
+  for (let i = 0, time = 0; time < length - EPSILON; i += 1) {
     const chordIndex = i % song.progression.length;
-    const time = i * chordLen;
-    slots.push({ time, dur: Math.min(chordLen, length - time), chordIndex, chord: song.progression[chordIndex] });
+    const chord = song.progression[chordIndex];
+    const dur = chordLen * (chord.share ?? 1);
+    slots.push({ time, dur: Math.min(dur, length - time), chordIndex, chord });
+    time += dur;
   }
   return slots;
 }
