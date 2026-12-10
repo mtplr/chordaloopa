@@ -150,6 +150,7 @@ function newSeed() {
 function render() {
   const sections = structure.get();
   ui.monitorTitle.textContent = sections.length ? sections[state.sectionIndex]?.name ?? "Song" : "Looped Chords";
+  ui.exportBtn.textContent = sections.length ? "Export MP3 (song)" : "Export MP3 (4 loops)";
   structure.highlight(player.isPlaying() && sections.length ? state.sectionIndex : -1);
   // pratica: tonalità del giro in corso e accordi nascosti nei giri pari
   const playing = player.isPlaying();

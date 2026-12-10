@@ -120,6 +120,15 @@ export function generateProgression({ tonic = "C", minor = false, genre = "pop",
 
 /** Riarmonizza simboli già scritti: sostituzioni leggere, una ogni due accordi circa. */
 export function reharmonize(symbols, seed = 1) {
+  // qualche tentativo: se nessun accordo è sostituibile (dim, sus, slash...) si rinuncia
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const result = substitute(symbols, seed + attempt);
+    if (result) return result;
+  }
+  throw new Error("Nothing to reharmonize in this progression.");
+}
+
+function substitute(symbols, seed) {
   const random = createSeededRandom(seed);
   let changed = 0;
   const result = [];
@@ -141,6 +150,5 @@ export function reharmonize(symbols, seed = 1) {
     if (replacement !== symbol) changed += 1;
     result.push(replacement);
   });
-  if (changed === 0) return reharmonize(symbols, seed + 1);
-  return `| ${result.join(" | ")} |`;
+  return changed ? `| ${result.join(" | ")} |` : null;
 }

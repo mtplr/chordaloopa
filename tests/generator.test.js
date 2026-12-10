@@ -34,6 +34,10 @@ test("ogni genere, tonalità, complessità e lunghezza produce accordi validi", 
   }
 });
 
+test("riarmonizzazione impossibile: errore chiaro, niente ricorsione", () => {
+  assert.throws(() => reharmonize(["Bdim", "G/B"], 1), /Nothing to reharmonize/);
+});
+
 test("riarmonizzazione: cambia qualcosa e resta valida", () => {
   for (let seed = 0; seed < 50; seed += 1) {
     const result = reharmonize(["C", "Am", "F", "G7"], seed);
