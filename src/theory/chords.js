@@ -315,14 +315,31 @@ export function getSuggestedScales(chord) {
   return ["Ionian"];
 }
 
-export function getGuideTones(chord) {
-  const preferFlats = chord.root.includes("b");
-  const thirdInterval = chord.intervals.find((interval) => interval === 3 || interval === 4);
-  const seventhInterval = chord.intervals.find((interval) => interval === 9 || interval === 10 || interval === 11);
-  return {
-    third: thirdInterval !== undefined ? midiToNoteName(chord.rootMidi + thirdInterval, preferFlats) : "",
-    seventh: seventhInterval !== undefined ? midiToNoteName(chord.rootMidi + seventhInterval, preferFlats) : "",
-  };
+// intervallo in semitoni → [passi di lettera dalla radice, grado]
+const DEGREES = {
+  0: [0, "1"], 2: [1, "2"], 3: [2, "b3"], 4: [2, "3"], 5: [3, "4"], 6: [4, "b5"], 7: [4, "5"], 8: [4, "#5"],
+  9: [5, "6"], 10: [6, "b7"], 11: [6, "7"], 13: [1, "b9"], 14: [1, "9"], 15: [1, "#9"],
+  17: [3, "11"], 18: [3, "#11"], 20: [5, "b13"], 21: [5, "13"],
+};
+const LETTERS = "CDEFGAB";
+const ACCIDENTALS = { "-2": "bb", "-1": "b", 0: "", 1: "#", 2: "##" };
+
+/** Nome di una nota scritto sulla lettera giusta: la 3ª di C è sempre una specie di E. */
+function spell(root, interval, steps) {
+  const letter = LETTERS[(LETTERS.indexOf(root[0]) + steps) % 7];
+  const target = NOTE_TO_SEMITONE[root] + interval;
+  const offset = ((((target - NOTE_TO_SEMITONE[letter]) % 12) + 18) % 12) - 6;
+  return `${letter}${ACCIDENTALS[offset] ?? ""}`;
+}
+
+/** Note dell'accordo con il loro grado, es. Cm7 → C(1) Eb(b3) G(5) Bb(b7). */
+export function getChordTones(chord) {
+  return chord.intervals.map((interval) => {
+    // in un accordo diminuito di settima, 9 semitoni sono la settima doppio bemolle, non la sesta
+    const diminished = interval === 9 && chord.descriptor.includes("dim7");
+    const [steps, degree] = diminished ? [6, "bb7"] : DEGREES[interval];
+    return { name: spell(chord.root, interval, steps), degree };
+  });
 }
 
 export function noteNameToSemitone(noteName) {

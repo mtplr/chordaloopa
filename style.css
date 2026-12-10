@@ -8,6 +8,8 @@
   --accent: #ffb703;
   --accent-strong: #fb8500;
   --ok: #80ed99;
+  --third: #ffe23d;
+  --fifth: #4cc9f0;
 }
 
 * {
@@ -349,40 +351,103 @@ button:disabled {
   min-height: 1.2em;
 }
 
+.note-legend {
+  display: flex;
+  gap: 14px;
+  margin: 12px 0 0;
+  font: 500 0.78rem "IBM Plex Mono", monospace;
+}
+
+.tone-third {
+  color: var(--third);
+  font-weight: 700;
+}
+
+.tone-fifth {
+  color: var(--fifth);
+  font-weight: 700;
+}
+
 #chordList {
+  position: relative; /* riferimento per lo scorrimento automatico */
   margin: 14px 0 0;
-  padding: 0;
+  padding: 2px;
   list-style: none;
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  align-content: start;
+  gap: 10px;
+  max-height: 64vh;
+  overflow-y: auto;
 }
 
 #chordList li {
-  font-family: "IBM Plex Mono", monospace;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  position: relative;
+  overflow: hidden;
+  min-height: 92px;
+  padding: 12px 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 2px solid rgba(255, 255, 255, 0.08);
+  transition: border-color 120ms, box-shadow 120ms;
+}
+
+#chordList li > * {
+  position: relative;
+}
+
+#chordList li .chord-index {
+  position: absolute;
+  top: 6px;
+  right: 9px;
+  font: 500 0.7rem "IBM Plex Mono", monospace;
+  color: var(--muted);
 }
 
 .chord-main {
-  font-weight: 500;
+  display: block;
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.chord-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-top: 6px;
+  font: 500 0.95rem "IBM Plex Mono", monospace;
+  color: var(--text);
 }
 
 #chordList li small {
   display: block;
   margin-top: 6px;
   color: var(--muted);
-  line-height: 1.45;
+  font-size: 0.74rem;
+  line-height: 1.4;
 }
 
-.chord-guide-tones {
-  color: #d6f4ff !important;
+#chordList li .chord-progress {
+  --progress: 0;
+  position: absolute;
+  inset: 0;
+  display: none;
+  transform-origin: left;
+  transform: scaleX(var(--progress));
+  background: linear-gradient(90deg, rgba(255, 183, 3, 0.2), rgba(251, 133, 0, 0.48));
+  border-bottom: 5px solid var(--accent-strong);
 }
 
 #chordList li.active {
   border-color: var(--accent);
-  background: rgba(255, 183, 3, 0.16);
+  background: rgba(255, 183, 3, 0.1);
+  box-shadow: 0 0 22px rgba(255, 183, 3, 0.28);
+}
+
+#chordList li.active .chord-progress {
+  display: block;
 }
 
 @media (max-width: 860px) {

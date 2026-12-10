@@ -18,7 +18,7 @@ import { encodeAudioBufferToMp3, getBufferPeak } from "./audio/encode.js";
 import {
   normalizeSettings, readStoredSettings, settingsFromQuery, settingsToParams, writeStoredSettings,
 } from "./storage/settings.js";
-import { renderChordList, renderModalBadge } from "./ui/chordlist.js";
+import { renderChart, renderModalBadge } from "./ui/chordlist.js";
 import { toast } from "./ui/toast.js";
 import { initLibrary } from "./ui/library.js";
 import { initPwa, setPlaybackState } from "./ui/pwa.js";
@@ -43,7 +43,7 @@ const state = {
   activeIndex: -1,
   seed: 0,
   showScales: false,
-  showGuideTones: false,
+  showNotes: true,
   midiUrl: null,
   pass: 0,
   cycles: 0,
@@ -86,7 +86,7 @@ function collectSettings() {
     ...Object.fromEntries(SETTING_TOGGLES.map((key) => [key, ui[key].checked])),
     sections: structure.get(),
     showScales: state.showScales,
-    showGuideTones: state.showGuideTones,
+    showNotes: state.showNotes,
   };
 }
 
@@ -99,7 +99,7 @@ function applySettings(raw) {
   sequencer.load();
   state.sectionIndex = 0;
   state.showScales = settings.showScales;
-  state.showGuideTones = settings.showGuideTones;
+  state.showNotes = settings.showNotes;
 }
 
 function currentMix() {
@@ -159,25 +159,29 @@ function render() {
     ? state.chords.map((chord) => parseProgression(transposeChordToken(chord.symbol, shift > 0 ? shift - 12 : shift))[0])
     : state.chords;
   const hidden = ui.earTraining.checked && (!playing || state.pass % 2 === 0);
-  if (hidden) {
-    ui.chordList.innerHTML = "";
-    shown.forEach((_, index) => {
-      const item = document.createElement("li");
-      item.textContent = `${index + 1}. ?`;
-      item.classList.toggle("active", index === state.activeIndex);
-      ui.chordList.appendChild(item);
-    });
-  } else {
-    renderChordList(ui.chordList, shown, state.activeIndex, state);
-  }
+  renderChart(ui.chordList, shown, state.activeIndex, { ...state, hidden });
   renderModalBadge(ui.modalBadge, hidden ? [] : shown, state.activeIndex, ui.modalContext.value, state.showScales);
+}
+
+let progressFrame = 0;
+
+/** Riempie la barra dell'accordo in corso, un fotogramma alla volta. */
+function animateProgress() {
+  if (!player.isPlaying()) {
+    progressFrame = 0;
+    return;
+  }
+  const bar = ui.chordList.querySelector("li.active .chord-progress");
+  if (bar) bar.style.setProperty("--progress", player.progress());
+  progressFrame = requestAnimationFrame(animateProgress);
 }
 
 function updateControls() {
   ui.showScalesBtn.textContent = state.showScales ? "Scales ●" : "Scales ○";
-  ui.showGuideTonesBtn.textContent = state.showGuideTones ? "Guide tones ●" : "Guide tones ○";
+  ui.showNotesBtn.textContent = state.showNotes ? "Notes ●" : "Notes ○";
   ui.showScalesBtn.classList.toggle("active", state.showScales);
-  ui.showGuideTonesBtn.classList.toggle("active", state.showGuideTones);
+  ui.showNotesBtn.classList.toggle("active", state.showNotes);
+  ui.noteLegend.hidden = !state.showNotes;
   ui.swingAmountValue.textContent = `${ui.swingAmount.value}%`;
   ui.swingAmountWrap.classList.toggle("hidden", !getStyle(ui.beatStyle.value).swing);
   ui.intensityValue.textContent = ui.intensity.value;
@@ -187,6 +191,7 @@ function updateControls() {
   ui.playBtn.disabled = player.isPlaying();
   ui.stopBtn.disabled = !player.isPlaying();
   setPlaybackState(player.isPlaying());
+  if (player.isPlaying() && !progressFrame) progressFrame = requestAnimationFrame(animateProgress);
 }
 
 function refreshProgression(statusMessage = "") {
@@ -556,8 +561,8 @@ onClick(ui.showScalesBtn, () => {
   updateControls();
   render();
 });
-onClick(ui.showGuideTonesBtn, () => {
-  state.showGuideTones = !state.showGuideTones;
+onClick(ui.showNotesBtn, () => {
+  state.showNotes = !state.showNotes;
   updateControls();
   render();
 });

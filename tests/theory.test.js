@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseChord, parseProgression, parseTimeSignature, rewriteProgression } from "../src/theory/chords.js";
+import { getChordTones, parseChord, parseProgression, parseTimeSignature, rewriteProgression } from "../src/theory/chords.js";
 import { chordMidiNotes } from "../src/theory/voicing.js";
 
 test("intervalli degli accordi", () => {
@@ -32,4 +32,15 @@ test("trasposizione e voicing", () => {
   assert.deepEqual(chordMidiNotes(chord), [48, 52, 55, 59]);
   assert.deepEqual(chordMidiNotes(chord, "drop2"), [43, 48, 52, 59]);
   assert.deepEqual(chordMidiNotes(chord, "shell", -2), [46, 50, 57]);
+});
+
+test("note dell'accordo scritte sulla lettera giusta", () => {
+  const cases = {
+    Am7: "A C E G", Cm7: "C Eb G Bb", F7: "F A C Eb", Gm6: "G Bb D E", "C7#9": "C E G Bb D#",
+    Bm7b5: "B D F A", Ddim7: "D F Ab Cb", Csus4: "C F G", Bbmaj7: "Bb D F A", "F#7": "F# A# C# E",
+  };
+  Object.entries(cases).forEach(([symbol, expected]) => {
+    const names = getChordTones(parseChord(symbol)).map((tone) => tone.name).join(" ");
+    assert.equal(names, expected, symbol);
+  });
 });

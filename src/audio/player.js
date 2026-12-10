@@ -11,6 +11,16 @@ let currentMix = null;
 
 export const isPlaying = () => Boolean(part);
 
+let current = null; // accordo che sta suonando: { start, length } in tick
+
+/** Frazione (0..1) già suonata dell'accordo in corso. */
+export function progress() {
+  if (!current) return 0;
+  // tempo audio senza look-ahead, altrimenti la barra corre in anticipo
+  const ticks = Tone.Transport.getTicksAtTime(Tone.context.currentTime);
+  return Math.min(1, Math.max(0, (ticks - current.start) / current.length));
+}
+
 function ensureRig() {
   if (!rig) {
     rig = createRig();
@@ -45,10 +55,14 @@ export function schedule(song, { onChord, onCycle, getPractice }) {
   part = new Tone.Part((time, event) => {
     if (event.track === "chord") {
       if (event.time === 0) pass += 1;
-      const current = Math.max(0, pass);
+      const lap = Math.max(0, pass);
       // un giro = tutto il loop (o il brano): il tempo cambia sull'ultimo accordo
       if (event === lastChord) onCycle?.();
-      Tone.Draw.schedule(() => onChord?.(event, current), time);
+      const span = { start: Tone.Transport.getTicksAtTime(time), length: Math.round(event.dur * PPQ) };
+      Tone.Draw.schedule(() => {
+        current = span;
+        onChord?.(event, lap);
+      }, time);
       return;
     }
     const played = practiceEvent(event, Math.max(0, pass), { ...getPractice?.(), barQuarters: bar, seed: song.seed });
@@ -83,4 +97,5 @@ export function stop() {
   Tone.Transport.position = 0;
   part?.dispose();
   part = null;
+  current = null;
 }
