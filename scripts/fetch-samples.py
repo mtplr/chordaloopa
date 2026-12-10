@@ -20,24 +20,35 @@ UPRIGHT = f"{RAW}/sfzinstruments/karoryfer.meatbass/master/Samples/pizz"
 GUITAR = f"{RAW}/sfzinstruments/karoryfer.black-and-green-guitars/main/Samples/green/ord"
 PIANO = "https://tonejs.github.io/audio/salamander"
 
-# pezzo: (secondi, picco dB del layer forte, file layer piano, file layer forte)
+# pezzo: (secondi, picco dB del livello più forte, [file per livello di dinamica, dal più piano])
+def takes(pattern, levels, round_robins=2):
+    """Livelli con round-robin reali: `pattern` contiene {v} e {r}."""
+    return [[pattern.format(v=v, r=r) for r in range(1, round_robins + 1)] for v in levels]
+
+
+def neighbours(pattern, pairs):
+    """La fonte non ha round-robin: due dinamiche vicine fanno da doppione."""
+    return [[pattern.format(v=v) for v in pair] for pair in pairs]
+
+
 DRUMS = {
-    "kick": (0.6, -2, "mid/kick/mid_kick_snon_vl2_rr1", "mid/kick/mid_kick_snon_vl4_rr1"),
-    "snare": (0.6, -3, "mid/snare/mid_snare_center_vl12", "mid/snare/mid_snare_center_vl30"),
-    "rim": (0.35, -6, "mid/snare/mid_snare_crossstick_vl7", "mid/snare/mid_snare_crossstick_vl13"),
-    "hhclosed": (0.25, -11, "mid/hh/mid_hh_closed_vl2_rr1", "mid/hh/mid_hh_closed_vl4_rr1"),
-    "hhpedal": (0.3, -12, "mid/hh/mid_hh_pedal_vl2_rr1", "mid/hh/mid_hh_pedal_vl3_rr1"),
-    "hhopen": (1.1, -11, "mid/hh/mid_hh_open_vl2_rr1", "mid/hh/mid_hh_open_vl4_rr1"),
-    "tomhi": (0.9, -4, "mid/htom/mid_htom_center_vl6", "mid/htom/mid_htom_center_vl13"),
-    "tomlow": (1.2, -4, "mid/ltom/mid_ltom_center_vl6", "mid/ltom/mid_ltom_center_vl13"),
-    "ride": (2.2, -11, "mid/ride/mid_ride_ride_vl1_rr1", "mid/ride/mid_ride_ride_vl3_rr1"),
-    "bell": (1.8, -10, "mid/ride/mid_ride_bell_vl1_rr1", "mid/ride/mid_ride_bell_vl3_rr1"),
-    "crash": (3.0, -8, "mid/crash/mid_crash_crash_vl2_rr1", "mid/crash/mid_crash_crash_vl3_rr1"),
+    "kick": (0.6, -2, takes("mid/kick/mid_kick_snon_vl{v}_rr{r}", [1, 2, 3, 4])),
+    "snare": (0.6, -3, neighbours("mid/snare/mid_snare_center_vl{v}", [(7, 9), (15, 17), (23, 25), (31, 33)])),
+    "rim": (0.35, -6, neighbours("mid/snare/mid_snare_crossstick_vl{v}", [(4, 5), (7, 8), (10, 11), (13, 14)])),
+    "hhclosed": (0.25, -11, takes("mid/hh/mid_hh_closed_vl{v}_rr{r}", [1, 2, 3, 4])),
+    "hhpedal": (0.3, -12, takes("mid/hh/mid_hh_pedal_vl{v}_rr{r}", [1, 2, 3])),
+    "hhopen": (1.1, -11, takes("mid/hh/mid_hh_open_vl{v}_rr{r}", [1, 2, 4])),
+    "tomhi": (0.9, -4, neighbours("mid/htom/mid_htom_center_vl{v}", [(5, 6), (9, 10), (13, 14)])),
+    "tomlow": (1.2, -4, neighbours("mid/ltom/mid_ltom_center_vl{v}", [(5, 6), (9, 10), (13, 14)])),
+    "ride": (2.2, -11, takes("mid/ride/mid_ride_ride_vl{v}_rr{r}", [1, 2, 3])),
+    "bell": (1.8, -10, takes("mid/ride/mid_ride_bell_vl{v}_rr{r}", [1, 3])),
+    "crash": (3.0, -8, takes("mid/crash/mid_crash_crash_vl{v}_rr{r}", [2, 3], 1)),
 }
 SHAKER = {
-    "shaker": (0.3, -12, "perc/close/shaker/LShaker_Shake1D_rr1_Close", "perc/close/shaker/LShaker_Shake1U_rr1_Close"),
-    "tambourine": (0.5, -11, "perc/close/tambourine/Tamb1_Shake_rr1_Close", "perc/close/tambourine/Tamb1_Shake_rr2_Close"),
+    "shaker": (0.3, -12, [[f"perc/close/shaker/LShaker_Shake1{way}_rr{r}_Close" for r in (1, 2)] for way in "DU"]),
+    "tambourine": (0.5, -11, [[f"perc/close/tambourine/Tamb1_Shake_rr{r}_Close" for r in pair] for pair in ((1, 2), (3, 4))]),
 }
+LAYER_STEP_DB = 4  # distanza di volume tra un livello e il successivo
 
 
 def download(url, work):
@@ -75,13 +86,14 @@ def main():
     work = Path(sys.argv[1])
     work.mkdir(parents=True, exist_ok=True)
 
-    for name, (seconds, peak, soft, hard) in {**DRUMS, **SHAKER}.items():
+    for name, (seconds, peak, layers) in {**DRUMS, **SHAKER}.items():
         extension = ".wav" if name in SHAKER else ".flac"
-        sources = [download(f"{VIRTUOSITY}/{path}{extension}", work) for path in (soft, hard)]
-        for source, layer in zip(sources, ("soft", "hard")):
-            # il layer debole cambia timbro; il volume lo decide la velocity
-            gain = peak - peak_db(source) - (6 if layer == "soft" else 0)
-            convert(source, OUT / "drums-acoustic" / f"{name}-{layer}.wav", seconds, gain, WAV)
+        for layer, files in enumerate(layers, 1):
+            target_peak = peak - (len(layers) - layer) * LAYER_STEP_DB
+            for take, path in enumerate(files, 1):
+                source = download(f"{VIRTUOSITY}/{path}{extension}", work)
+                convert(source, OUT / "drums-acoustic" / f"{name}-{layer}-{take}.wav",
+                        seconds, target_peak - peak_db(source), WAV)
 
     # basso elettrico: E1..D#2
     for note in ["E", "F", "F#", "G", "G#", "A", "A#", "B", "C", "C#", "D", "D#"]:

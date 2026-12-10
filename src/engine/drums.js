@@ -50,3 +50,34 @@ export function proceduralHits(styleId, beatsPerBar) {
   }
   return hits.sort((a, b) => a.at - b.at);
 }
+
+// Campioni acustici in vendor/samples/drums-acoustic: pezzo-livello-take.wav
+export const KIT = {
+  36: { piece: "kick", layers: 4, takes: 2 },
+  37: { piece: "rim", layers: 4, takes: 2 },
+  38: { piece: "snare", layers: 4, takes: 2 },
+  42: { piece: "hhclosed", layers: 4, takes: 2 },
+  44: { piece: "hhpedal", layers: 3, takes: 2 },
+  45: { piece: "tomlow", layers: 3, takes: 2 },
+  46: { piece: "hhopen", layers: 3, takes: 2 },
+  49: { piece: "crash", layers: 2, takes: 1 },
+  50: { piece: "tomhi", layers: 3, takes: 2 },
+  51: { piece: "ride", layers: 3, takes: 2 },
+  53: { piece: "bell", layers: 2, takes: 2 },
+  54: { piece: "tambourine", layers: 2, takes: 2 },
+  70: { piece: "shaker", layers: 2, takes: 2 },
+};
+
+/**
+ * Sceglie il campione per un colpo: il livello dalla velocity, il take a rotazione.
+ * `gain` raccorda le velocity all'interno di uno stesso livello.
+ */
+export function pickDrumSample(midi, velocity, counter) {
+  const entry = KIT[midi];
+  if (!entry) return null;
+  const { piece, layers, takes } = entry;
+  const level = Math.min(layers - 1, Math.max(0, Math.floor(velocity * layers)));
+  const center = (level + 0.5) / layers;
+  const gain = Math.min(1.25, Math.max(0.65, (velocity / center) ** 0.8));
+  return { key: `${piece}-${level + 1}-${(counter % takes) + 1}`, gain };
+}

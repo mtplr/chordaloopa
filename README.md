@@ -17,7 +17,7 @@ For improvisation, ear training and practice. No account, no backend, works offl
 
 **Band**
 - 16 styles with matching drums, bass and comping: rock, pop, funk, disco, blues shuffle, jazz swing, jazz ballad, bossa nova, samba, reggae, hip-hop, country, latin son, waltz, slow 6/8, metronome
-- Sampled acoustic drums, electric and upright bass, grand piano and guitar; synthesized 808 kit, electric piano, organ, pad and synth bass
+- Sampled acoustic drums with velocity layers and round-robin, electric and upright bass, grand piano and guitar; synthesized 808 kit, electric piano, organ, pad and synth bass
 - Walking bass, voice-led chord voicings, fills, intensity (1–5), swing and humanize
 - Mixer with volume and mute per track, plus reverb
 

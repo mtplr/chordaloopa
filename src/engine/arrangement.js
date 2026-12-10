@@ -72,6 +72,21 @@ function drumBarHits(style, song, barIndex, { isLast, accent }) {
   return hits;
 }
 
+// micro-timing in quarti: charleston e ride spingono, il rullante si siede (di più nello swing)
+function pocket(inst, swung) {
+  if (inst === "hihat" || inst === "ride") return -0.006;
+  if (inst === "snare" || inst === "rim") return swung ? 0.016 : 0.006;
+  return 0;
+}
+
+/** I piatti non sono tutti uguali: forte sul quarto, più piano sul levare. */
+function timekeeperAccent(inst, time) {
+  if (!["hihat", "ride", "shaker", "tambourine"].includes(inst)) return 1;
+  const position = time % 1;
+  if (position < 0.02) return 1;
+  return Math.abs(position - 0.5) < 0.18 ? 0.82 : 0.68;
+}
+
 function drumEvents(style, song, length, { accent = false, fillAtEnd = false } = {}) {
   const bar = barQuarters(song.timeSignature);
   const random = createSeededRandom(song.seed ^ 0x9e3779b9);
@@ -82,14 +97,19 @@ function drumEvents(style, song, length, { accent = false, fillAtEnd = false } =
       isLast: fillAtEnd && (barIndex + 1) * bar >= length - EPSILON,
       accent: accent && barIndex === 0,
     };
+    const drift = (random() - 0.5) * 0.008 * human; // la battuta respira
     drumBarHits(style, song, barIndex, flags).forEach((hit) => {
       if (hit.chance < 1 && random() >= hit.chance) return;
       let time = hit.at * bar;
+      const accented = 1 - (1 - timekeeperAccent(hit.inst, time)) * Math.min(1, human);
       if (style.swing && styleFitsMeter(style, song.timeSignature)) {
         time = swingTime(time, style.swing, Number(song.swingAmount));
       }
-      time += (random() - 0.5) * 0.016 * human;
-      const velocity = hit.velocity + (random() - 0.5) * 0.12 * human;
+      const downbeat = hit.inst === "kick" && hit.at === 0;
+      if (!downbeat) time += (pocket(hit.inst, style.swing === "triplet") + drift) * human;
+      time += (random() - 0.5) * 0.014 * human;
+      const spread = hit.ghost ? 0.2 : 0.12; // le ghost note variano di più
+      const velocity = hit.velocity * accented + (random() - 0.5) * spread * human;
       time = barIndex * bar + clamp(time, 0, bar - 1 / GRID);
       if (time >= length - EPSILON) return;
       const drum = DRUMS[hit.inst];
@@ -145,8 +165,12 @@ export function buildEvents(song, { length = cycleQuarters(song), accent, fillAt
   const noteOf = new Map(slots.map((slot, i) => [slot, chordNotes[i]]));
   const events = slots.map(({ time, dur, chordIndex }) => ({ track: "chord", time, dur, chordIndex }));
 
+  const touch = createSeededRandom(song.seed ^ 0x2545f491);
+  const human = Number(song.humanize ?? 50) / 50;
   compHits(fits ? style.compLine : null, slots, bar, length).forEach(({ slot, time, dur, strum }) => {
-    events.push({ track: "comp", time, dur, strum, chordIndex: slot.chordIndex, notes: noteOf.get(slot), vel: 0.8 });
+    const onBeat = Math.abs(time - Math.round(time)) < 0.05;
+    const vel = clamp(0.8 * (onBeat ? 1 : 0.86) + (touch() - 0.5) * 0.1 * human, 0.4, 1);
+    events.push({ track: "comp", time, dur, strum, chordIndex: slot.chordIndex, notes: noteOf.get(slot), vel });
   });
 
   if (intensity >= 5) {
