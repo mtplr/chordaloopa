@@ -27,7 +27,7 @@ export function initLibrary({ getSettings, loadSettings, download }) {
   const irealNotes = document.getElementById("irealNotes");
 
   const opened = openSessionStore();
-  let saved = []; // copia in memoria: la ricerca non rilegge lo store a ogni tasto
+  let saved = null; // null finché non è caricata; copia in memoria: la ricerca non rilegge lo store a ogni tasto
 
   const fail = (error) => toast(error.message, { error: true, duration: 5000 });
 
@@ -93,7 +93,7 @@ export function initLibrary({ getSettings, loadSettings, download }) {
   }
 
   function render() {
-    const all = [...saved]
+    const all = [...(saved ?? [])]
       .sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base", numeric: true }));
     const query = search.value.trim().toLowerCase();
     const sessions = all.filter((session) => String(session.name).toLowerCase().includes(query));
@@ -102,7 +102,7 @@ export function initLibrary({ getSettings, loadSettings, download }) {
     if (sessions.length === 0) {
       const empty = document.createElement("li");
       empty.className = "library-empty";
-      empty.textContent = all.length ? "No session matches your search." : "No saved sessions yet.";
+      empty.textContent = !saved ? "Loading…" : all.length ? "No session matches your search." : "No saved sessions yet.";
       list.appendChild(empty);
     }
     sessions.forEach((session) => {
