@@ -28,7 +28,7 @@ Due accordi nella stessa battuta si uniscono con il trattino basso: `Cmaj7_A7`.
 
 ## Import da iReal Pro
 
-In iReal Pro condividi un brano o una playlist come **HTML**, oppure copia il link `irealb://`. In **Library** apri il file o incolla il link: i brani finiscono in **My sessions** con sezioni, ripetizioni, BPM e accordo finale. D.C., D.S., coda e cambi di tempo a metà brano non vengono seguiti (l'app lo segnala). I chart restano nel tuo browser.
+In iReal Pro condividi un brano o una playlist come **HTML**, oppure copia il link `irealb://`. In **Library** apri il file o incolla il link: i brani finiscono in **My sessions** con sezioni, ripetizioni, BPM e accordo finale. D.C., D.S., coda e cambi di tempo a metà brano non vengono seguiti (l'app lo segnala). I chart restano nel tuo browser (IndexedDB), quindi ci stanno anche playlist grandi. Cancellando i dati del sito li perdi: con **Export** nella Library tieni un backup.
 
 ## Finale
 

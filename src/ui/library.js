@@ -3,6 +3,7 @@ import { addSession, addSessions, deleteSession, exportSessions, importSessions,
 import { BUILTIN_SONGS, songSettings } from "../storage/songs.js";
 import { parseIReal } from "../storage/ireal.js";
 import { getStyle } from "../styles/index.js";
+import { openSessionStore } from "./session-store.js";
 import { toast } from "./toast.js";
 
 function button(label, className, onClick) {
@@ -25,18 +26,32 @@ export function initLibrary({ getSettings, loadSettings, download }) {
   const irealLink = document.getElementById("irealLink");
   const irealNotes = document.getElementById("irealNotes");
 
-  function importIReal(text) {
+  const opened = openSessionStore();
+  let saved = []; // copia in memoria: la ricerca non rilegge lo store a ogni tasto
+
+  const fail = (error) => toast(error.message, { error: true, duration: 5000 });
+
+  async function refresh() {
+    saved = await readSessions(await opened);
+    render();
+  }
+
+  // Dopo un import grosso chiede al browser di non cancellare i dati se lo spazio scarseggia.
+  const keepData = () => navigator.storage?.persist?.().catch(() => {});
+
+  async function importIReal(text) {
     try {
       const { songs, warnings } = parseIReal(text);
       const current = getSettings();
-      const count = addSessions(localStorage, songs.map((item) => ({ name: item.name, settings: songSettings(item, current) })));
+      const count = await addSessions(await opened, songs.map((item) => ({ name: item.name, settings: songSettings(item, current) })));
       irealLink.value = "";
       search.value = "";
-      render();
+      await refresh();
+      keepData();
       irealNotes.textContent = warnings.length ? `Check by ear: ${warnings.join("; ")}.` : "";
       toast(`Imported ${count} song${count === 1 ? "" : "s"} from iReal Pro ✓`);
     } catch (error) {
-      toast(error.message, { error: true, duration: 5000 });
+      fail(error);
     }
   }
 
@@ -64,17 +79,21 @@ export function initLibrary({ getSettings, loadSettings, download }) {
       const { beatStyle, bpm } = builtin.settings;
       return row(builtin.name, `${builtin.info} · ${bpm} BPM · ${getStyle(beatStyle).name}`, [
         button("Load", "small-btn", () => load(songSettings(builtin, getSettings()), builtin.name)),
-        button("Copy to my sessions", "secondary small-btn", () => {
-          addSession(localStorage, builtin.name, songSettings(builtin, getSettings()));
-          render();
-          toast(`Copied “${builtin.name}” to my sessions ✓`);
+        button("Copy to my sessions", "secondary small-btn", async () => {
+          try {
+            await addSession(await opened, builtin.name, songSettings(builtin, getSettings()));
+            await refresh();
+            toast(`Copied “${builtin.name}” to my sessions ✓`);
+          } catch (error) {
+            fail(error);
+          }
         }),
       ]);
     }));
   }
 
   function render() {
-    const all = readSessions(localStorage)
+    const all = [...saved]
       .sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base", numeric: true }));
     const query = search.value.trim().toLowerCase();
     const sessions = all.filter((session) => String(session.name).toLowerCase().includes(query));
@@ -89,16 +108,24 @@ export function initLibrary({ getSettings, loadSettings, download }) {
     sessions.forEach((session) => {
       list.appendChild(row(session.name, `${session.progression} · ${session.bpm} BPM · ${session.beatStyle}`, [
         button("Load", "small-btn", () => load(session, session.name)),
-        button("Duplicate", "secondary small-btn", () => {
-          addSession(localStorage, `${session.name} (copy)`, session);
-          render();
-          toast(`Duplicated “${session.name}”`);
+        button("Duplicate", "secondary small-btn", async () => {
+          try {
+            await addSession(await opened, `${session.name} (copy)`, session);
+            await refresh();
+            toast(`Duplicated “${session.name}”`);
+          } catch (error) {
+            fail(error);
+          }
         }),
-        button("Delete", "secondary small-btn", () => {
+        button("Delete", "secondary small-btn", async () => {
           if (!window.confirm(`Delete “${session.name}”?`)) return;
-          deleteSession(localStorage, session.id);
-          render();
-          toast(`Deleted “${session.name}”`);
+          try {
+            await deleteSession(await opened, session.id);
+            await refresh();
+            toast(`Deleted “${session.name}”`);
+          } catch (error) {
+            fail(error);
+          }
         }),
       ]));
     });
@@ -110,11 +137,12 @@ export function initLibrary({ getSettings, loadSettings, download }) {
     renderSongs();
     render();
     dialog.showModal();
+    refresh().catch(fail);
   }
 
   document.getElementById("libraryBtn").addEventListener("click", open);
   document.getElementById("libraryClose").addEventListener("click", () => dialog.close());
-  document.getElementById("sessionForm").addEventListener("submit", (event) => {
+  document.getElementById("sessionForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     const label = name.value.trim();
     if (!label) {
@@ -122,10 +150,14 @@ export function initLibrary({ getSettings, loadSettings, download }) {
       toast("Please enter a session name.", { error: true });
       return;
     }
-    addSession(localStorage, label, getSettings());
-    name.value = "";
-    render();
-    toast(`Saved “${label}” ✓`);
+    try {
+      await addSession(await opened, label, getSettings());
+      name.value = "";
+      await refresh();
+      toast(`Saved “${label}” ✓`);
+    } catch (error) {
+      fail(error);
+    }
   });
   search.addEventListener("input", render);
   document.getElementById("irealImport").addEventListener("click", () => irealFile.click());
@@ -139,9 +171,14 @@ export function initLibrary({ getSettings, loadSettings, download }) {
     if (irealLink.value.trim()) importIReal(irealLink.value);
     else irealLink.focus();
   });
-  document.getElementById("libraryExport").addEventListener("click", () => {
-    download(new Blob([exportSessions(localStorage)], { type: "application/json" }), "chordaloopa-sessions.json");
-    toast("Library exported ✓");
+  document.getElementById("libraryExport").addEventListener("click", async () => {
+    try {
+      const text = await exportSessions(await opened);
+      download(new Blob([text], { type: "application/json" }), "chordaloopa-sessions.json");
+      toast("Library exported ✓");
+    } catch (error) {
+      fail(error);
+    }
   });
   document.getElementById("libraryImport").addEventListener("click", () => file.click());
   file.addEventListener("change", async () => {
@@ -149,11 +186,12 @@ export function initLibrary({ getSettings, loadSettings, download }) {
     file.value = "";
     if (!selected) return;
     try {
-      const count = importSessions(localStorage, await selected.text());
-      render();
+      const count = await importSessions(await opened, await selected.text());
+      await refresh();
+      keepData();
       toast(`Imported ${count} session${count === 1 ? "" : "s"} ✓`);
     } catch (error) {
-      toast(error.message, { error: true, duration: 4000 });
+      fail(error);
     }
   });
 

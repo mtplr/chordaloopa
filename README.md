@@ -80,6 +80,8 @@ The **Key** button above the chart cycles through `C`, `Bb`, `Eb` and `A`. It re
 2. Open **Library**, then **Open exported file**, or paste the link and press **Import**.
 3. The songs appear in **My sessions** with their sections, repeats, tempo and ending chord. Use the search box to find one.
 
+Your sessions stay in this browser (IndexedDB), so large playlists fit. Clearing the site data removes them: use **Export** in the Library to keep a backup.
+
 Chords that share a bar are split in equal parts. D.C., D.S., coda jumps and mid-song meter changes are not followed: the app tells you when a chart has them. Only import charts you are allowed to use; the app keeps them in your browser and sends them nowhere.
 
 ## Writing progressions

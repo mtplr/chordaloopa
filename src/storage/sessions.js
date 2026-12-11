@@ -1,55 +1,82 @@
-// Libreria dei preset salvati (puro: lo storage è passato come argomento).
+// Libreria dei preset salvati (puro: lo store è passato come argomento).
 import { normalizeSettings } from "./settings.js";
 
 export const SESSIONS_KEY = "loopTrainerSessions"; // chiave storica, per non perdere le sessioni esistenti
 
 const newId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
-export function readSessions(storage) {
+// Uno store è { get(key) → Promise<array|null>, update(key, fn) → Promise }:
+// update legge, trasforma e scrive in un colpo solo, così due scritture non si sovrascrivono.
+
+/** Store su localStorage: lo usa chi non ha IndexedDB. */
+export function localStore(storage) {
+  const get = async (key) => {
+    try {
+      return JSON.parse(storage.getItem(key) || "null");
+    } catch (error) {
+      console.error("Sessions parse error:", error);
+      return null;
+    }
+  };
+  return {
+    get,
+    update: async (key, change) => storage.setItem(key, JSON.stringify(change(await get(key)))),
+  };
+}
+
+const asList = (value) => (Array.isArray(value) ? value : []);
+
+export async function readSessions(store) {
+  return asList(await store.get(SESSIONS_KEY));
+}
+
+async function write(store, change) {
   try {
-    const sessions = JSON.parse(storage.getItem(SESSIONS_KEY) || "[]");
-    return Array.isArray(sessions) ? sessions : [];
+    await store.update(SESSIONS_KEY, (value) => change(asList(value)));
   } catch (error) {
-    console.error("Sessions parse error:", error);
-    return [];
+    if (error?.name !== "QuotaExceededError") throw error;
+    throw new Error("Browser storage is full: export or delete some sessions first.");
   }
 }
 
-function write(storage, sessions) {
-  try {
-    storage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
-  } catch (_error) {
-    throw new Error("Browser storage is full: export or delete some sessions first.");
-  }
+const mergeById = (current, incoming) =>
+  [...new Map([...current, ...incoming].map((session) => [session.id, session])).values()];
+
+/** Sposta nello store le sessioni rimaste in localStorage; la chiave si toglie solo a scrittura riuscita. */
+export async function migrateSessions(storage, store) {
+  const legacy = await readSessions(localStore(storage));
+  if (legacy.length === 0) return;
+  await write(store, (current) => mergeById(current, legacy));
+  storage.removeItem(SESSIONS_KEY);
 }
 
 export function createSession(name, settings) {
   return { ...normalizeSettings(settings), id: newId(), name, savedAt: new Date().toISOString() };
 }
 
-export function addSession(storage, name, settings) {
+export async function addSession(store, name, settings) {
   const session = createSession(name, settings);
-  write(storage, [...readSessions(storage), session]);
+  await write(store, (current) => [...current, session]);
   return session;
 }
 
 /** Aggiunge molte sessioni con una sola scrittura: o entrano tutte o nessuna. */
-export function addSessions(storage, items) {
+export async function addSessions(store, items) {
   const added = items.map(({ name, settings }) => createSession(name, settings));
-  write(storage, [...readSessions(storage), ...added]);
+  await write(store, (current) => [...current, ...added]);
   return added.length;
 }
 
-export function deleteSession(storage, id) {
-  write(storage, readSessions(storage).filter((session) => session.id !== id));
+export async function deleteSession(store, id) {
+  await write(store, (current) => current.filter((session) => session.id !== id));
 }
 
-export function exportSessions(storage) {
-  return JSON.stringify({ app: "chordaloopa", version: 1, sessions: readSessions(storage) }, null, 2);
+export async function exportSessions(store) {
+  return JSON.stringify({ app: "chordaloopa", version: 1, sessions: await readSessions(store) }, null, 2);
 }
 
 /** Aggiunge le sessioni di un file esportato; quelle con id già presente vengono sostituite. */
-export function importSessions(storage, text) {
+export async function importSessions(store, text) {
   let data;
   try {
     data = JSON.parse(text);
@@ -60,16 +87,12 @@ export function importSessions(storage, text) {
   const valid = (incoming || []).filter((item) => item && typeof item.progression === "string");
   if (valid.length === 0) throw new Error("No sessions found in this file.");
 
-  const byId = new Map(readSessions(storage).map((session) => [session.id, session]));
-  valid.forEach((item) => {
-    const session = {
-      ...normalizeSettings(item),
-      id: String(item.id || newId()),
-      name: String(item.name || "Imported"),
-      savedAt: String(item.savedAt || new Date().toISOString()),
-    };
-    byId.set(session.id, session);
-  });
-  write(storage, [...byId.values()]);
+  const sessions = valid.map((item) => ({
+    ...normalizeSettings(item),
+    id: String(item.id || newId()),
+    name: String(item.name || "Imported"),
+    savedAt: String(item.savedAt || new Date().toISOString()),
+  }));
+  await write(store, (current) => mergeById(current, sessions));
   return valid.length;
 }
