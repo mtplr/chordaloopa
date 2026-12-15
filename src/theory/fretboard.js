@@ -55,3 +55,22 @@ export function guitarShape(symbol) {
   }
   return best ? { frets: best.frets, base: best.base } : null;
 }
+
+export const NECK_FRETS = 12;
+
+/**
+ * Le posizioni delle note date sul manico, dalla 6ª alla 1ª corda.
+ * @param pcs classi di nota (0-11)
+ * @returns [[{fret, pc}]] una lista per corda
+ */
+export function fretboardNotes(pcs, frets = NECK_FRETS) {
+  const wanted = new Set(pcs);
+  return OPEN_STRINGS.map((open) => {
+    const found = [];
+    for (let fret = 0; fret <= frets; fret += 1) {
+      const pc = (open + fret) % 12;
+      if (wanted.has(pc)) found.push({ fret, pc });
+    }
+    return found;
+  });
+}

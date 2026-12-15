@@ -289,27 +289,53 @@ export function getChordQuality(chord) {
   if (descriptor.includes("sus2") || descriptor.includes("sus")) {
     return "sus";
   }
-  if (descriptor.startsWith("m")) {
-    return "minor";
+  if (/^m(?!aj)/.test(descriptor)) {
+    // m(maj7): la settima maggiore esclude Dorian
+    return descriptor.includes("maj") ? "minmaj" : "minor";
   }
   if (descriptor.includes("maj") || descriptor === "" || descriptor.includes("6")) {
     return "major";
   }
-  if (/\d*7/.test(descriptor) || /(?:^|[^0-9])(9|11|13)/.test(descriptor)) {
+  // "add9" aggiunge solo la nona: l'accordo resta una triade
+  const body = descriptor.replace(/add\d+/g, "");
+  if (/\d*7/.test(body) || /(?:^|[^0-9])(9|11|13)/.test(body) || body.includes("alt")) {
     return "dominant";
   }
   return "major";
 }
 
+/** Scale consigliate per l'accordo (nomi del catalogo di scales.js), la prima è quella di default. */
 export function getSuggestedScales(chord) {
   const quality = getChordQuality(chord);
+  const descriptor = chord.descriptor;
   if (quality === "major") {
-    return ["Ionian", "Lydian"];
+    return descriptor.includes("#11") ? ["Lydian", "Ionian"] : ["Ionian", "Lydian"];
   }
   if (quality === "dominant") {
+    if (descriptor.includes("alt") || /b9.*#9|#9.*b9|b13|#5.*9|b5/.test(descriptor)) {
+      return ["Altered", "HW Diminished", "Whole tone"];
+    }
+    if (descriptor.includes("b9")) {
+      return ["HW Diminished", "Phrygian dominant", "Altered"];
+    }
+    if (descriptor.includes("#9")) {
+      return ["Altered", "HW Diminished"];
+    }
+    if (descriptor.includes("#11")) {
+      return ["Lydian b7", "Mixolydian", "HW Diminished"];
+    }
+    if (descriptor.includes("#5")) {
+      return ["Whole tone", "Altered"];
+    }
     return ["Mixolydian", "Lydian b7", "HW Diminished"];
   }
+  if (quality === "minmaj") {
+    return ["Melodic minor", "Harmonic minor"];
+  }
   if (quality === "minor") {
+    if (descriptor.includes("6") && !descriptor.includes("b6")) {
+      return ["Dorian", "Melodic minor", "Minor pentatonic"];
+    }
     return ["Dorian", "Aeolian", "Minor pentatonic"];
   }
   if (quality === "m7b5") {
@@ -337,7 +363,7 @@ const LETTERS = "CDEFGAB";
 const ACCIDENTALS = { "-2": "bb", "-1": "b", 0: "", 1: "#", 2: "##" };
 
 /** Nome di una nota scritto sulla lettera giusta: la 3ª di C è sempre una specie di E. */
-function spell(root, interval, steps) {
+export function spell(root, interval, steps) {
   const letter = LETTERS[(LETTERS.indexOf(root[0]) + steps) % 7];
   const target = NOTE_TO_SEMITONE[root] + interval;
   const offset = ((((target - NOTE_TO_SEMITONE[letter]) % 12) + 18) % 12) - 6;
