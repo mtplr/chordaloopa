@@ -63,6 +63,8 @@ The app needs a server: opening `index.html` as a file will not work.
 2. Pick a **Style** and a tempo in the top bar, then press **Play** (or the space bar).
 3. The chart fills up as each chord plays and moves on to the next one. Under every chord you see its notes: the **3rd in yellow**, the **5th in blue**.
 
+Click a chord on the chart, then press Play or Space to start from there; drag across several bars to loop just those (click once to go back to the whole chart).
+
 The tabs next to the chart hold the rest: **Sound** (instruments and mixer), **Groove** (bar length, choruses, play-in key, intensity, swing), **Write** (progression generator), **Practice** (count-in, 12 keys, ear training, speed trainer). **Export** saves MP3, WAV or MIDI.
 
 | Key | Does |
@@ -76,6 +78,10 @@ The tabs next to the chart hold the rest: **Sound** (instruments and mixer), **G
 | `S` | Save settings |
 
 ## Transposing instruments
+
+**Scales** shows, under each chord, the notes of its scale (chord tones coloured, avoid notes struck through) and a panel below the chart lets you pick another scale for that chord (Dorian, Altered, Harmonic minor…); `,` and `.` cycle through them. The choice is saved with the session, and the piano diagram tints the scale notes.
+
+**Harmony** analyses the chart: the key of each section, a roman numeral under every chord coloured by function (tonic, subdominant, dominant), secondary dominants (V7/ii), tritone substitutions, borrowed chords and ii–V–I brackets, plus a summary. Arrows (switch them off with **Arrows**) point from each secondary dominant or tritone substitution to the chord it resolves to. Modal passages (a long vamp, or keys that wander without dominants) are read as modes ("D dorian"), and you can force the key from the menu or with `key=` on a section. **Print recap** prints the chart with the analysis in colour (arrows become a → mark). With **Diagram** on, the guitar neck shows the chord and scale notes over 12 frets. The analysis uses [tonal](https://github.com/tonaljs/tonal) (MIT, in `vendor/`) and loads only the first time you switch it on.
 
 The **Key** button above the chart cycles through `C`, `Bb`, `Eb` and `A`. It rewrites what you read (chords, notes and scales) for your instrument: trumpet and tenor sax in `Bb`, alto and baritone sax in `Eb`, clarinet in `A`. The sound, the progression you typed and the exports stay in concert pitch. To transpose the music itself use `+` and `-`.
 
@@ -105,7 +111,7 @@ A chart is plain text. Bars are separated by `|`, and the layout (lines, spaces)
 |---|---|
 | `[A]` `[Verse x2 int=4 style=bossa fill=off]` | Section. Options: `xN` plays it N times, `int=` intensity 1–5, `style=` another style, `fill=off` no drum fill, `key=Bb` key for roman numerals |
 | `\| C \| F G \|` | Bars. Two chords share the bar; `C_G` works too |
-| `C . . F` | Chords on beats: C gets three beats, F one |
+| `C . . F` | Chords on beats: C gets three beats, F one. The grid draws each chord as wide as its beats, with slashes on the beats it holds; in the editor, `[` and `]` shorten or lengthen the picked chord by a beat |
 | `%` `%%` | Repeat the previous bar, or the previous two |
 | `\|: … :\|` `:\| x3` | Repeat (twice, or 3 times). `{ }` works too |
 | `\|1. … :\| \|2. …` | First and second ending |

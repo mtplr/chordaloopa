@@ -2,10 +2,11 @@
 import { parseChart } from "../chart/parse.js";
 import { getStyle } from "../styles/index.js";
 import { renderGrid } from "./chartview.js";
+import { buildHarmonySummary } from "./harmonysummary.js";
 import { toast } from "./toast.js";
 
 /** @param entries [{name, settings}] una pagina per brano */
-export function printCharts(entries) {
+export function printCharts(entries, { analyze = null } = {}) {
   document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
   const area = document.createElement("div");
   area.id = "printArea";
@@ -24,11 +25,15 @@ export function printCharts(entries) {
     } else {
       const grid = document.createElement("div");
       grid.className = "chart-grid";
+      const harmony = analyze ? analyze(model) : null;
       renderGrid(grid, model, {
+        harmony,
+        timeSignature: settings.timeSignature || "4/4",
         mapSymbol: (symbol) => symbol, hidden: false, showNotes: false, showScales: false,
         chordStyle: settings.chordStyle ?? "text", roman: false,
       });
       page.append(grid);
+      if (harmony) page.append(buildHarmonySummary(harmony));
     }
     area.append(page);
   });

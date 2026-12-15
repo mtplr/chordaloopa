@@ -1,5 +1,5 @@
 // Bootstrap e binding della UI.
-import { INSTRUMENT_KEYS, parseChord, parseProgression, parseTimeSignature, tokenizeProgression, transposeChordToken, writtenChord } from "./theory/chords.js";
+import { FLAT_NOTES, INSTRUMENT_KEYS, parseChord, parseProgression, parseTimeSignature, tokenizeProgression, transposeChordToken, writtenChord } from "./theory/chords.js";
 import { buildTimeline, exportOptions } from "./engine/song.js";
 import { generateProgression, GENRES, reharmonize } from "./generator/progressions.js";
 import { expandRoman } from "./generator/roman.js";
@@ -34,6 +34,9 @@ import { initPwa, setPlaybackState } from "./ui/pwa.js";
 import { copyText } from "./ui/clipboard.js";
 import { printCharts } from "./ui/print.js";
 import { initDiagram } from "./ui/diagram.js";
+import { buildHarmonySummary } from "./ui/harmonysummary.js";
+import { drawArrows } from "./ui/harmonyarrows.js";
+import { SCALES, SCALE_NAMES, describeScale, pickScale, suggestedScaleList } from "./theory/scales.js";
 import { exportIReal } from "./storage/ireal.js";
 
 const EXPORT_LOOP_REPEATS = 4;
@@ -55,12 +58,17 @@ const state = {
   cell: null,
   activeSymbol: null,
   loopOrder: null,
+  startFrom: null, // cella da cui parte il prossimo Play (si sceglie con un click sulla griglia)
   chordStyle: "text",
   roman: false,
   diagram: false,
+  harmony: false,
+  arrows: true,
+  harmonyKey: "", // tonalità imposta all'analisi ("" = automatica)
   selection: [],
   seed: 0,
   showScales: false,
+  scaleChoices: {}, // accordo come scritto → scala scelta
   showNotes: true,
   viewKey: "C",
   midiUrl: null,
@@ -102,6 +110,10 @@ function readBpm() {
   return bpm;
 }
 
+const stringifyChoices = (choices) => Object.entries(choices).map(([chord, scale]) => `${chord}=${scale}`).join(";");
+const parseChoices = (text) => Object.fromEntries(String(text || "").split(";").map((pair) => pair.split("="))
+  .filter(([chord, scale]) => chord && SCALES[scale]));
+
 function collectSettings() {
   return {
     ...Object.fromEntries(SETTING_FIELDS.map((key) => [key, ui[key].value])),
@@ -109,6 +121,8 @@ function collectSettings() {
     chordStyle: state.chordStyle,
     roman: state.roman,
     showScales: state.showScales,
+    scaleChoices: stringifyChoices(state.scaleChoices),
+    harmonyKey: state.harmonyKey,
     showNotes: state.showNotes,
     viewKey: state.viewKey,
   };
@@ -124,6 +138,8 @@ function applySettings(raw) {
   state.chordStyle = settings.chordStyle;
   state.roman = settings.roman;
   state.showScales = settings.showScales;
+  state.scaleChoices = parseChoices(settings.scaleChoices);
+  state.harmonyKey = settings.harmonyKey;
   state.showNotes = settings.showNotes;
   state.viewKey = settings.viewKey;
 }
@@ -220,15 +236,16 @@ function render() {
     return state.viewKey === "C" ? sounding : writtenChord(sounding, state.viewKey);
   };
   const hidden = ui.earTraining.checked && (!playing || state.pass % 2 === 0);
-  const key = JSON.stringify([ui.chart.value, shift, state.viewKey, state.showNotes, state.showScales, hidden,
-    state.chordStyle, state.roman, ui.endChord.value]);
+  const key = JSON.stringify([ui.chart.value, shift, state.viewKey, state.showNotes, state.showScales, hidden, stringifyChoices(state.scaleChoices), state.harmony, state.arrows, state.harmonyKey,
+    state.chordStyle, state.roman, ui.endChord.value, ui.timeSignature.value]);
   if (ui.chartGrid.dataset.key !== key) {
     ui.chartGrid.dataset.key = key;
     renderGrid(ui.chartGrid, model, {
-      mapSymbol, hidden, showNotes: state.showNotes, showScales: state.showScales,
-      chordStyle: state.chordStyle, roman: state.roman, tonicFor: (si) => romanTonic(model, si),
+      timeSignature: parseTimeSignature(ui.timeSignature.value).join("/"), mapSymbol, hidden, showNotes: state.showNotes, harmony: currentHarmony(), showScales: state.showScales, scaleFor: (symbol) => state.scaleChoices[symbol],
+      chordStyle: state.chordStyle, roman: state.roman && !state.harmony, tonicFor: (si) => romanTonic(model, si),
     });
     editor?.reapply();
+    drawHarmonyArrows();
   }
   setActive(ui.chartGrid, playing ? state.cell : null);
   const active = playing && !hidden && state.activeSymbol ? parseChord(mapSymbol(state.activeSymbol)) : null;
@@ -240,8 +257,215 @@ function render() {
     const sounding = playing && state.activeSymbol
       ? (shift ? transposeChordToken(state.activeSymbol, shift > 0 ? shift - 12 : shift) : state.activeSymbol)
       : selected;
-    diagram.update(hidden ? null : sounding ?? null);
+    let scale = [];
+    if (state.showScales && sounding && !hidden) {
+      try {
+        const parsed = parseChord(sounding);
+        const key = playing ? state.activeSymbol : selected;
+        scale = describeScale(parsed, pickScale(parsed, state.scaleChoices[key])).notes;
+      } catch (_error) {
+        scale = [];
+      }
+    }
+    diagram.update(hidden ? null : sounding ?? null, scale);
   }
+  renderScalePanel(model, mapSymbol, hidden);
+  renderHarmonyPanel(mapSymbol);
+}
+
+// l'analisi armonica porta con sé tonal: si carica solo la prima volta che serve
+let harmonyModule = null;
+let harmonyCache = null;
+
+function currentHarmony() {
+  if (!state.harmony || !harmonyModule) return null;
+  const text = `${ui.chart.value}\u0000${state.harmonyKey}`;
+  if (harmonyCache?.text !== text) {
+    let result = null;
+    try {
+      result = harmonyModule.analyzeChart(parseChart(ui.chart.value), { key: state.harmonyKey });
+    } catch (error) {
+      console.error(error);
+    }
+    harmonyCache = { text, result };
+  }
+  return harmonyCache.result;
+}
+
+function drawHarmonyArrows() {
+  drawArrows(ui.chartGrid, currentHarmony(), state.arrows);
+}
+
+let arrowFrame = 0;
+new ResizeObserver(() => {
+  cancelAnimationFrame(arrowFrame);
+  arrowFrame = requestAnimationFrame(drawHarmonyArrows);
+}).observe(ui.chartGrid);
+document.fonts?.ready.then(drawHarmonyArrows);
+
+const HARMONY_KEYS = FLAT_NOTES.flatMap((root) => [`${root} major`, `${root} minor`]);
+
+function renderHarmonyPanel(mapSymbol = (symbol) => symbol) {
+  const panel = ui.harmonyPanel;
+  const result = currentHarmony();
+  panel.hidden = !result;
+  if (!result) return;
+  const key = [ui.chart.value, state.arrows, state.harmonyKey, state.viewKey, ui.timeSignature.value].join("\u0000");
+  if (panel.dataset.key === key) return;
+  panel.dataset.key = key;
+  const print = document.createElement("button");
+  print.type = "button";
+  print.className = "secondary small-btn";
+  print.textContent = "Print recap";
+  print.addEventListener("click", () => {
+    printCharts([{ name: state.songName, settings: collectSettings() }], { analyze: harmonyModule.analyzeChart });
+    toast("Recap ready to print ✓");
+  });
+  const arrows = document.createElement("button");
+  arrows.type = "button";
+  arrows.className = `secondary small-btn${state.arrows ? " active" : ""}`;
+  arrows.textContent = state.arrows ? "Arrows ●" : "Arrows ○";
+  arrows.title = "Arrows from secondary dominants and tritone substitutions to the chord they resolve to";
+  arrows.addEventListener("click", () => {
+    state.arrows = !state.arrows;
+    toast(state.arrows ? "Arrows on ✓" : "Arrows off.");
+    render();
+    drawHarmonyArrows();
+  });
+  const choice = document.createElement("select");
+  choice.setAttribute("aria-label", "Key for the analysis");
+  choice.append(new Option("Key: auto", ""), ...HARMONY_KEYS.map((name) => new Option(name, name)));
+  choice.value = state.harmonyKey;
+  choice.addEventListener("change", () => {
+    state.harmonyKey = choice.value;
+    toast(choice.value ? `Analysis in ${choice.value} ✓` : "Key detected automatically.");
+    render();
+  });
+  const row = document.createElement("div");
+  row.className = "harmony-tools";
+  row.append(arrows, print, choice);
+  panel.replaceChildren(buildHarmonySummary(result, { mapSymbol }), row);
+}
+
+async function toggleHarmony() {
+  if (state.harmony) {
+    state.harmony = false;
+    toast("Harmony off.");
+  } else {
+    try {
+      harmonyModule ??= await import("./theory/harmony.js");
+      state.harmony = true;
+      harmonyCache = null;
+      ui.harmonyPanel.dataset.key = "";
+      toast(currentHarmony() ? "Harmony on ✓" : "Harmony: unable to analyse this chart.", { error: !currentHarmony() });
+    } catch (error) {
+      console.error(error);
+      toast("Harmony could not be loaded.", { error: true });
+    }
+  }
+  updateControls();
+  render();
+}
+
+/** L'accordo (come scritto nella chart) a cui si riferisce il pannello delle scale. */
+function focusSymbol(model) {
+  const symbolAt = ({ si, bi, ci = 0 }) => {
+    const bars = model.sections[si]?.bars;
+    let index = bi;
+    let bar = bars?.[index];
+    while (bar?.rep && index > 0) {
+      index -= bar.rep;
+      bar = bars[index];
+    }
+    const chord = bar?.chords[Math.min(ci, (bar?.chords.length ?? 1) - 1)];
+    return chord && !chord.nc ? chord.sym : null;
+  };
+  if (player.isPlaying() && state.cell) return symbolAt(state.cell);
+  const picked = state.startFrom ?? (state.selection.at(-1) ? { ...state.selection.at(-1), ci: 0 } : null);
+  return (picked && symbolAt(picked)) ?? chordSymbols(model)[0] ?? null;
+}
+
+/** Le scale da leggere per l'accordo: consigliate prima, poi tutte le altre. */
+const scaleChoicesFor = (chord) => {
+  const suggested = suggestedScaleList(chord);
+  return [...suggested, ...SCALE_NAMES.filter((name) => !suggested.includes(name))];
+};
+
+function chooseScale(symbol, name) {
+  state.scaleChoices[symbol] = name;
+  toast(`${symbol}: ${name} ✓`);
+  render();
+}
+
+function cycleScale(delta) {
+  if (!state.showScales) return;
+  attempt(() => {
+    const { model } = readChart();
+    const symbol = focusSymbol(model);
+    if (!symbol) return;
+    const chord = parseChord(symbol);
+    const list = scaleChoicesFor(chord);
+    const current = list.indexOf(pickScale(chord, state.scaleChoices[symbol]));
+    chooseScale(symbol, list[(current + delta + list.length) % list.length]);
+  }, "Unable to change the scale.");
+}
+
+function renderScalePanel(model, mapSymbol, hidden) {
+  const panel = ui.scalePanel;
+  panel.hidden = !state.showScales || hidden;
+  if (panel.hidden) return;
+  const symbol = focusSymbol(model);
+  let content;
+  try {
+    if (!symbol) throw new Error("none");
+    const chord = parseChord(mapSymbol(symbol));
+    const scale = pickScale(chord, state.scaleChoices[symbol]);
+    const key = [symbol, mapSymbol(symbol), scale].join("|");
+    if (panel.dataset.key === key) return;
+    panel.dataset.key = key;
+    const info = describeScale(chord, scale);
+    const title = document.createElement("strong");
+    title.textContent = `${mapSymbol(symbol)} · ${scale}${info.as ? ` (as ${info.as})` : ""}`;
+    const notes = document.createElement("div");
+    notes.className = "scale-panel-notes";
+    info.notes.forEach(({ name, degree, role }) => {
+      const note = document.createElement("span");
+      note.className = role ? `sn-${role}` : "";
+      note.textContent = name;
+      const label = document.createElement("sub");
+      label.textContent = degree;
+      note.append(label);
+      notes.append(note);
+    });
+    const chips = document.createElement("div");
+    chips.className = "scale-chips";
+    const suggested = suggestedScaleList(chord);
+    suggested.forEach((name) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = `secondary small-btn${name === scale ? " active" : ""}`;
+      chip.textContent = name;
+      chip.addEventListener("click", () => chooseScale(symbol, name));
+      chips.append(chip);
+    });
+    const more = document.createElement("select");
+    more.setAttribute("aria-label", "More scales");
+    more.append(new Option("More scales…", ""));
+    SCALE_NAMES.filter((name) => !suggested.includes(name)).forEach((name) => more.append(new Option(name, name)));
+    more.addEventListener("change", () => more.value && chooseScale(symbol, more.value));
+    chips.append(more);
+    const hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent = "Press , or . to change the scale. Chord tones are coloured; struck-through notes are avoid notes.";
+    content = [title, notes, chips, hint];
+  } catch (_error) {
+    panel.dataset.key = "";
+    const hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent = "Select a bar, or press Play, to read its scale.";
+    content = [hint];
+  }
+  panel.replaceChildren(...content);
 }
 
 let progressFrame = 0;
@@ -270,6 +494,10 @@ function updateControls() {
   ui.romanBtn.classList.toggle("active", state.roman);
   ui.diagramBtn.textContent = state.diagram ? "Diagram ●" : "Diagram ○";
   ui.diagramBtn.classList.toggle("active", state.diagram);
+  ui.harmonyBtn.textContent = state.harmony ? "Harmony ●" : "Harmony ○";
+  ui.harmonyBtn.classList.toggle("active", state.harmony);
+  ui.romanBtn.disabled = state.harmony;
+  ui.romanBtn.title = state.harmony ? "Harmony shows the roman numerals" : "Show chords as roman numerals";
   ui.styleBtn.textContent = state.chordStyle === "ireal" ? "Symbols: Δ−ø" : "Symbols: abc";
   ui.styleBtn.classList.toggle("active", state.chordStyle === "ireal");
   ui.viewKeyBtn.classList.toggle("active", state.viewKey !== "C");
@@ -387,6 +615,18 @@ async function loadSounds() {
 
 let starting = false; // evita due avvii mentre i campioni si caricano
 
+/** Dove cade (in quarti nel loop) il primo accordo della cella scelta. */
+function offsetOfCell(song, cell) {
+  const chart = readChart();
+  const { events } = buildTimeline(song);
+  const hit = events.find((event) => {
+    if (event.track !== "chord") return false;
+    const entry = (chart.plain ? chart.progression : chart.sections[event.sectionIndex]?.progression)?.[event.chordIndex];
+    return entry?.cell && entry.cell.si === cell.si && entry.cell.bi === cell.bi && entry.cell.ci === cell.ci;
+  });
+  return hit?.time ?? 0;
+}
+
 async function start() {
   if (starting) return;
   starting = true;
@@ -401,7 +641,12 @@ async function start() {
     await loadSounds();
     state.pass = 0;
     state.cycles = 0;
-    player.start(currentSong(), bpm, playerHandlers, { countIn: ui.countIn.checked, countBars: Number(ui.countBars.value) || 1 });
+    const song = currentSong();
+    player.start(song, bpm, playerHandlers, {
+      countIn: ui.countIn.checked, countBars: Number(ui.countBars.value) || 1,
+      from: state.startFrom ? offsetOfCell(song, state.startFrom) : 0,
+    });
+    state.startFrom = null;
     tempoLimitNotice = "";
     updateControls();
     replaceUrl();
@@ -506,7 +751,9 @@ function transposeProgression(semitones) {
     const previousEnd = ui.endChord.value;
     if (endChord) ui.endChord.value = transposeChordToken(endChord, semitones);
     const message = `Chart transposed ${semitones > 0 ? "+1" : "-1"} semitone.`;
-    state.history.push({ chart: ui.chart.value, endChord: previousEnd });
+    state.history.push({ chart: ui.chart.value, endChord: previousEnd, scaleChoices: state.scaleChoices });
+    state.scaleChoices = Object.fromEntries(Object.entries(state.scaleChoices)
+      .map(([chord, scale]) => [transposeChordToken(chord, semitones), scale]));
     if (state.history.length > MAX_PROGRESSION_HISTORY) state.history.shift();
     editor.remember(ui.chart.value);
     ui.chart.value = text;
@@ -523,6 +770,7 @@ function undoTranspose() {
   const previous = state.history.pop();
   ui.chart.value = previous.chart;
   ui.endChord.value = previous.endChord;
+  if (previous.scaleChoices) state.scaleChoices = previous.scaleChoices;
   updateControls();
   attempt(() => {
     refreshProgression("Change undone.");
@@ -733,6 +981,7 @@ onClick(ui.showScalesBtn, () => {
   updateControls();
   render();
 });
+onClick(ui.harmonyBtn, () => void toggleHarmony());
 onClick(ui.showNotesBtn, () => {
   state.showNotes = !state.showNotes;
   updateControls();
@@ -890,6 +1139,8 @@ const SHORTCUTS = {
   3: () => setChordLength("2n", "½x"),
   4: () => setChordLength("4n", "¼x"),
   b: cycleViewKey,
+  ",": () => cycleScale(-1),
+  ".": () => cycleScale(1),
   e: () => toggleEdit(),
   s: saveSettings,
 };
@@ -939,11 +1190,35 @@ editor = initChartEditor({
   textarea: ui.chart,
   panel: ui.chartEditor,
   getKey: () => ui.genKey.value,
+  getMeter: () => parseTimeSignature(ui.timeSignature.value).join("/"),
   onChange: () => {
     attempt(() => {
       refreshProgression();
       reschedule();
     }, "Invalid chart.");
+  },
+  onPick: ({ positions, ci, drag }) => {
+    attempt(() => {
+      if (drag) {
+        setLoop(positions);
+        toast(`Looping ${state.loopOrder.length} bar${state.loopOrder.length === 1 ? "" : "s"} ✓`);
+        refreshProgression();
+        updateLoopButton();
+        state.startFrom = null;
+        if (player.isPlaying()) void start();
+        else setStatus("Press Space to loop the selected bars.");
+      } else {
+        const [first] = positions;
+        if (state.loopOrder) {
+          state.loopOrder = null;
+          toast("Loop off: the whole chart plays.");
+        }
+        updateLoopButton();
+        refreshProgression();
+        state.startFrom = { si: first.si, bi: first.bi, ci };
+        if (!player.isPlaying()) setStatus("Press Space to play from here.");
+      }
+    }, "Unable to start from here.");
   },
   onSelect: (selection) => {
     state.selection = selection;
@@ -961,6 +1236,19 @@ function updateLoopButton() {
   loopButton.disabled = !state.loopOrder && state.selection.length === 0;
 }
 
+/** Imposta il loop sulle battute date (con l'ombra di un %%), senza ritornelli né salti. */
+function setLoop(positions) {
+  const model = currentModel();
+  const wanted = new Map();
+  positions.forEach(({ si, bi }) => {
+    wanted.set(`${si}:${bi}`, { si, bi });
+    const bar = model.sections[si]?.bars[bi];
+    if (bar?.rep === 2 && bar.repFirst) wanted.set(`${si}:${bi + 1}`, { si, bi: bi + 1 });
+  });
+  if (!wanted.size) throw new Error("Select some bars first.");
+  state.loopOrder = [...wanted.values()].sort((a, b) => a.si - b.si || a.bi - b.bi);
+}
+
 /** Suona in loop solo le battute selezionate, senza ritornelli né salti. */
 function toggleLoop() {
   attempt(() => {
@@ -968,15 +1256,7 @@ function toggleLoop() {
       state.loopOrder = null;
       toast("Loop off: the whole chart plays.");
     } else {
-      const model = currentModel();
-      const wanted = new Map();
-      state.selection.forEach(({ si, bi }) => {
-        wanted.set(`${si}:${bi}`, { si, bi });
-        const bar = model.sections[si]?.bars[bi];
-        if (bar?.rep === 2 && bar.repFirst) wanted.set(`${si}:${bi + 1}`, { si, bi: bi + 1 });
-      });
-      if (!wanted.size) throw new Error("Select some bars first.");
-      state.loopOrder = [...wanted.values()].sort((a, b) => a.si - b.si || a.bi - b.bi);
+      setLoop(state.selection);
       toast(`Looping ${state.loopOrder.length} bar${state.loopOrder.length === 1 ? "" : "s"} ✓`);
     }
     updateLoopButton();

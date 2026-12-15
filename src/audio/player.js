@@ -43,6 +43,7 @@ export async function prepare(instruments) {
 const toTicks = (quarters) => `${Math.round(quarters * PPQ)}i`;
 let offset = 0; // ritardo del loop dovuto al conteggio iniziale
 let pass = -1; // giro in corso, per le modalità di pratica
+let startAt = 0; // da dove parte il primo giro (quarti nel loop); vale una sola volta
 
 /** (Ri)programma il loop. Si può chiamare anche durante la riproduzione. */
 export function schedule(song, { onChord, onCycle, getPractice }) {
@@ -71,12 +72,14 @@ export function schedule(song, { onChord, onCycle, getPractice }) {
 
   part.loop = true;
   part.loopEnd = toTicks(length);
-  part.start(toTicks(offset));
+  part.start(toTicks(offset), toTicks(startAt));
+  startAt = 0;
 }
 
-export function start(song, bpm, handlers, { countIn = false, countBars = 1 } = {}) {
+export function start(song, bpm, handlers, { countIn = false, countBars = 1, from = 0 } = {}) {
   stop();
   pass = -1;
+  startAt = from;
   ensureRig();
   Tone.Transport.PPQ = PPQ;
   Tone.Transport.bpm.value = bpm;

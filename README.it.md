@@ -44,7 +44,7 @@ Una chart è testo semplice: le battute si separano con `|`, a capo e spazi sono
 |---|---|
 | `[A]` `[Verse x2 int=4 style=bossa fill=off]` | Sezione. Opzioni: `xN` la suona N volte, `int=` intensità 1–5, `style=` un altro stile, `fill=off` niente fill, `key=Bb` tonalità per i numeri romani |
 | `\| C \| F G \|` | Battute. Due accordi si dividono la battuta; vale anche `C_G` |
-| `C . . F` | Accordi sui movimenti: Do ne prende tre, Fa uno |
+| `C . . F` | Accordi sui movimenti: Do ne prende tre, Fa uno. La griglia li disegna larghi come i loro movimenti, con barrette sui tempi tenuti; nell'editor `[` e `]` accorciano o allungano di un movimento l'accordo scelto |
 | `%` `%%` | Ripete la battuta precedente, o le due precedenti |
 | `\|: … :\|` `:\| x3` | Ritornello (due volte, o 3). Vale anche `{ }` |
 | `\|1. … :\| \|2. …` | Prima e seconda volta |

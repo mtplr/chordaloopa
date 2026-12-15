@@ -90,6 +90,7 @@
               <button id="editBtn" type="button" class="secondary monitor-toggle" title="Edit the chart on the grid (E)">Edit ○</button>
               <button id="romanBtn" type="button" class="secondary monitor-toggle" title="Show chords as roman numerals">Roman ○</button>
               <button id="styleBtn" type="button" class="secondary monitor-toggle" title="Chord symbols: text or lead-sheet (Δ − ø)">Symbols: abc</button>
+              <button id="harmonyBtn" type="button" class="secondary monitor-toggle" title="Harmonic analysis: key, roman numerals, ii–V–I, secondary dominants">Harmony ○</button>
               <button id="diagramBtn" type="button" class="secondary monitor-toggle" title="Piano and guitar diagram of the current chord">Diagram ○</button>
               <button id="viewKeyBtn" type="button" class="secondary monitor-toggle" title="Instrument key: C, Bb, Eb, A (B)">Key: C</button>
               <button id="showScalesBtn" type="button" class="secondary monitor-toggle">Scales ○</button>
@@ -104,15 +105,19 @@
               <button type="button" class="secondary small-btn" data-action="add">Add bar</button>
               <button type="button" class="secondary small-btn" data-action="duplicate" title="Ctrl/Cmd+D">Duplicate</button>
               <button type="button" class="secondary small-btn" data-action="delete" title="Delete">Delete</button>
+              <button type="button" class="secondary small-btn" data-action="beatLess" title="Shorten the chord by one beat ( [ ). Click a chord in a selected bar to pick it.">− beat</button>
+              <button type="button" class="secondary small-btn" data-action="beatMore" title="Lengthen the chord by one beat ( ] )">+ beat</button>
               <button type="button" class="secondary small-btn" data-action="copy" title="When on, dragging bars copies them (or hold Alt)">Copy: off</button>
               <button type="button" class="secondary small-btn" data-action="loop" title="Practise only the selected bars">Loop selection</button>
             </div>
-            <p class="hint">Click a bar to select it (Shift for a range), drag to move, double-click or just type to write chords. Drag a symbol onto a bar, or click it with a bar selected.</p>
+            <p class="hint">Click a bar to select it (Shift for a range), drag to move, double-click or just type to write chords. Drag a symbol onto a bar, or click it with a bar selected. Click a chord, then <kbd>[</kbd> / <kbd>]</kbd> shortens or lengthens it by a beat.</p>
             <div class="palette" aria-label="Symbols"></div>
             <div class="chord-chips" aria-label="Chords of the key"></div>
           </div>
           <div id="chartGrid" class="chart-grid" aria-label="Chord chart"></div>
           <div id="diagram" class="diagram" hidden></div>
+          <div id="scalePanel" class="diagram scale-panel" hidden></div>
+          <div id="harmonyPanel" class="diagram harmony-panel" hidden></div>
         </section>
 
         <section class="panel writer">

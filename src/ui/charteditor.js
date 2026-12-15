@@ -6,6 +6,7 @@ import {
   applyPalette, copyBars, deleteBars, editBarText, insertBar, moveBars, moveSection, PALETTE, setBarChords,
 } from "../chart/edit.js";
 import { romanToChord, usesFlats } from "../generator/roman.js";
+import { barMeters, setChordBeats } from "../chart/beats.js";
 import { toast } from "./toast.js";
 
 const MAX_HISTORY = 100;
@@ -27,13 +28,14 @@ function create(tag, className = "", text = "") {
  * @param options.getKey "C major" → accordi della tonalità nella tavolozza
  * @param options.onSelect chiamata quando cambia la selezione
  */
-export function initChartEditor({ grid, textarea, panel, onChange, getKey, onSelect }) {
+export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMeter, onSelect, onPick }) {
   const undoStack = [];
   const redoStack = [];
   let editing = false;
   let selection = [];
   let anchor = null;
   let copyMode = false;
+  let pickedCi = null;
 
   const buttons = {};
   panel.querySelectorAll("[data-action]").forEach((button) => { buttons[button.dataset.action] = button; });
@@ -43,7 +45,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, onSel
   function updateButtons() {
     if (buttons.undo) buttons.undo.disabled = undoStack.length === 0;
     if (buttons.redo) buttons.redo.disabled = redoStack.length === 0;
-    ["duplicate", "delete"].forEach((name) => { if (buttons[name]) buttons[name].disabled = selection.length === 0; });
+    ["duplicate", "delete", "beatLess", "beatMore"].forEach((name) => { if (buttons[name]) buttons[name].disabled = selection.length === 0; });
     if (buttons.copy) {
       buttons.copy.classList.toggle("active", copyMode);
       buttons.copy.textContent = copyMode ? "Copy: on" : "Copy: off";
@@ -55,11 +57,18 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, onSel
     grid.querySelectorAll(".bar").forEach((bar) => {
       bar.classList.toggle("selected", keys.has(`${bar.dataset.si}:${bar.dataset.bi}`));
     });
+    grid.querySelectorAll(".cell.picked").forEach((cell) => cell.classList.remove("picked"));
+    const last = selection.at(-1);
+    if (pickedCi != null && last) {
+      const bar = grid.querySelector(`.bar[data-si="${last.si}"][data-bi="${last.bi}"]`);
+      bar?.querySelector(`.cell[data-ci="${pickedCi}"]`)?.classList.add("picked");
+    }
     updateButtons();
     onSelect?.(selection);
   }
 
   function select(positions) {
+    pickedCi = null;
     selection = positions;
     paintSelection();
   }
@@ -141,6 +150,11 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, onSel
     } else {
       select([position]);
       anchor = position;
+      const cell = event.target.closest?.(".cell");
+      if (cell && !cell.classList.contains("cell-rep")) {
+        pickedCi = Number(cell.dataset.ci);
+        paintSelection();
+      }
     }
   }
 
@@ -338,6 +352,45 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, onSel
     else selection.forEach((position, index) => { if (index === 0 || payload.id === "nc" || payload.id === "rep") runPalette(payload.id, position); });
   }
 
+  // ---- fuori dalla modifica: un click sceglie dove partire, un trascinamento fa il loop delle battute
+  grid.addEventListener("pointerdown", (event) => {
+    if (editing || event.button > 0 || !onPick) return;
+    const node = event.target.closest(".bar");
+    if (!node) return;
+    const positionOfView = (bar) => {
+      const position = positionOf(bar);
+      return bar.classList.contains("shadow") && position.bi > 0 ? { ...position, bi: position.bi - 1 } : position;
+    };
+    const start = positionOfView(node);
+    const cell = event.target.closest(".cell");
+    const ci = cell ? Number(cell.dataset.ci) || 0 : 0;
+    const canDrag = event.pointerType !== "touch";
+    let dragged = false;
+    select([start]);
+    anchor = start;
+    const move = (e) => {
+      if (!canDrag) return;
+      const over = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".bar");
+      if (!over || !grid.contains(over)) return;
+      const position = positionOfView(over);
+      if (same(position, selection.at(-1)) && selection.length > 1) return;
+      const next = range(start, position);
+      if (next.length === selection.length && same(next[0], selection[0])) return;
+      dragged = next.length > 1;
+      select(next);
+    };
+    const finish = (e) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", finish);
+      if (e.type === "pointercancel") return;
+      onPick({ positions: selection, ci, drag: dragged && selection.length > 1 });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", finish);
+  });
+
   grid.addEventListener("pointerdown", (event) => {
     if (!editing || event.button > 0 || event.target.closest(".bar-input")) return;
     const tag = event.target.closest(".section-tag");
@@ -383,6 +436,9 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, onSel
     } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "d") {
       event.preventDefault();
       duplicate();
+    } else if (event.key === "[" || event.key === "]") {
+      event.preventDefault();
+      changeBeats(event.key === "]" ? 1 : -1);
     } else if (event.key === "ArrowRight") { event.preventDefault(); move(1); }
     else if (event.key === "ArrowLeft") { event.preventDefault(); move(-1); }
     else if (event.key === "ArrowDown") { event.preventDefault(); move(4); }
@@ -405,6 +461,37 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, onSel
       const at = { si: last.si, bi: last.bi + (bar.rep === 2 && bar.repFirst ? 2 : 1) };
       return copyBars(model, selection, at);
     }, "Bars duplicated ✓");
+  }
+
+  /** Allunga o accorcia di un tempo l'accordo scelto (o l'ultimo) della battuta selezionata. */
+  function changeBeats(delta) {
+    const last = selection.at(-1);
+    if (!last) {
+      toast("Select a bar first.", { error: true });
+      return;
+    }
+    const picked = pickedCi;
+    let result = null;
+    let text = "";
+    const done = commit((model) => {
+      const bar = model.sections[last.si]?.bars[last.bi];
+      const meters = barMeters(model, getMeter?.() ?? "4/4").get(`${last.si}:${last.bi}`);
+      const ci = Math.min(picked ?? (bar?.chords.length ?? 1) - 1, (bar?.chords.length ?? 1) - 1);
+      const chord = bar?.chords[ci];
+      if (!chord || bar.rep) return null;
+      result = { ci, meter: meters?.meter ?? "4/4" };
+      const beats = setChordBeats(model, { ...last, ci }, delta, meters?.beats ?? 4);
+      if (beats == null) return null;
+      text = `${chord.nc ? "N.C." : chord.sym}: ${beats} beat${beats === 1 ? "" : "s"} ✓`;
+      return [last];
+    }, "");
+    if (done) {
+      pickedCi = result.ci;
+      paintSelection();
+      toast(text);
+    } else if (result) {
+      toast(delta > 0 ? `Bar is full (${result.meter}).` : "Already one beat.", { error: true });
+    }
   }
 
   function removeSelection() {
@@ -433,6 +520,8 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, onSel
   buttons.add?.addEventListener("click", addBar);
   buttons.duplicate?.addEventListener("click", duplicate);
   buttons.delete?.addEventListener("click", removeSelection);
+  buttons.beatLess?.addEventListener("click", () => changeBeats(-1));
+  buttons.beatMore?.addEventListener("click", () => changeBeats(1));
   buttons.copy?.addEventListener("click", () => {
     copyMode = !copyMode;
     updateButtons();
@@ -500,6 +589,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, onSel
     refreshKey: fillChips,
     remember,
     clearSelection: () => select([]),
+    select,
     getSelection: () => selection,
     reapply: paintSelection,
     undo,

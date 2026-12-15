@@ -1,6 +1,6 @@
 // Service worker: app in network-first (aggiornamenti subito), vendor in cache-first (file grossi e immutabili).
 // Incrementare CACHE_VERSION a ogni release.
-const CACHE_VERSION = "v16";
+const CACHE_VERSION = "v17";
 const CACHE = `chordaloopa-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -58,6 +58,8 @@ const APP_SHELL = [
   "src/ui/library.js",
   "src/ui/session-store.js",
   "src/ui/guide.js",
+  "src/ui/harmonyarrows.js",
+  "src/ui/harmonysummary.js",
   "src/ui/markdown.js",
   "README.md",
   "docs/screenshot.png",

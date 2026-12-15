@@ -579,10 +579,46 @@ kbd {
   font-weight: 700;
 }
 
-.bar-meter {
-  padding: 0 5px;
-  border: 1px solid var(--muted);
-  border-radius: 3px;
+.time-sig {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  margin-right: 2px;
+  font: 700 0.8rem/0.95 "IBM Plex Mono", monospace;
+  color: var(--text);
+}
+
+.mark-glyph svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.volta-hook {
+  position: absolute;
+  top: 0;
+  left: -2px;
+  width: 2px;
+  height: 16px;
+  background: var(--muted);
+}
+
+.beat-slashes {
+  display: block;
+  color: var(--muted);
+  font: 500 0.9rem/1 "IBM Plex Mono", monospace;
+  white-space: nowrap;
+  letter-spacing: 0.05em;
+}
+
+.chord-hit,
+.chord-push {
+  font-weight: 800;
+}
+
+.chord-push {
+  left: 4px;
+  right: auto;
 }
 
 .mark-segno,
@@ -630,6 +666,45 @@ kbd {
 .bar-body[data-count="3"] .chord-main,
 .bar-body[data-count="4"] .chord-main {
   font-size: clamp(1.05rem, 1.9vw, 1.6rem);
+}
+
+.bar-body[data-count="3"] .scale-notes,
+.bar-body[data-count="4"] .scale-notes {
+  display: none;
+}
+
+.scale-notes {
+  gap: 0 5px;
+  font-size: 0.74rem;
+}
+
+.sn-root {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.sn-third {
+  color: var(--third);
+  font-weight: 700;
+}
+
+.sn-fifth {
+  color: var(--fifth);
+  font-weight: 700;
+}
+
+.sn-seventh {
+  color: #9be28a;
+  font-weight: 700;
+}
+
+.sn-chord {
+  font-weight: 600;
+}
+
+.sn-avoid {
+  opacity: 0.55;
+  text-decoration: line-through;
 }
 
 .chord-q,
@@ -727,6 +802,83 @@ kbd {
 .chart-grid.editing .bar {
   cursor: pointer;
   user-select: none;
+}
+
+.chart-grid .bar {
+  cursor: pointer;
+  user-select: none;
+}
+
+.chart-grid .bar.selected {
+  background: rgba(76, 201, 240, 0.14);
+  outline: 2px solid var(--fifth);
+  outline-offset: -2px;
+}
+
+.chart-grid {
+  position: relative;
+}
+
+.harmony-arrows {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.harmony-arrow-halo {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+.harmony-arrow {
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.harmony-arrow.tritone {
+  stroke-dasharray: 5 3;
+}
+
+.harmony-arrow.fn-T { stroke: #6ee7a8; }
+.harmony-arrow.fn-SD { stroke: #7cc4ff; }
+.harmony-arrow.fn-D { stroke: #ffb86b; }
+.arrowhead {
+  stroke: var(--bg);
+  stroke-width: 1.2;
+  paint-order: stroke;
+}
+.arrowhead-open {
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.arrowhead.fn-T { fill: #6ee7a8; }
+.arrowhead.fn-SD { fill: #7cc4ff; }
+.arrowhead.fn-D { fill: #ffb86b; }
+.arrowhead-open.fn-T { stroke: #6ee7a8; }
+.arrowhead-open.fn-SD { stroke: #7cc4ff; }
+.arrowhead-open.fn-D { stroke: #ffb86b; }
+
+.resolve-mark {
+  display: none;
+  margin-left: 3px;
+}
+
+.has-alt {
+  text-decoration: underline dotted;
+}
+
+.chord-alt-reading {
+  margin-left: 3px;
+  font-size: 0.6em;
+  opacity: 0.8;
 }
 
 .chart-grid.editing .bar:hover {
@@ -1354,6 +1506,48 @@ button[aria-pressed="true"] {
   #printArea .chord-main {
     font-size: 1.7rem;
   }
+
+  #printArea {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  #printArea .harmony-arrows {
+    display: none;
+  }
+
+  #printArea .resolve-mark {
+    display: inline;
+  }
+
+  #printArea .fn-T { color: #167a4d; }
+  #printArea .fn-SD { color: #1f5fb0; }
+  #printArea .fn-D { color: #b4530a; }
+
+  #printArea .harmony-summary {
+    margin-top: 14px;
+    padding: 8px 12px;
+    border: 1px solid #000;
+    border-radius: 6px;
+    break-inside: avoid;
+  }
+
+  #printArea .bracket,
+  #printArea .bracket-label {
+    border-color: #000;
+    color: #000;
+  }
+
+  #printArea .beat-slashes,
+  #printArea .time-sig,
+  #printArea .volta-hook {
+    color: #000;
+    background: none;
+  }
+
+  #printArea .volta-hook {
+    background: #000;
+  }
 }
 
 /* ---- diagrammi ---- */
@@ -1377,6 +1571,106 @@ button[aria-pressed="true"] {
   width: min(100%, 440px);
 }
 
+.diagram .neck {
+  width: min(100%, 640px);
+  min-width: 420px;
+}
+
 .diagram .guitar {
   width: 120px;
+}
+
+.cell.picked {
+  outline: 1px dashed var(--accent);
+  outline-offset: -2px;
+}
+
+.scale-panel-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 6px 0;
+  font: 600 1.05rem "IBM Plex Mono", monospace;
+}
+
+.scale-panel-notes sub {
+  margin-left: 2px;
+  color: var(--muted);
+  font-size: 0.62em;
+}
+
+.scale-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.scale-chips .active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+@media (max-width: 700px) {
+  .scale-chips .small-btn {
+    min-height: 40px;
+  }
+}
+
+.chord-numeral {
+  display: inline-block;
+  margin-top: 2px;
+  font: 700 0.82rem "IBM Plex Mono", monospace;
+  color: var(--muted);
+}
+
+.chord-numeral .chord-fn {
+  margin-left: 3px;
+  font-size: 0.62em;
+  opacity: 0.85;
+}
+
+.fn-T { color: #6ee7a8; }
+.fn-SD { color: #7cc4ff; }
+.fn-D { color: #ffb86b; }
+
+.cell.bracket {
+  border-top: 2px solid var(--muted);
+}
+
+.cell.bracket-start {
+  border-top-left-radius: 0;
+  border-left: 2px solid var(--muted);
+}
+
+.cell.bracket-end {
+  border-top-right-radius: 0;
+  border-right: 2px solid var(--muted);
+}
+
+.bracket-label {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  color: var(--muted);
+  font: 600 0.62rem "IBM Plex Mono", monospace;
+  white-space: nowrap;
+}
+
+.key-badge {
+  background: rgba(124, 196, 255, 0.16);
+  color: #7cc4ff;
+}
+
+.harmony-summary p {
+  margin: 4px 0;
+}
+
+.harmony-legend {
+  display: flex;
+  gap: 14px;
+}
+
+.harmony-panel .small-btn {
+  margin-top: 6px;
 }
