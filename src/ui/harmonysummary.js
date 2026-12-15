@@ -18,6 +18,18 @@ export function keyLabel(key, mapSymbol = (symbol) => symbol) {
   return [shown, ...rest].join(" ");
 }
 
+/** Pastelli per le aree di tonalità: la tonalità del brano prende il primo, le altre seguono nell'ordine in cui compaiono. */
+export const KEY_PALETTE = ["#a8e6cf", "#ffd3b6", "#b5c7ff", "#ffaaa5", "#e0bbff", "#fff1a8", "#a0e7e5", "#ffc6e8"];
+
+/** @returns Map(tonalità → colore); dalla nona tonalità i colori ricominciano */
+export function keyColors(result) {
+  const colors = new Map();
+  [result?.songKey, ...(result?.areas ?? []).map((area) => area.key)].filter(Boolean).forEach((key) => {
+    if (!colors.has(key)) colors.set(key, KEY_PALETTE[colors.size % KEY_PALETTE.length]);
+  });
+  return colors;
+}
+
 const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** @param result l'analisi di analyzeChart */
@@ -29,7 +41,15 @@ export function buildHarmonySummary(result, { mapSymbol } = {}) {
   }
   box.append(create("strong", "", `Key: ${keyLabel(result.songKey, mapSymbol)}`));
   if (result.areas.length > 1) {
-    box.append(create("p", "harmony-areas", `Key areas: ${result.areas.map((area) => keyLabel(area.key, mapSymbol)).join(" → ")}`));
+    const colors = keyColors(result);
+    const areas = create("p", "harmony-areas", "Key areas: ");
+    result.areas.forEach((area, i) => {
+      if (i) areas.append(" → ");
+      const chip = create("span", "key-chip", keyLabel(area.key, mapSymbol));
+      chip.style.setProperty("--key", colors.get(area.key));
+      areas.append(chip);
+    });
+    box.append(areas);
   }
   const { counts } = result;
   const items = [

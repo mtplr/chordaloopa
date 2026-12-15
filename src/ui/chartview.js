@@ -4,7 +4,7 @@ import { describeScale, pickScale } from "../theory/scales.js";
 import { chordToRoman } from "../generator/roman.js";
 import { isShadow, MARK_TEXT, START_MARKS, END_MARKS } from "../chart/model.js";
 import { barMeters, beatLayout } from "../chart/beats.js";
-import { keyLabel } from "./harmonysummary.js";
+import { keyColors, keyLabel } from "./harmonysummary.js";
 
 const PER_ROW = 4;
 
@@ -105,6 +105,11 @@ function buildCell(chord, ci, options, place) {
   const cellKey = `${options.si}:${options.bi}:${ci}`;
   const reading = options.harmony?.chords.get(cellKey);
   if (reading) cell.append(numeralLabel(reading));
+  const cellColor = reading?.key && reading.key !== options.barKey ? options.keyColors?.get(reading.key) : null;
+  if (cellColor) {
+    cell.classList.add("keyed-cell");
+    cell.style.setProperty("--key", cellColor);
+  }
   const bracket = options.brackets?.get(cellKey);
   if (bracket) {
     cell.classList.add("bracket", `bracket-${bracket.pos}`);
@@ -155,7 +160,16 @@ function buildBar(bar, si, bi, layout, options, meterInfo) {
   if (bar.rep) node.classList.add("rep");
   if (isShadow(bar)) node.classList.add("shadow");
 
+  const barColor = options.barKey ? options.keyColors?.get(options.barKey) : null;
+  if (barColor) {
+    node.classList.add("keyed");
+    node.style.setProperty("--key", barColor);
+  }
   const top = create("div", "bar-top");
+  if (options.keyChange && barColor) {
+    const chip = create("span", "key-chip", keyLabel(options.barKey, options.mapSymbol));
+    top.append(chip);
+  }
   if (bar.voltaStart) {
     top.append(create("span", "volta-hook"), create("span", "volta-label", `${bar.volta}.`));
   }
@@ -218,7 +232,10 @@ function sectionHead(section, index, options) {
   if (section.opts.key) head.append(create("span", "section-badge", options.roman ? `key ${section.opts.key}` : section.opts.key));
   const detected = options.harmony?.sectionKeys[index];
   if (detected) {
-    head.append(create("span", "section-badge key-badge", options.harmony.sectionModal[index] ? `${keyLabel(detected, options.mapSymbol)} · modal` : keyLabel(detected, options.mapSymbol)));
+    const badge = create("span", "section-badge key-badge", options.harmony.sectionModal[index] ? `${keyLabel(detected, options.mapSymbol)} · modal` : keyLabel(detected, options.mapSymbol));
+    const color = options.keyColors?.get(detected);
+    if (color) badge.style.setProperty("--key", color);
+    head.append(badge);
   }
   return head;
 }
@@ -231,6 +248,8 @@ export function renderGrid(grid, model, options) {
   options.harmony?.brackets.forEach(({ keys, name }) => keys.forEach((key, i) => {
     brackets.set(key, { label: name, pos: i === 0 ? "start" : i === keys.length - 1 ? "end" : "mid" });
   }));
+  const colors = keyColors(options.harmony);
+  let lastKey = null; // la tonalità della battuta prima: le battute senza lettura (%, N.C.) la ereditano
   model.sections.forEach((section, si) => {
     const wrapper = create("section", "chart-section");
     wrapper.dataset.si = String(si);
@@ -238,8 +257,15 @@ export function renderGrid(grid, model, options) {
     const rows = create("div", "bar-grid");
     const layout = layoutSection(section);
     const sectionOptions = { ...options, tonic: options.tonicFor?.(si) };
-    section.bars.forEach((bar, bi) => rows.append(buildBar(bar, si, bi, layout[bi],
-      { ...sectionOptions, crowded: bar.chords.length > 2, si, bi, brackets }, meters.get(`${si}:${bi}`))));
+    section.bars.forEach((bar, bi) => {
+      const read = options.harmony ? bar.chords.map((_chord, ci) => options.harmony.chords.get(`${si}:${bi}:${ci}`)?.key).find(Boolean) : null;
+      const barKey = read ?? lastKey;
+      // l'etichetta compare dove la tonalità cambia; sulla prima battuta di una sezione c'è già il badge
+      const keyChange = Boolean(barKey) && bi > 0 && lastKey !== null && barKey !== lastKey;
+      lastKey = barKey;
+      rows.append(buildBar(bar, si, bi, layout[bi],
+        { ...sectionOptions, crowded: bar.chords.length > 2, si, bi, brackets, barKey, keyChange, keyColors: colors }, meters.get(`${si}:${bi}`)));
+    });
     wrapper.append(rows);
     frame.append(wrapper);
   });

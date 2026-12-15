@@ -5,34 +5,45 @@ import { arrowPaths } from "../src/ui/harmonyarrows.js";
 const edges = { left: 4, right: 796 };
 const symbol = (left, top, lane) => ({ left, right: left + 40, top, bottom: top + 30, lane });
 
-test("same row: one arrow that stays in the lane above the text", () => {
+test("same row: one arrow in the lane above the text, landing on the top-left corner", () => {
   const from = symbol(100, 50, 30);
   const to = symbol(300, 52, 30);
-  const [arrow] = arrowPaths(from, to, edges);
-  assert.equal(arrowPaths(from, to, edges).length, 1);
+  const paths = arrowPaths(from, to, edges);
+  assert.equal(paths.length, 1);
+  const [arrow] = paths;
   assert.equal(arrow.head, "full");
-  const [start, c1, c2, end] = arrow.points;
+  const [start, c1, c2] = arrow.points;
   assert.ok(start[0] > from.right && start[0] < to.left);
   assert.ok(c1[1] < Math.min(from.top, to.top) && c2[1] < Math.min(from.top, to.top));
-  assert.ok(end[1] < to.top);
-  assert.ok(end[0] >= to.left);
+  const [tip] = arrow.headPoints;
+  assert.deepEqual(tip, [to.left - 1, to.top + 2]);
 });
 
-test("different rows: exits right, re-enters from the left, never crosses the grid", () => {
+test("the head is aligned with the line: the curve ends in the notch, heading down-right", () => {
+  const [arrow] = arrowPaths(symbol(100, 50, 30), symbol(300, 52, 30), edges);
+  const [tip, , notch] = arrow.headPoints;
+  assert.deepEqual(arrow.points[3], notch);
+  assert.ok(tip[0] > notch[0] && tip[1] > notch[1], "tip is past the notch, down and to the right");
+  const [, , c2, end] = arrow.points;
+  assert.ok(end[0] > c2[0] && end[1] > c2[1], "the last segment arrives diagonally from the top-left");
+});
+
+test("different rows: exits right with a chevron, re-enters from the left, never crosses the grid", () => {
   const from = symbol(700, 50, 30);
   const to = symbol(60, 150, 130);
   const [out, into] = arrowPaths(from, to, edges);
   assert.equal(out.head, "open");
   assert.equal(into.head, "full");
   assert.equal(out.points[3][0], edges.right);
+  assert.deepEqual(out.headPoints[1], [edges.right, from.lane]);
   assert.equal(into.points[0][0], edges.left);
   assert.ok(out.points.slice(1).every(([, y]) => y === from.lane), "the exit stays in its own lane");
-  assert.ok(into.points.slice(0, 3).every(([, y]) => y === to.lane), "the entry stays in its own lane");
-  assert.ok(into.points[3][1] < to.top);
+  assert.equal(into.points[0][1], to.lane);
+  assert.equal(into.points[1][1], to.lane);
+  assert.deepEqual(into.headPoints[0], [to.left - 1, to.top + 2]);
 });
 
 test("an exit control point never overshoots the grid edge", () => {
-  const from = symbol(770, 50, 30);
-  const [out] = arrowPaths(from, symbol(10, 150, 130), edges);
+  const [out] = arrowPaths(symbol(770, 50, 30), symbol(10, 150, 130), edges);
   assert.ok(out.points[2][0] <= edges.right);
 });

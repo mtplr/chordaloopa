@@ -8,29 +8,44 @@ function svg(tag, attributes = {}, children = []) {
   return node;
 }
 
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+const LAND = (() => { const n = Math.hypot(1, 1.4); return [1 / n, 1.4 / n]; })(); // la punta arriva in diagonale dall'alto a sinistra
+const HEAD = { length: 10, half: 4.5, notch: 7 };
+
+/** La punta piena (con incavo): il tratto finisce nell'incavo, così linea e punta combaciano. */
+function solidHead(tip, [ux, uy]) {
+  const [nx, ny] = [-uy, ux];
+  const at = (back, side) => [tip[0] - ux * back + nx * side, tip[1] - uy * back + ny * side];
+  return { points: [tip, at(HEAD.length, HEAD.half), at(HEAD.notch, 0), at(HEAD.length, -HEAD.half)], end: at(HEAD.notch, 0) };
+}
+
 /**
  * La geometria delle frecce, senza DOM. `from` e `to` sono i rettangoli del simbolo dell'accordo più `lane`,
  * la quota della corsia libera sopra la battuta (la fascia di `.bar-top`); `left`/`right` sono i bordi della griglia.
- * Le frecce corrono nella corsia, mai sopra il testo; se il bersaglio è su un'altra riga la freccia
- * esce a destra e rientra da sinistra, invece di attraversare in diagonale la griglia.
- * @returns [{ head: "full" | "open", points: [[x, y] ×4] }] (curve cubiche)
+ * Le frecce corrono nella corsia, mai sopra il testo, e atterrano sull'angolo alto-sinistro del simbolo;
+ * se il bersaglio è su un'altra riga la freccia esce a destra e rientra da sinistra, invece di attraversare la griglia.
+ * @returns [{ head: "full" | "open", points: [[x, y] ×4] (curva cubica), headPoints }]
  */
 export function arrowPaths(from, to, { left, right }) {
   const sx = from.right + 2;
   const sy = from.top + 3;
-  const ex = to.left + Math.min(6, (to.right - to.left) / 3);
-  const ey = to.top - 1;
+  const landing = solidHead([to.left - 1, to.top + 2], LAND);
+  const [ex, ey] = landing.end;
+  const reach = (lane) => clamp((ey - lane) / LAND[1], 8, 20);
+  const control = (lane) => [ex - LAND[0] * reach(lane), ey - LAND[1] * reach(lane)];
   if (Math.abs(from.lane - to.lane) < 10) {
     const lane = Math.min(from.lane, to.lane);
-    return [{ head: "full", points: [[sx, sy], [sx, lane], [ex, lane], [ex, ey]] }];
+    return [{ head: "full", points: [[sx, sy], [sx, lane], control(lane), [ex, ey]], headPoints: landing.points }];
   }
+  const chevron = [[right - 6, from.lane - 4], [right, from.lane], [right - 6, from.lane + 4]];
   return [
-    { head: "open", points: [[sx, sy], [sx, from.lane], [Math.min(sx + 24, right), from.lane], [right, from.lane]] },
-    { head: "full", points: [[left, to.lane], [left + Math.max(24, (ex - left) / 2), to.lane], [ex, to.lane], [ex, ey]] },
+    { head: "open", points: [[sx, sy], [sx, from.lane], [Math.min(sx + 24, right), from.lane], [right, from.lane]], headPoints: chevron },
+    { head: "full", points: [[left, to.lane], [left + Math.max(24, (ex - left) / 2), to.lane], control(to.lane), [ex, ey]], headPoints: landing.points },
   ];
 }
 
 const curve = ([a, b, c, d]) => `M${a[0]} ${a[1]} C${b[0]} ${b[1]}, ${c[0]} ${c[1]}, ${d[0]} ${d[1]}`;
+const list = (points) => points.map(([x, y]) => `${x},${y}`).join(" ");
 
 const cellOf = (grid, key) => {
   const [si, bi, ci] = key.split(":");
@@ -59,17 +74,6 @@ export function drawArrows(grid, harmony, visible = true) {
     top: rect.top - base.top + grid.scrollTop, bottom: rect.bottom - base.top + grid.scrollTop,
   });
   const layer = svg("svg", { class: "harmony-arrows", width: grid.scrollWidth, height: grid.scrollHeight, "aria-hidden": "true" });
-  const defs = svg("defs");
-  ["T", "SD", "D"].forEach((fn) => {
-    defs.append(
-      svg("marker", { id: `arrowhead-${fn}`, viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 10, markerHeight: 10, markerUnits: "userSpaceOnUse", orient: "auto" },
-        [svg("path", { d: "M0 0 L8 4 L0 8 z", class: `arrowhead fn-${fn}` })]),
-      svg("marker", { id: `arrowopen-${fn}`, viewBox: "0 0 8 8", refX: 6, refY: 4, markerWidth: 10, markerHeight: 10, markerUnits: "userSpaceOnUse", orient: "auto" },
-        [svg("path", { d: "M1 0.5 L6 4 L1 7.5", class: `arrowhead-open fn-${fn}` })]),
-    );
-  });
-  layer.append(defs);
-
   harmony.chords.forEach((reading, key) => {
     if (!reading.resolvesTo) return;
     const fromNode = cellOf(grid, key);
@@ -79,11 +83,14 @@ export function drawArrows(grid, harmony, visible = true) {
     const to = anchor(toNode, place);
     const fn = reading.function || "D";
     const tritone = reading.source === "tritone substitute" ? " tritone" : "";
-    arrowPaths(from, to, { left: to.rowLeft, right: from.rowRight }).forEach(({ head, points }) => {
+    arrowPaths(from, to, { left: to.rowLeft, right: from.rowRight }).forEach(({ head, points, headPoints }) => {
       const d = curve(points);
       layer.append(
         svg("path", { d, class: "harmony-arrow-halo" }),
-        svg("path", { d, class: `harmony-arrow fn-${fn}${tritone}`, "marker-end": `url(#${head === "open" ? "arrowopen" : "arrowhead"}-${fn})` }),
+        svg("path", { d, class: `harmony-arrow fn-${fn}${tritone}` }),
+        head === "open"
+          ? svg("polyline", { points: list(headPoints), class: `harmony-chevron fn-${fn}` })
+          : svg("polygon", { points: list(headPoints), class: `harmony-head fn-${fn}` }),
       );
     });
   });
