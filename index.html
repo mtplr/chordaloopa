@@ -69,6 +69,7 @@
               <a id="midiDownloadLink" class="midi-download" href="#" download hidden draggable="true">Drag or download MIDI</a>
             </div>
             <button id="copyLinkBtn" type="button" class="secondary">Copy link</button>
+            <button id="printBtn" type="button" class="secondary" title="Print the chart, or save it as PDF">Print / PDF</button>
             <button id="irealCopyBtn" type="button" class="secondary" title="Copy a link you can paste in iReal Pro">iReal Pro link</button>
             <button id="saveSettingsBtn" type="button" class="secondary">Save settings</button>
           </div>
@@ -459,8 +460,18 @@
         <button type="submit" class="secondary">Import</button>
       </form>
       <p id="irealNotes" class="library-empty"></p>
+      <h3>Setlists</h3>
+      <form id="setlistForm" class="library-form">
+        <input id="setlistName" type="text" placeholder="New setlist name" aria-label="Setlist name" />
+        <button type="submit" class="secondary">Create</button>
+      </form>
+      <label class="library-target" hidden>Add songs to <select id="setlistTarget"></select></label>
+      <ul id="setlistList"></ul>
       <h3>My sessions</h3>
-      <input id="sessionSearch" type="search" placeholder="Search sessions" aria-label="Search sessions" hidden />
+      <div class="library-form">
+        <input id="sessionSearch" type="search" placeholder="Search sessions" aria-label="Search sessions" hidden />
+        <select id="folderFilter" aria-label="Folder" hidden></select>
+      </div>
       <ul id="libraryList"></ul>
       <div class="library-actions">
         <button id="libraryExport" type="button" class="secondary small-btn">Export JSON</button>

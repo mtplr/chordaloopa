@@ -50,12 +50,12 @@ export async function migrateSessions(storage, store) {
   storage.removeItem(SESSIONS_KEY);
 }
 
-export function createSession(name, settings) {
-  return { ...normalizeSettings(settings), id: newId(), name, savedAt: new Date().toISOString() };
+export function createSession(name, settings, folder = "") {
+  return { ...normalizeSettings(settings), id: newId(), name, savedAt: new Date().toISOString(), ...(folder && { folder }) };
 }
 
-export async function addSession(store, name, settings) {
-  const session = createSession(name, settings);
+export async function addSession(store, name, settings, folder = "") {
+  const session = createSession(name, settings, folder);
   await write(store, (current) => [...current, session]);
   return session;
 }
@@ -65,6 +65,16 @@ export async function addSessions(store, items) {
   const added = items.map(({ name, settings }) => createSession(name, settings));
   await write(store, (current) => [...current, ...added]);
   return added.length;
+}
+
+/** Sposta una sessione in una cartella (stringa vuota: nessuna cartella). */
+export async function setSessionFolder(store, id, folder) {
+  const name = String(folder ?? "").trim().slice(0, 40);
+  await write(store, (current) => current.map((session) => {
+    if (session.id !== id) return session;
+    const { folder: _old, ...rest } = session;
+    return name ? { ...rest, folder: name } : rest;
+  }));
 }
 
 export async function deleteSession(store, id) {
@@ -92,6 +102,7 @@ export async function importSessions(store, text) {
     id: String(item.id || newId()),
     name: String(item.name || "Imported"),
     savedAt: String(item.savedAt || new Date().toISOString()),
+    ...(item.folder && { folder: String(item.folder).slice(0, 40) }),
   }));
   await write(store, (current) => mergeById(current, sessions));
   return valid.length;

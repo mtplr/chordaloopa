@@ -173,6 +173,61 @@ export const STYLES = [
     compLine: "xxxxxx",
   },
   {
+    id: "rnb", name: "R&B", meter: "4/4", grid: 16, tempo: 82, swing: "16n",
+    kit: "acoustic", bass: "finger", comp: "epiano",
+    drums: {
+      A: { kick: "x.....g...x.g...", snare: "....x.......x..g", hihat: "x.xgx.xgx.xgx.xg" },
+      B: { kick: "x.....g..gx.....", snare: "....x..g....x..g", hihat: "xgxgxgxgxgxgxgxg", openhat: "..............o." },
+      fill: { kick: "x.....g.........", snare: "....x...x.x.xxxx", hihat: "x.xgx.xg........" },
+    },
+    bassLine: "R..R....R.5.R...",
+    compLine: "x.....x...x.....",
+  },
+  {
+    id: "even8", name: "Even 8ths", meter: "4/4", grid: 8, tempo: 110,
+    kit: "acoustic", bass: "finger", comp: "piano",
+    drums: {
+      A: { kick: "x...x...", snare: "..x...x.", hihat: "xxxxxxxx" },
+      B: { kick: "x..xx...", snare: "..x...x.", ride: "xxxxxxxx" },
+      fill: { kick: "x...x...", snare: "..x.x.xx", tomhi: "......x.", hihat: "xxxx...." },
+    },
+    bassLine: "R.R.R.R.",
+    compLine: "x-x-x-x-",
+  },
+  {
+    id: "even16", name: "Even 16ths", meter: "4/4", grid: 16, tempo: 100,
+    kit: "acoustic", bass: "finger", comp: "epiano",
+    drums: {
+      A: { kick: "x.....x...x.....", snare: "....x.......x...", hihat: "xgogxgogxgogxgog" },
+      B: { kick: "x...x.x...x...x.", snare: "....x.......x..g", hihat: "xgogxgogxgogxgog", openhat: "..o...........o." },
+      fill: { kick: "x.....x.........", snare: "....x...x.x.xxxx", hihat: "xgogxgog........" },
+    },
+    bassLine: "R..R..R...R.R...",
+    compLine: "x..x..x...x..x..",
+  },
+  {
+    id: "rock128", name: "Rock 12/8", meter: "12/8", grid: 12, tempo: 64,
+    kit: "acoustic", bass: "finger", comp: "organ",
+    drums: {
+      A: { kick: "x.....x.....", snare: "...x.....x..", hihat: "xoxxoxxoxxox" },
+      B: { kick: "x.....x...x.", snare: "...x.....x..", ride: "xoxxoxxoxxox" },
+      fill: { kick: "x.....x.....", snare: "...x..xxxxxx", tomhi: ".........x..", hihat: "xoxxox......" },
+    },
+    bassLine: "R..R..R..R..",
+    compLine: "x..x..x..x..",
+  },
+  {
+    id: "balladdt", name: "Ballad Double Time", meter: "4/4", grid: 12, tempo: 140, swing: "triplet",
+    kit: "acoustic", bass: "upright", comp: "piano",
+    drums: {
+      A: { ride: "o.oo.oo.oo.o", hhpedal: "...x.....x..", snare: "......g.....", kick: "g.....g....." },
+      B: { ride: "o.oo.oo.oo.o", hhpedal: "...x.....x..", snare: "...g..g..g..", kick: "g..g..g....." },
+      fill: { ride: "o.oo.o......", hhpedal: "...x........", snare: "......g.ogox", kick: "g.....g....x" },
+    },
+    bass_mode: "walking",
+    compLine: "x-----x-----",
+  },
+  {
     id: "metronome", name: "Metronome", meter: null, grid: null, tempo: 90,
     kit: "electronic", bass: "synth", comp: "piano",
     drums: null,
@@ -186,6 +241,15 @@ let customStyles = [];
 export function registerCustomStyles(styles) {
   customStyles = styles;
 }
+
+/** Gruppi per il menu degli stili. */
+export const STYLE_GROUPS = [
+  ["Pop / Rock", ["rock", "pop", "even8", "even16", "rnb", "rock128", "country"]],
+  ["Funk / Dance", ["funk", "disco", "hiphop"]],
+  ["Jazz / Blues", ["swing", "ballad", "balladdt", "shuffle"]],
+  ["Latin", ["bossa", "samba", "son"]],
+  ["Other", ["reggae", "waltz", "slow68", "metronome"]],
+];
 
 export const allStyles = () => [...STYLES, ...customStyles];
 export const getStyle = (id) => allStyles().find((style) => style.id === id) || STYLES[0];

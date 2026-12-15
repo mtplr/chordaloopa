@@ -15,7 +15,7 @@ import { hashString } from "./engine/random.js";
 import { createMidiFile } from "./midi/smf.js";
 import { encodeWav } from "./audio/wav.js";
 import { keyCycleShift } from "./engine/practice.js";
-import { allStyles, getStyle, resolveInstruments } from "./styles/index.js";
+import { allStyles, getStyle, resolveInstruments, STYLE_GROUPS } from "./styles/index.js";
 import { loadCustomStyles } from "./styles/custom.js";
 import { initSequencer } from "./ui/sequencer.js";
 import { styleFitsMeter } from "./engine/arrangement.js";
@@ -32,6 +32,8 @@ import { initTabs } from "./ui/tabs.js";
 import { initGuide } from "./ui/guide.js";
 import { initPwa, setPlaybackState } from "./ui/pwa.js";
 import { copyText } from "./ui/clipboard.js";
+import { printCharts } from "./ui/print.js";
+import { initDiagram } from "./ui/diagram.js";
 import { exportIReal } from "./storage/ireal.js";
 
 const EXPORT_LOOP_REPEATS = 4;
@@ -55,6 +57,7 @@ const state = {
   loopOrder: null,
   chordStyle: "text",
   roman: false,
+  diagram: false,
   selection: [],
   seed: 0,
   showScales: false,
@@ -66,10 +69,12 @@ const state = {
   tapHits: [],
   history: [],
   songName: "Chordaloopa chart",
+  setlist: null, // {name, queue:[{name, settings}], index, laps}
 };
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 let editor = null;
+let diagram = null;
 let sequencer = null;
 
 window.__LOOP_TRAINER_BOOTED__ = true;
@@ -228,6 +233,15 @@ function render() {
   setActive(ui.chartGrid, playing ? state.cell : null);
   const active = playing && !hidden && state.activeSymbol ? parseChord(mapSymbol(state.activeSymbol)) : null;
   renderModalBadge(ui.modalBadge, active ? [active] : [], 0, ui.modalContext.value, state.showScales);
+  if (state.diagram) {
+    const picked = state.selection[0];
+    const bar = picked ? model.sections[picked.si]?.bars[picked.bi] : null;
+    const selected = bar?.chords.find((chord) => !chord.nc)?.sym;
+    const sounding = playing && state.activeSymbol
+      ? (shift ? transposeChordToken(state.activeSymbol, shift > 0 ? shift - 12 : shift) : state.activeSymbol)
+      : selected;
+    diagram.update(hidden ? null : sounding ?? null);
+  }
 }
 
 let progressFrame = 0;
@@ -254,6 +268,8 @@ function updateControls() {
   ui.editBtn.classList.toggle("active", Boolean(editor?.isEditing()));
   ui.romanBtn.textContent = state.roman ? "Roman ●" : "Roman ○";
   ui.romanBtn.classList.toggle("active", state.roman);
+  ui.diagramBtn.textContent = state.diagram ? "Diagram ●" : "Diagram ○";
+  ui.diagramBtn.classList.toggle("active", state.diagram);
   ui.styleBtn.textContent = state.chordStyle === "ireal" ? "Symbols: Δ−ø" : "Symbols: abc";
   ui.styleBtn.classList.toggle("active", state.chordStyle === "ireal");
   ui.viewKeyBtn.classList.toggle("active", state.viewKey !== "C");
@@ -310,8 +326,48 @@ function applyTempoChange() {
   showPlayingStatus();
 }
 
+/** Setlist: dopo i giri previsti passa al brano seguente, senza interrompere il flusso. */
+function setlistLap(info) {
+  const list = state.setlist;
+  if (!list) return;
+  list.laps += 1;
+  if (list.laps < (Number(ui.formRepeats.value) || 1)) return;
+  list.laps = -Infinity; // un solo passaggio al brano seguente
+  Tone.Draw.schedule(() => void advanceSetlist(), info?.endsAt ?? Tone.now());
+}
+
+async function advanceSetlist() {
+  const list = state.setlist;
+  if (!list || !player.isPlaying()) return;
+  list.index += 1;
+  if (list.index >= list.queue.length) {
+    state.setlist = null;
+    stop();
+    toast(`Setlist “${list.name}” finished ✓`);
+    return;
+  }
+  const next = list.queue[list.index];
+  stop({ keepSetlist: true });
+  list.laps = 0;
+  loadSession({ ...next.settings, name: next.name });
+  toast(`Next: ${next.name} (${list.index + 1}/${list.queue.length})`);
+  await start();
+}
+
+/** Suona i brani di una setlist uno dopo l'altro. */
+function playSetlist(name, queue) {
+  state.setlist = { name, queue, index: 0, laps: 0 };
+  stop({ keepSetlist: true });
+  loadSession({ ...queue[0].settings, name: queue[0].name });
+  toast(`Setlist “${name}”: ${queue.length} song${queue.length === 1 ? "" : "s"}, ${ui.formRepeats.value}x each ✓`);
+  void start();
+}
+
 const playerHandlers = {
-  onCycle: applyTempoChange,
+  onCycle: (info) => {
+    applyTempoChange();
+    setlistLap(info);
+  },
   getPractice: () => ({ keyCycle: ui.keyCycle.checked, dropout: ui.dropout.value }),
   onChord: ({ chordIndex, sectionIndex }, pass) => {
     if (!player.isPlaying()) return;
@@ -358,7 +414,8 @@ async function start() {
   }
 }
 
-function stop() {
+function stop({ keepSetlist = false } = {}) {
+  if (!keepSetlist) state.setlist = null;
   player.stop();
   state.pass = 0;
   state.cell = null;
@@ -654,6 +711,10 @@ onChange(ui.earTraining, () => { render(); setStatus(ui.earTraining.checked ? "E
 onClick(ui.exportMidiBtn, exportMidi);
 onClick(ui.copyLinkBtn, () => void copyLink());
 onClick(ui.irealCopyBtn, () => void copyIReal());
+onClick(ui.printBtn, () => attempt(() => {
+  readChart({ live: false });
+  printCharts([{ name: state.songName, settings: collectSettings() }]);
+}, "Unable to print."));
 onClick(ui.saveSettingsBtn, saveSettings);
 onClick(ui.tapBtn, () => attempt(registerTapTempo, "Tap tempo error."));
 onClick(ui.transposeDownBtn, () => transposeProgression(-1));
@@ -887,9 +948,11 @@ editor = initChartEditor({
   onSelect: (selection) => {
     state.selection = selection;
     updateLoopButton();
+    if (state.diagram) render();
   },
 });
 
+diagram = initDiagram(ui.diagram);
 const loopButton = ui.chartEditor.querySelector('[data-action="loop"]');
 
 function updateLoopButton() {
@@ -934,6 +997,13 @@ function toggleEdit() {
 
 loopButton.addEventListener("click", toggleLoop);
 onClick(ui.editBtn, toggleEdit);
+onClick(ui.diagramBtn, () => {
+  state.diagram = !state.diagram;
+  diagram.show(state.diagram);
+  updateControls();
+  render();
+  toast(state.diagram ? "Chord diagrams on." : "Chord diagrams off.");
+});
 onClick(ui.romanBtn, () => {
   state.roman = !state.roman;
   updateControls();
@@ -963,15 +1033,35 @@ onChange(ui.countBars, () => setStatus(`Count-in: ${ui.countBars.value} bar${ui.
 
 initTabs();
 initGuide();
-initLibrary({ getSettings: collectSettings, loadSettings: loadSession, download: downloadBlob });
+initLibrary({
+  getSettings: collectSettings,
+  loadSettings: loadSession,
+  download: downloadBlob,
+  playSetlist,
+  printEntries: printCharts,
+});
 initPwa({
   onPlay: () => { if (!player.isPlaying()) void start(); },
   onStop: () => { if (player.isPlaying()) stop(); },
 });
 
 function fillStyleList(selected) {
-  ui.beatStyle.innerHTML = "";
-  allStyles().forEach((style) => ui.beatStyle.add(new Option(style.custom ? `★ ${style.name}` : style.name, style.id)));
+  ui.beatStyle.replaceChildren();
+  const styles = allStyles();
+  const grouped = new Set();
+  const group = (label, list) => {
+    if (!list.length) return;
+    const node = document.createElement("optgroup");
+    node.label = label;
+    list.forEach((style) => node.append(new Option(style.custom ? `★ ${style.name}` : style.name, style.id)));
+    ui.beatStyle.append(node);
+  };
+  STYLE_GROUPS.forEach(([label, ids]) => {
+    const list = ids.map((id) => styles.find((style) => style.id === id)).filter(Boolean);
+    list.forEach((style) => grouped.add(style.id));
+    group(label, list);
+  });
+  group("★ Your styles", styles.filter((style) => !grouped.has(style.id)));
   ui.beatStyle.value = selected;
 }
 

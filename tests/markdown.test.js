@@ -22,3 +22,8 @@ test("il README del progetto si converte", () => {
   assert.match(html, /<h2>How to use<\/h2>/);
   assert.doesNotMatch(html, /\u0000|&lt;p align/);
 });
+
+test("una barra verticale con il backslash resta nella cella", () => {
+  const html = renderMarkdown("| a | b |\n|---|---|\n| `\\| C \\|` | two |");
+  assert.match(html, /<td><code>\| C \|<\/code><\/td><td>two<\/td>/);
+});

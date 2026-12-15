@@ -31,7 +31,8 @@ function htmlBlock(lines) {
   return content ? `<p>${content}</p>` : "";
 }
 
-const cells = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((cell) => cell.trim());
+// `\|` dentro una cella è una barra verticale, come su GitHub
+const cells = (line) => line.trim().replace(/^\||(?<!\\)\|$/g, "").split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, "|"));
 
 export function renderMarkdown(markdown) {
   const lines = markdown.replace(/\r/g, "").split("\n");

@@ -93,7 +93,7 @@ function buildBar(bar, si, bi, layout, options) {
   if (bar.voltaStart) top.append(create("span", "volta-label", `${bar.volta}.`));
   if (bar.meter) top.append(create("span", "bar-meter", bar.meter));
   bar.marks.filter((m) => START_MARKS.includes(m)).forEach((m) => {
-    top.append(create("span", `bar-mark mark-${m}`, m === "segno" ? "𝄋" : "𝄌"));
+    top.append(create("span", `bar-mark mark-${m}`, m === "segno" ? "Segno" : "Coda"));
   });
   node.append(top);
 

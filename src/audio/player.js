@@ -57,7 +57,7 @@ export function schedule(song, { onChord, onCycle, getPractice }) {
       if (event.time === 0) pass += 1;
       const lap = Math.max(0, pass);
       // un giro = tutto il loop (o il brano): il tempo cambia sull'ultimo accordo
-      if (event === lastChord) onCycle?.();
+      if (event === lastChord) onCycle?.({ endsAt: time + Tone.Time(`${Math.round(event.dur * PPQ)}i`).toSeconds() });
       const span = { start: Tone.Transport.getTicksAtTime(time), length: Math.round(event.dur * PPQ) };
       Tone.Draw.schedule(() => {
         current = span;

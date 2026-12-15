@@ -587,7 +587,6 @@ kbd {
 
 .mark-segno,
 .mark-coda {
-  font-size: 1.2rem;
   color: var(--accent);
 }
 
@@ -1225,4 +1224,159 @@ button[aria-pressed="true"] {
   .toasts {
     bottom: calc(86px + env(safe-area-inset-bottom, 0px));
   }
+}
+
+/* ---- setlist e cartelle ---- */
+#setlistList,
+.setlist-items {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setlist {
+  padding: 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+}
+
+.setlist-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.setlist-items {
+  margin-top: 10px;
+  padding-left: 0;
+}
+
+.setlist-items li:not(.library-empty) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  cursor: grab;
+}
+
+.library-target {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* ---- stampa: una pagina per brano, in nero su bianco ---- */
+#printArea {
+  display: none;
+}
+
+@media print {
+  body.printing > *:not(#printArea) {
+    display: none !important;
+  }
+
+  body.printing {
+    background: #fff;
+    color: #000;
+  }
+
+  #printArea {
+    display: block;
+    --text: #000;
+    --muted: #444;
+    --accent: #000;
+    --third: #8a6a00;
+    --fifth: #0b6e99;
+    color: #000;
+    font-family: "Space Grotesk", system-ui, sans-serif;
+  }
+
+  .print-page {
+    break-after: page;
+    padding: 0;
+  }
+
+  .print-page:last-child {
+    break-after: auto;
+  }
+
+  .print-page h2 {
+    font-size: 1.6rem;
+  }
+
+  .print-page > p {
+    margin: 2px 0 14px;
+    color: #444;
+  }
+
+  #printArea .chart-grid {
+    max-height: none;
+    overflow: visible;
+  }
+
+  #printArea .bar {
+    border-left-color: #000;
+    break-inside: avoid;
+  }
+
+  #printArea .bar.repeat-start {
+    border-left-color: #000;
+  }
+
+  #printArea .bar.repeat-end,
+  #printArea .bar.double-end,
+  #printArea .bar.final-end {
+    border-right-color: #000;
+  }
+
+  #printArea .bar.in-volta {
+    border-top-color: #000;
+  }
+
+  #printArea .section-tag {
+    border-color: #000;
+  }
+
+  #printArea .section-badge {
+    background: #eee;
+    color: #333;
+  }
+
+  #printArea .chord-main {
+    font-size: 1.7rem;
+  }
+}
+
+/* ---- diagrammi ---- */
+.diagram {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--panel-border);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.diagram-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 18px;
+  margin-top: 8px;
+}
+
+.diagram .piano {
+  width: min(100%, 440px);
+}
+
+.diagram .guitar {
+  width: 120px;
 }
