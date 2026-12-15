@@ -56,8 +56,12 @@ export function removeInterval(intervals, value) {
 export function normalizeDescriptor(descriptorRaw) {
   let descriptor = String(descriptorRaw || "")
     .replace(/\s+/g, "")
-    .replace(/Δ/g, "maj")
-    .replace(/ø/g, "m7b5")
+    // notazione da lead sheet: Δ ^ (maj7), ø h (m7b5), ° o (dim), M7 (maj7)
+    .replace(/^[°o](?:Δ|\^|M)7?/, "dimmaj7")
+    .replace(/^[°o](?=7|$)/, "dim")
+    .replace(/^[ø]7?|^h7?(?![a-z])/, "m7b5")
+    .replace(/(?:Δ|\^)(\d*)/g, (_match, digits) => `maj${digits || 7}`)
+    .replace(/M(?=\d)/g, "maj")
     .replace(/°/g, "dim")
     .replace(/min/gi, "m")
     .replace(/major/gi, "maj")
@@ -80,6 +84,9 @@ export function getBaseIntervals(descriptor) {
   }
   if (descriptor.includes("m7b5")) {
     return [0, 3, 6, 10];
+  }
+  if (descriptor.includes("dimmaj7")) {
+    return [0, 3, 6, 11];
   }
   if (descriptor.includes("dim7")) {
     return [0, 3, 6, 9];

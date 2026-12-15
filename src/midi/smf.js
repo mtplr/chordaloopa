@@ -83,12 +83,18 @@ const TRACKS = [
   { id: "drums", name: "Drums", channel: 9 },
 ];
 
-export function createMidiFile({ events, bpm, timeSignature, instruments = {} }) {
+export function createMidiFile({ events, bpm, timeSignature, instruments = {}, meters = [] }) {
   const tempo = Math.round(60000000 / bpm);
   const metaTrack = createTrackChunk([
     { tick: 0, order: 0, bytes: createMetaEvent(0x03, bytesFromString("Chordaloopa")) },
     { tick: 0, order: 1, bytes: createMetaEvent(0x51, numberToBytes(tempo, 3)) },
     { tick: 0, order: 2, bytes: createMetaEvent(0x58, [timeSignature[0], Math.round(Math.log2(timeSignature[1])), 24, 8]) },
+    // cambi di metro a metà brano: [{time (quarti), timeSignature:[n, d]}]
+    ...meters.filter((meter) => meter.time > 0).map((meter) => ({
+      tick: Math.round(meter.time * MIDI_PPQ),
+      order: 2,
+      bytes: createMetaEvent(0x58, [meter.timeSignature[0], Math.round(Math.log2(meter.timeSignature[1])), 24, 8]),
+    })),
   ]);
 
   const chunks = [metaTrack];

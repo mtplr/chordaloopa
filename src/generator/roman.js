@@ -45,3 +45,24 @@ export function expandRoman(text) {
   if (tokens.length === 0) throw new Error("Write some roman numerals before the key, e.g. ii V I @C.");
   return `| ${tokens.map((token) => romanToChord(token, tonic, flats)).join(" | ")} |`;
 }
+
+const NUMERALS = ["I", "bII", "II", "bIII", "III", "IV", "#IV", "V", "bVI", "VI", "bVII", "VII"];
+
+/** Un accordo come numero romano nella tonalità data (solo per la visualizzazione). "Dm7" in C → "iim7". */
+export function chordToRoman(symbol, tonic) {
+  const match = String(symbol).match(/^([A-G][b#]?)(.*?)(?:\/([A-G][b#]?))?$/);
+  if (!match || NOTE_TO_SEMITONE[tonic] === undefined || NOTE_TO_SEMITONE[match[1]] === undefined) return symbol;
+  const [, root, quality, bass] = match;
+  const offset = (note) => (NOTE_TO_SEMITONE[note] - NOTE_TO_SEMITONE[tonic] + 12) % 12;
+  const numeral = (note, lower) => {
+    const base = NUMERALS[offset(note)];
+    return lower ? base.replace(/[IV]+/, (roman) => roman.toLowerCase()) : base;
+  };
+  const minor = /^m(?!aj)/.test(quality) || /^dim|^ø/.test(quality);
+  let rest = quality;
+  if (/^m(?!aj)/.test(rest)) rest = rest.slice(1);
+  if (/^m7b5/.test(quality)) rest = "ø";
+  else if (/^dim/.test(quality)) rest = `°${rest.slice(3)}`;
+  const slash = bass ? `/${numeral(bass, false)}` : "";
+  return `${numeral(root, minor)}${rest}${slash}`;
+}

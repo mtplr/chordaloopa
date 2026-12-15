@@ -69,6 +69,8 @@
               <a id="midiDownloadLink" class="midi-download" href="#" download hidden draggable="true">Drag or download MIDI</a>
             </div>
             <button id="copyLinkBtn" type="button" class="secondary">Copy link</button>
+            <button id="printBtn" type="button" class="secondary" title="Print the chart, or save it as PDF">Print / PDF</button>
+            <button id="irealCopyBtn" type="button" class="secondary" title="Copy a link you can paste in iReal Pro">iReal Pro link</button>
             <button id="saveSettingsBtn" type="button" class="secondary">Save settings</button>
           </div>
         </details>
@@ -85,20 +87,40 @@
             <h2 id="monitorTitle">Looped Chords</h2>
             <p id="noteLegend" class="note-legend"><span class="tone-third">3rd</span><span class="tone-fifth">5th</span></p>
             <div class="monitor-tools">
+              <button id="editBtn" type="button" class="secondary monitor-toggle" title="Edit the chart on the grid (E)">Edit ○</button>
+              <button id="romanBtn" type="button" class="secondary monitor-toggle" title="Show chords as roman numerals">Roman ○</button>
+              <button id="styleBtn" type="button" class="secondary monitor-toggle" title="Chord symbols: text or lead-sheet (Δ − ø)">Symbols: abc</button>
+              <button id="diagramBtn" type="button" class="secondary monitor-toggle" title="Piano and guitar diagram of the current chord">Diagram ○</button>
               <button id="viewKeyBtn" type="button" class="secondary monitor-toggle" title="Instrument key: C, Bb, Eb, A (B)">Key: C</button>
               <button id="showScalesBtn" type="button" class="secondary monitor-toggle">Scales ○</button>
               <button id="showNotesBtn" type="button" class="secondary monitor-toggle">Notes ●</button>
             </div>
           </div>
           <div id="modalBadge" class="modal-badge hidden"></div>
-          <ul id="chordList"></ul>
+          <div id="chartEditor" class="chart-editor" hidden>
+            <div class="editor-bar">
+              <button type="button" class="secondary small-btn" data-action="undo" title="Undo (Ctrl/Cmd+Z)">Undo ⟲</button>
+              <button type="button" class="secondary small-btn" data-action="redo" title="Redo (Ctrl/Cmd+Shift+Z)">Redo ⟳</button>
+              <button type="button" class="secondary small-btn" data-action="add">Add bar</button>
+              <button type="button" class="secondary small-btn" data-action="duplicate" title="Ctrl/Cmd+D">Duplicate</button>
+              <button type="button" class="secondary small-btn" data-action="delete" title="Delete">Delete</button>
+              <button type="button" class="secondary small-btn" data-action="copy" title="When on, dragging bars copies them (or hold Alt)">Copy: off</button>
+              <button type="button" class="secondary small-btn" data-action="loop" title="Practise only the selected bars">Loop selection</button>
+            </div>
+            <p class="hint">Click a bar to select it (Shift for a range), drag to move, double-click or just type to write chords. Drag a symbol onto a bar, or click it with a bar selected.</p>
+            <div class="palette" aria-label="Symbols"></div>
+            <div class="chord-chips" aria-label="Chords of the key"></div>
+          </div>
+          <div id="chartGrid" class="chart-grid" aria-label="Chord chart"></div>
+          <div id="diagram" class="diagram" hidden></div>
         </section>
 
         <section class="panel writer">
           <label class="progression-field">
-            Progression
-            <textarea id="progression" rows="3" spellcheck="false">| Am | F | G | E |</textarea>
+            Chart
+            <textarea id="chart" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off">| Am | F | G | E |</textarea>
           </label>
+          <p id="chartErrors" class="chart-errors" role="alert" hidden></p>
           <div class="writer-tools">
             <label class="progression-preset">
               Preset progressions
@@ -135,18 +157,19 @@
               </div>
             </div>
           </div>
-          <p class="hint">
-            Two chords in one bar: <code>Cmaj7_C7</code>. Roman numerals with a key: <code>ii V7 Imaj7 @Bb</code>. Supported: m, m7, maj7, 7, 7+, m7b5, dim/°, aug/+, 6, 9, 11, 13, b5, #5, b9, #9, #11, add9, sus.
-          </p>
-
-          <details class="structure">
-            <summary>Song structure</summary>
-            <p class="hint">Add sections to turn the loop into a song. Each one starts from the progression above.</p>
-            <div class="structure-add">
-              <select id="sectionKind" aria-label="Section type"></select>
-              <button id="addSectionBtn" type="button" class="secondary">Add section</button>
-            </div>
-            <ol id="sectionList"></ol>
+          <details class="syntax">
+            <summary>Chart syntax</summary>
+            <dl class="syntax-list">
+              <dt><code>[A]</code> <code>[Verse x2 int=4 style=bossa fill=off]</code></dt><dd>Section, with optional repeats, intensity, style</dd>
+              <dt><code>| C | F G | % |</code></dt><dd>Bars; two chords share a bar; <code>%</code> repeats the previous bar</dd>
+              <dt><code>C . . F</code></dt><dd>Chord on beats: C gets 3, F gets 1</dd>
+              <dt><code>|: … :|</code> <code>:| x3</code></dt><dd>Repeat (also <code>{ }</code>)</dd>
+              <dt><code>|1. … :| |2. …</code></dt><dd>First and second ending</dd>
+              <dt><code>Segno</code> <code>Coda</code> <code>To Coda</code> <code>Fine</code> <code>D.S. al Coda</code> <code>D.C. al Fine</code></dt><dd>Jumps (also 𝄋 𝄌)</dd>
+              <dt><code>N.C.</code> <code>C!</code> <code>&gt;C</code></dt><dd>No chord · hit · pushed an eighth early</dd>
+              <dt><code>T3/4</code></dt><dd>Meter change at the start of a bar</dd>
+              <dt><code>ii V7 Imaj7 @Bb</code></dt><dd>Roman numerals with a key (converted when you leave the box)</dd>
+            </dl>
           </details>
 
           <details id="sequencer" class="sequencer">
@@ -256,12 +279,28 @@
 
         <div class="tab-panel" data-panel="groove" role="tabpanel" hidden>
           <label>
-            Chord duration
+            Bar length
             <select id="chordLength">
-              <option value="1m">1 bar</option>
-              <option value="2m">2 bars</option>
-              <option value="2n">2 beats</option>
-              <option value="4n">1 beat</option>
+              <option value="1m">1x (one bar)</option>
+              <option value="2m">2x (two bars)</option>
+              <option value="2n">½x (two beats)</option>
+              <option value="4n">¼x (one beat)</option>
+            </select>
+          </label>
+          <label>
+            Choruses (exports)
+            <select id="formRepeats">
+              <option value="1">1x</option><option value="2">2x</option><option value="3">3x</option>
+              <option value="4">4x</option><option value="6">6x</option><option value="8">8x</option>
+            </select>
+          </label>
+          <label>
+            Play in (audio only)
+            <select id="playTranspose">
+              <option value="-5">−5</option><option value="-4">−4</option><option value="-3">−3</option>
+              <option value="-2">−2</option><option value="-1">−1</option><option value="0">As written</option>
+              <option value="1">+1</option><option value="2">+2</option><option value="3">+3</option>
+              <option value="4">+4</option><option value="5">+5</option><option value="6">+6</option>
             </select>
           </label>
           <label>
@@ -308,6 +347,13 @@
             </label>
           </div>
           <div class="structure-add">
+            <label>Put it in
+              <select id="genTarget">
+                <option value="chart">A new chart</option>
+                <option value="section">A new section</option>
+                <option value="selection">The selected bars</option>
+              </select>
+            </label>
             <button id="generateBtn" type="button">Generate</button>
             <button id="reharmonizeBtn" type="button" class="secondary">Reharmonize current</button>
           </div>
@@ -331,6 +377,10 @@
           <label class="inline-toggle" for="countIn">
             <input id="countIn" type="checkbox" />
             <span>Count-in</span>
+          </label>
+          <label>
+            Count-in bars
+            <select id="countBars"><option value="1">1</option><option value="2">2</option></select>
           </label>
           <label class="inline-toggle" for="keyCycle">
             <input id="keyCycle" type="checkbox" />
@@ -374,7 +424,8 @@
             <dt><kbd>Space</kbd></dt><dd>Play or stop</dd>
             <dt><kbd>Enter</kbd></dt><dd>Tap tempo</dd>
             <dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>Transpose</dd>
-            <dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Chord duration</dd>
+            <dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Bar length</dd>
+            <dt><kbd>E</kbd></dt><dd>Edit the chart on the grid</dd>
             <dt><kbd>B</kbd></dt><dd>Instrument key (C, Bb, Eb, A)</dd>
             <dt><kbd>S</kbd></dt><dd>Save settings</dd>
           </dl>
@@ -409,8 +460,18 @@
         <button type="submit" class="secondary">Import</button>
       </form>
       <p id="irealNotes" class="library-empty"></p>
+      <h3>Setlists</h3>
+      <form id="setlistForm" class="library-form">
+        <input id="setlistName" type="text" placeholder="New setlist name" aria-label="Setlist name" />
+        <button type="submit" class="secondary">Create</button>
+      </form>
+      <label class="library-target" hidden>Add songs to <select id="setlistTarget"></select></label>
+      <ul id="setlistList"></ul>
       <h3>My sessions</h3>
-      <input id="sessionSearch" type="search" placeholder="Search sessions" aria-label="Search sessions" hidden />
+      <div class="library-form">
+        <input id="sessionSearch" type="search" placeholder="Search sessions" aria-label="Search sessions" hidden />
+        <select id="folderFilter" aria-label="Folder" hidden></select>
+      </div>
       <ul id="libraryList"></ul>
       <div class="library-actions">
         <button id="libraryExport" type="button" class="secondary small-btn">Export JSON</button>

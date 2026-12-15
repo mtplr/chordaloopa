@@ -460,68 +460,246 @@ kbd {
   font-weight: 700;
 }
 
-#chordList {
-  position: relative; /* riferimento per lo scorrimento automatico */
+/* ---- griglia della chart (lead sheet) ---- */
+.chart-grid {
+  position: relative; /* riferimento per lo scorrimento e per l'indicatore di rilascio */
   margin: 14px 0 0;
-  padding: 2px;
-  list-style: none;
+  padding: 4px 2px 8px;
+  max-height: max(320px, calc(100vh - 270px));
+  overflow-y: auto;
+  outline: none;
+}
+
+.chart-section {
+  margin-bottom: 14px;
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  margin-bottom: 4px;
+}
+
+.section-tag {
+  padding: 1px 8px;
+  border: 2px solid var(--text);
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.chart-grid.editing .section-tag {
+  cursor: grab;
+  touch-action: none;
+}
+
+.section-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  font: 500 0.72rem "IBM Plex Mono", monospace;
+}
+
+.bar-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-content: start;
-  gap: 10px;
-  max-height: max(300px, calc(100vh - 270px));
-  overflow-y: auto;
+  align-items: stretch;
 }
 
-#chordList li {
+.bar {
   position: relative;
-  overflow: hidden;
-  min-height: 116px;
-  padding: 12px 12px 14px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 2px solid rgba(255, 255, 255, 0.08);
-  transition: border-color 120ms, box-shadow 120ms;
+  display: flex;
+  flex-direction: column;
+  min-height: 92px;
+  padding: 0 4px 6px 10px;
+  border-left: 2px solid rgba(230, 237, 248, 0.75);
+  transition: background 120ms;
 }
 
-#chordList li > * {
-  position: relative;
+.bar.shadow .cell:not(.active) {
+  opacity: 0.4;
 }
 
-#chordList li .chord-index {
+.bar.repeat-start {
+  border-left: 5px double rgba(230, 237, 248, 0.9);
+}
+
+.bar.repeat-start::before,
+.bar.repeat-end::after {
+  content: "";
   position: absolute;
-  top: 6px;
-  right: 9px;
-  font: 500 0.7rem "IBM Plex Mono", monospace;
+  top: 50%;
+  width: 4px;
+  height: 14px;
+  transform: translateY(-50%);
+  background: radial-gradient(circle, var(--text) 1.6px, transparent 2px) 0 0 / 4px 7px repeat-y;
+}
+
+.bar.repeat-start::before {
+  left: 4px;
+}
+
+.bar.repeat-end {
+  border-right: 5px double rgba(230, 237, 248, 0.9);
+  padding-right: 12px;
+}
+
+.bar.repeat-end::after {
+  right: 4px;
+}
+
+.bar.double-end {
+  border-right: 4px double rgba(230, 237, 248, 0.9);
+}
+
+.bar.final-end {
+  border-right: 5px solid var(--text);
+  box-shadow: inset -9px 0 0 -7px var(--text);
+}
+
+.bar.in-volta {
+  border-top: 2px solid var(--muted);
+}
+
+.bar-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  font: 600 0.78rem "IBM Plex Mono", monospace;
   color: var(--muted);
+}
+
+.volta-label {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.bar-meter {
+  padding: 0 5px;
+  border: 1px solid var(--muted);
+  border-radius: 3px;
+}
+
+.mark-segno,
+.mark-coda {
+  color: var(--accent);
+}
+
+.bar-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+}
+
+.cell {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 3px 3px 5px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.cell > * {
+  position: relative;
 }
 
 .chord-main {
   display: block;
-  font-size: clamp(1.5rem, 2.8vw, 2.4rem);
+  font-size: clamp(1.25rem, 2.4vw, 2.1rem);
   font-weight: 700;
   line-height: 1.15;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+}
+
+.bar-body[data-count="3"] .chord-notes,
+.bar-body[data-count="4"] .chord-notes,
+.bar-body[data-count="3"] .cell small,
+.bar-body[data-count="4"] .cell small {
+  display: none;
+}
+
+.bar-body[data-count="2"] .chord-main,
+.bar-body[data-count="3"] .chord-main,
+.bar-body[data-count="4"] .chord-main {
+  font-size: clamp(1.05rem, 1.9vw, 1.6rem);
+}
+
+.chord-q,
+.chord-bass {
+  font-size: 0.62em;
+  font-weight: 600;
+  vertical-align: 0.28em;
+}
+
+.chord-bass {
+  vertical-align: baseline;
+  opacity: 0.85;
+}
+
+.chord-nc {
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.cell-rep .chord-main {
+  color: var(--muted);
+  text-align: center;
+}
+
+.chord-alt {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.chord-flag {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  color: var(--accent);
+  font-size: 0.7rem;
 }
 
 .chord-notes {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 8px;
-  margin-top: 6px;
-  font: 500 0.95rem "IBM Plex Mono", monospace;
+  gap: 0 6px;
+  margin-top: 4px;
+  font: 500 0.78rem "IBM Plex Mono", monospace;
   color: var(--text);
 }
 
-#chordList li small {
+.cell small {
   display: block;
-  margin-top: 6px;
+  margin-top: 4px;
   color: var(--muted);
-  font-size: 0.74rem;
-  line-height: 1.4;
+  font-size: 0.68rem;
+  line-height: 1.35;
 }
 
-#chordList li .chord-progress {
+.bar-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font: 600 0.74rem "IBM Plex Mono", monospace;
+  color: var(--accent);
+}
+
+.bar-note {
+  color: var(--muted);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.chord-progress {
   --progress: 0;
   position: absolute;
   inset: 0;
@@ -529,17 +707,143 @@ kbd {
   transform-origin: left;
   transform: scaleX(var(--progress));
   background: linear-gradient(90deg, rgba(255, 183, 3, 0.2), rgba(251, 133, 0, 0.48));
-  border-bottom: 5px solid var(--accent-strong);
+  border-bottom: 4px solid var(--accent-strong);
 }
 
-#chordList li.active {
-  border-color: var(--accent);
-  background: rgba(255, 183, 3, 0.1);
-  box-shadow: 0 0 22px rgba(255, 183, 3, 0.28);
+.bar.active {
+  background: rgba(255, 183, 3, 0.07);
 }
 
-#chordList li.active .chord-progress {
+.cell.active {
+  background: rgba(255, 183, 3, 0.12);
+  box-shadow: 0 0 0 2px var(--accent), 0 0 18px rgba(255, 183, 3, 0.25);
+}
+
+.cell.active .chord-progress {
   display: block;
+}
+
+/* modifica */
+.chart-grid.editing .bar {
+  cursor: pointer;
+  user-select: none;
+}
+
+.chart-grid.editing .bar:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.chart-grid.editing .bar.selected {
+  background: rgba(76, 201, 240, 0.14);
+  outline: 2px solid var(--fifth);
+  outline-offset: -2px;
+  touch-action: none;
+}
+
+.chart-grid.editing:focus-visible {
+  outline: 2px dashed rgba(255, 255, 255, 0.25);
+}
+
+.bar-input {
+  position: absolute;
+  inset: 22px 4px 4px 8px;
+  z-index: 3;
+  width: auto;
+  font: 600 1.1rem "IBM Plex Mono", monospace;
+}
+
+.bar.editing .bar-body {
+  visibility: hidden;
+}
+
+.drop-mark {
+  position: absolute;
+  z-index: 4;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.drag-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #1a1a1a;
+  font: 700 0.95rem "Space Grotesk", sans-serif;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.chart-editor {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--panel-border);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.chart-editor .hint {
+  margin: 8px 0;
+}
+
+.editor-bar,
+.palette,
+.chord-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.pal {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.chord-chip {
+  font-weight: 700;
+}
+
+.chart-errors {
+  margin: 6px 0 0;
+  color: #ff8f8f;
+  font: 500 0.82rem "IBM Plex Mono", monospace;
+}
+
+textarea.invalid {
+  border-color: #ff8f8f;
+}
+
+#chart {
+  font-family: "IBM Plex Mono", monospace;
+  line-height: 1.5;
+}
+
+.syntax {
+  margin-top: 12px;
+}
+
+.syntax-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+}
+
+.syntax-list dt {
+  line-height: 1.8;
+}
+
+.syntax-list dd {
+  margin: 0;
+  color: var(--muted);
 }
 
 .toasts {
@@ -767,7 +1071,6 @@ kbd {
   min-height: 36px;
 }
 
-.structure,
 .generator,
 .practice,
 .sequencer {
@@ -778,61 +1081,19 @@ kbd {
   margin: 10px 0;
 }
 
-.structure summary,
 .generator summary,
+.syntax summary,
 .sequencer summary,
 .practice summary {
   cursor: pointer;
   font-weight: 700;
 }
 
-.structure-add,
-.section-head,
-.section-options {
+.structure-add {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-
-#sectionList {
-  list-style: none;
-  margin: 10px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-#sectionList li {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border-radius: 12px;
-  border: 1px solid var(--panel-border);
-}
-
-#sectionList li.active {
-  border-color: var(--accent);
-}
-
-#sectionList textarea {
-  min-height: 56px;
-}
-
-.section-head input {
-  flex: 1;
-  min-width: 100px;
-}
-
-.section-field {
-  flex-direction: row;
-  align-items: center;
-}
-
-.section-field input {
-  width: 70px;
 }
 
 #seqBody {
@@ -909,7 +1170,7 @@ button[aria-pressed="true"] {
     max-height: none;
   }
 
-  #chordList {
+  .chart-grid {
     max-height: max(300px, 56vh);
   }
 }
@@ -947,11 +1208,175 @@ button[aria-pressed="true"] {
     padding: 10px 10px 90px;
   }
 
-  #chordList {
+  .bar-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bar {
+    grid-row: auto !important;
+    grid-column: auto !important;
+  }
+
+  .syntax-list {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .toasts {
     bottom: calc(86px + env(safe-area-inset-bottom, 0px));
   }
+}
+
+/* ---- setlist e cartelle ---- */
+#setlistList,
+.setlist-items {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setlist {
+  padding: 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+}
+
+.setlist-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.setlist-items {
+  margin-top: 10px;
+  padding-left: 0;
+}
+
+.setlist-items li:not(.library-empty) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  cursor: grab;
+}
+
+.library-target {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* ---- stampa: una pagina per brano, in nero su bianco ---- */
+#printArea {
+  display: none;
+}
+
+@media print {
+  body.printing > *:not(#printArea) {
+    display: none !important;
+  }
+
+  body.printing {
+    background: #fff;
+    color: #000;
+  }
+
+  #printArea {
+    display: block;
+    --text: #000;
+    --muted: #444;
+    --accent: #000;
+    --third: #8a6a00;
+    --fifth: #0b6e99;
+    color: #000;
+    font-family: "Space Grotesk", system-ui, sans-serif;
+  }
+
+  .print-page {
+    break-after: page;
+    padding: 0;
+  }
+
+  .print-page:last-child {
+    break-after: auto;
+  }
+
+  .print-page h2 {
+    font-size: 1.6rem;
+  }
+
+  .print-page > p {
+    margin: 2px 0 14px;
+    color: #444;
+  }
+
+  #printArea .chart-grid {
+    max-height: none;
+    overflow: visible;
+  }
+
+  #printArea .bar {
+    border-left-color: #000;
+    break-inside: avoid;
+  }
+
+  #printArea .bar.repeat-start {
+    border-left-color: #000;
+  }
+
+  #printArea .bar.repeat-end,
+  #printArea .bar.double-end,
+  #printArea .bar.final-end {
+    border-right-color: #000;
+  }
+
+  #printArea .bar.in-volta {
+    border-top-color: #000;
+  }
+
+  #printArea .section-tag {
+    border-color: #000;
+  }
+
+  #printArea .section-badge {
+    background: #eee;
+    color: #333;
+  }
+
+  #printArea .chord-main {
+    font-size: 1.7rem;
+  }
+}
+
+/* ---- diagrammi ---- */
+.diagram {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--panel-border);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.diagram-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 18px;
+  margin-top: 8px;
+}
+
+.diagram .piano {
+  width: min(100%, 440px);
+}
+
+.diagram .guitar {
+  width: 120px;
 }

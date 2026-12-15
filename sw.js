@@ -1,6 +1,6 @@
 // Service worker: app in network-first (aggiornamenti subito), vendor in cache-first (file grossi e immutabili).
 // Incrementare CACHE_VERSION a ogni release.
-const CACHE_VERSION = "v8";
+const CACHE_VERSION = "v10";
 const CACHE = `chordaloopa-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -19,6 +19,13 @@ const APP_SHELL = [
   "src/audio/render.js",
   "src/audio/rig.js",
   "src/audio/wav.js",
+  "src/chart/compile.js",
+  "src/chart/edit.js",
+  "src/chart/legacy.js",
+  "src/chart/model.js",
+  "src/chart/parse.js",
+  "src/chart/serialize.js",
+  "src/chart/unroll.js",
   "src/engine/arrangement.js",
   "src/engine/drums.js",
   "src/engine/lines.js",
@@ -34,11 +41,17 @@ const APP_SHELL = [
   "src/storage/sessions.js",
   "src/storage/songs.js",
   "src/storage/settings.js",
+  "src/storage/setlists.js",
   "src/styles/custom.js",
   "src/styles/index.js",
   "src/theory/chords.js",
+  "src/theory/fretboard.js",
   "src/theory/voicing.js",
   "src/ui/chordlist.js",
+  "src/ui/clipboard.js",
+  "src/ui/diagram.js",
+  "src/ui/print.js",
+  "src/ui/setlists.js",
   "src/ui/library.js",
   "src/ui/session-store.js",
   "src/ui/guide.js",
@@ -49,7 +62,8 @@ const APP_SHELL = [
   "src/ui/pwa.js",
   "src/ui/tabs.js",
   "src/ui/sequencer.js",
-  "src/ui/structure.js",
+  "src/ui/chartview.js",
+  "src/ui/charteditor.js",
   "src/ui/toast.js",
   "vendor/tone/Tone.js",
   "vendor/lamejs/lame.min.js",

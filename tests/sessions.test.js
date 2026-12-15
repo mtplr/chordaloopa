@@ -54,10 +54,11 @@ test("se la migrazione fallisce la chiave storica resta", async () => {
 });
 
 test("i link condivisi si rileggono", () => {
-  const settings = normalizeSettings({ progression: "| Am | G7 |", bpm: "133", bassNote: false });
+  const settings = normalizeSettings({ progression: "| Am | G7 |", bpm: "133", bassNote: false, formRepeats: "3", playTranspose: "-2" });
+  assert.equal(settings.chart, "| Am | G7 |");
   assert.deepEqual(settingsFromQuery(`?${settingsToParams(settings)}`), settings);
   const legacy = settingsFromQuery("?prog=Am-F&tempoChange=none&bassNote=0", null);
-  assert.equal(legacy.progression, "| Am | F |");
+  assert.equal(legacy.chart, "| Am | F |");
   assert.equal(legacy.tempoChange, "");
   assert.equal(legacy.bassNote, false);
 });
