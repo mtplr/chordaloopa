@@ -44,12 +44,15 @@ test("conteggio", () => {
   assert.equal(countInEvents([6, 8])[5].time, 2.5);
 });
 
-test("le sezioni sopravvivono a link condivisi e dati sporchi", () => {
+test("le sezioni del vecchio formato diventano una chart, anche da link e dati sporchi", () => {
   const settings = normalizeSettings({ sections: [{ name: "A-B", progression: "| C |", repeat: "99" }, { x: 1 }] });
-  assert.equal(settings.sections.length, 1);
-  assert.equal(settings.sections[0].repeat, 16);
+  assert.match(settings.chart, /^\[A-B x16 int=3\] \| C \|$/);
+  assert.equal(settings.sections, undefined);
   const back = settingsFromQuery(`?${settingsToParams(settings)}`, null);
-  assert.deepEqual(back.sections, settings.sections);
-  assert.deepEqual(settingsFromQuery("?prog=C", { sections: settings.sections }).sections, []);
-  assert.deepEqual(normalizeSettings({ sections: "{rotto" }).sections, []);
+  assert.equal(back.chart, settings.chart);
+  // vecchi link: song= in JSON, e il brano salvato nel browser non si eredita
+  const link = settingsFromQuery(`?song=${encodeURIComponent(JSON.stringify([{ name: "Verse", progression: "| F |" }]))}`, { chart: "| Z |" });
+  assert.match(link.chart, /^\[Verse int=3\] \| F \|$/);
+  assert.equal(settingsFromQuery("?bpm=100", { chart: "| G |" }).chart, "| G |");
+  assert.equal(normalizeSettings({ sections: "{rotto" }).chart, "| Am | F | G | E |");
 });

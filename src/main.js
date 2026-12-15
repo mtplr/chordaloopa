@@ -1,9 +1,16 @@
 // Bootstrap e binding della UI.
-import { INSTRUMENT_KEYS, parseProgression, parseTimeSignature, rewriteProgression, tokenizeProgression, transposeChordToken, writtenChord } from "./theory/chords.js";
+import { INSTRUMENT_KEYS, parseChord, parseProgression, parseTimeSignature, tokenizeProgression, transposeChordToken, writtenChord } from "./theory/chords.js";
 import { buildTimeline, exportOptions } from "./engine/song.js";
 import { generateProgression, GENRES, reharmonize } from "./generator/progressions.js";
 import { expandRoman } from "./generator/roman.js";
-import { initStructure } from "./ui/structure.js";
+import { parseChart } from "./chart/parse.js";
+import { serializeChart } from "./chart/serialize.js";
+import { compileChart } from "./chart/compile.js";
+import { legacyToChart } from "./chart/legacy.js";
+import { appendSection, replaceBars, transposeChart } from "./chart/edit.js";
+import { chordSymbols } from "./chart/model.js";
+import { renderGrid, setActive } from "./ui/chartview.js";
+import { initChartEditor } from "./ui/charteditor.js";
 import { hashString } from "./engine/random.js";
 import { createMidiFile } from "./midi/smf.js";
 import { encodeWav } from "./audio/wav.js";
@@ -18,18 +25,20 @@ import { encodeAudioBufferToMp3, getBufferPeak } from "./audio/encode.js";
 import {
   normalizeSettings, readStoredSettings, settingsFromQuery, settingsToParams, writeStoredSettings,
 } from "./storage/settings.js";
-import { renderChart, renderModalBadge } from "./ui/chordlist.js";
+import { renderModalBadge } from "./ui/chordlist.js";
 import { toast } from "./ui/toast.js";
 import { initLibrary } from "./ui/library.js";
 import { initTabs } from "./ui/tabs.js";
 import { initGuide } from "./ui/guide.js";
 import { initPwa, setPlaybackState } from "./ui/pwa.js";
+import { copyText } from "./ui/clipboard.js";
+import { exportIReal } from "./storage/ireal.js";
 
 const EXPORT_LOOP_REPEATS = 4;
 const MAX_PROGRESSION_HISTORY = 10;
 const FILE_PREFIX = "chordaloopa";
 
-const SETTING_FIELDS = ["tempoEvery", "dropout", "bpm", "beatStyle", "chordLength", "instrument", "timeSignature", "progression",
+const SETTING_FIELDS = ["tempoEvery", "dropout", "bpm", "beatStyle", "chordLength", "instrument", "timeSignature", "chart", "formRepeats", "playTranspose", "countBars",
   "chordVolume", "rhythmVolume", "voicingMode", "swingAmount", "tempoChange", "tempoChangeRate",
   "modalContext", "endChord", "intensity", "humanize", "kit", "bassSound", "bassVolume", "padVolume", "reverb"];
 const SETTING_TOGGLES = ["keyCycle", "earTraining", "bassNote", "countIn", "muteDrums", "muteBass", "muteComp", "mutePad"];
@@ -41,8 +50,12 @@ const ui = Object.fromEntries(
 );
 
 const state = {
-  chords: [],
-  activeIndex: -1,
+  cell: null,
+  activeSymbol: null,
+  loopOrder: null,
+  chordStyle: "text",
+  roman: false,
+  selection: [],
   seed: 0,
   showScales: false,
   showNotes: true,
@@ -52,10 +65,11 @@ const state = {
   cycles: 0,
   tapHits: [],
   history: [],
+  songName: "Chordaloopa chart",
 };
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-let structure = null;
+let editor = null;
 let sequencer = null;
 
 window.__LOOP_TRAINER_BOOTED__ = true;
@@ -87,7 +101,8 @@ function collectSettings() {
   return {
     ...Object.fromEntries(SETTING_FIELDS.map((key) => [key, ui[key].value])),
     ...Object.fromEntries(SETTING_TOGGLES.map((key) => [key, ui[key].checked])),
-    sections: structure.get(),
+    chordStyle: state.chordStyle,
+    roman: state.roman,
     showScales: state.showScales,
     showNotes: state.showNotes,
     viewKey: state.viewKey,
@@ -98,10 +113,11 @@ function applySettings(raw) {
   const settings = normalizeSettings(raw);
   SETTING_FIELDS.forEach((key) => { ui[key].value = settings[key]; });
   SETTING_TOGGLES.forEach((key) => { ui[key].checked = settings[key]; });
-  structure.set(settings.sections);
   if (ui.beatStyle.selectedIndex < 0) ui.beatStyle.value = "rock"; // stile personale non presente qui
   sequencer.load();
-  state.sectionIndex = 0;
+  state.loopOrder = null;
+  state.chordStyle = settings.chordStyle;
+  state.roman = settings.roman;
   state.showScales = settings.showScales;
   state.showNotes = settings.showNotes;
   state.viewKey = settings.viewKey;
@@ -119,28 +135,48 @@ function currentMix() {
 
 const currentInstruments = () => resolveInstruments(ui.beatStyle.value, collectSettings());
 
-function parsedSections() {
-  return structure.get().map((section) => {
-    try {
-      return { ...section, progression: parseProgression(section.progression) };
-    } catch (error) {
-      throw new Error(`Section “${section.name}”: ${error.message}`);
-    }
-  });
+/**
+ * La chart letta e compilata per il motore. Con "loop selection" suona solo le battute scelte.
+ * Lancia un errore con riga e colonna se il testo non è valido.
+ */
+let chartCache = null;
+function readChart({ live = true } = {}) {
+  const meter = parseTimeSignature(ui.timeSignature.value).join("/");
+  const order = live ? state.loopOrder : null;
+  const key = `${ui.chart.value}\u0000${meter}\u0000${JSON.stringify(order)}`;
+  if (chartCache?.key === key) return chartCache.value;
+  const model = parseChart(ui.chart.value);
+  showChartErrors(model.errors);
+  if (model.errors.length) {
+    const [first] = model.errors;
+    throw new Error(`Chart, line ${first.line}, column ${first.col}: ${first.msg}`);
+  }
+  const compiled = compileChart(model, { timeSignature: meter, order });
+  const value = { model, ...compiled };
+  chartCache = { key, value };
+  return value;
+}
+
+function showChartErrors(errors) {
+  ui.chartErrors.hidden = errors.length === 0;
+  ui.chartErrors.textContent = errors.slice(0, 3).map((e) => `Line ${e.line}, column ${e.col}: ${e.msg}`).join(" · ");
+  ui.chart.classList.toggle("invalid", errors.length > 0);
 }
 
 /** La "song" corrente nel formato del motore. */
-function currentSong() {
+function currentSong({ live = true } = {}) {
+  const chart = readChart({ live });
   return sequencer.apply({
-    progression: parseProgression(ui.progression.value),
-    sections: parsedSections(),
+    progression: chart.plain ? chart.progression : (chart.sections[0]?.progression ?? []),
+    sections: chart.sections,
+    formRepeats: Number(ui.formRepeats.value) || 1,
     endChord: ui.endChord.value.trim() ? parseProgression(ui.endChord.value)[0] : null,
     chordLength: ui.chordLength.value,
     timeSignature: parseTimeSignature(ui.timeSignature.value),
     style: ui.beatStyle.value,
     swingAmount: ui.swingAmount.value,
     voicingMode: ui.voicingMode.value,
-    transpose: 0,
+    transpose: Number(ui.playTranspose.value) || 0,
     bass: ui.bassNote.checked,
     intensity: Number(ui.intensity.value),
     humanize: Number(ui.humanize.value),
@@ -150,27 +186,48 @@ function currentSong() {
 }
 
 function newSeed() {
-  state.seed = hashString(`${ui.beatStyle.value}|${ui.timeSignature.value}|${ui.progression.value}|${Date.now()}`);
+  state.seed = hashString(`${ui.beatStyle.value}|${ui.timeSignature.value}|${ui.chart.value}|${Date.now()}`);
+}
+
+function romanTonic(model, si) {
+  const note = (text) => String(text ?? "").match(/^[A-G][b#]?/)?.[0];
+  const first = chordSymbols(model)[0];
+  return note(model.sections[si]?.opts.key) ?? note(ui.endChord.value.trim()) ?? note(first) ?? "C";
 }
 
 function render() {
-  const sections = structure.get();
-  ui.monitorTitle.textContent = sections.length ? sections[state.sectionIndex]?.name ?? "Song" : "Looped Chords";
-  ui.exportBtn.textContent = sections.length ? "Export MP3 (song)" : "Export MP3 (4 loops)";
-  structure.highlight(player.isPlaying() && sections.length ? state.sectionIndex : -1);
-  // pratica: tonalità del giro in corso e accordi nascosti nei giri pari
+  let chart;
+  try {
+    chart = readChart();
+  } catch (_error) {
+    return; // il testo ha errori: la griglia resta com'era e gli errori sono già mostrati
+  }
+  const { model } = chart;
   const playing = player.isPlaying();
+  const sectionName = playing && state.cell ? model.sections[state.cell.si]?.label : "";
+  ui.monitorTitle.textContent = sectionName || (chart.plain ? "Looped Chords" : "Song");
+  ui.exportBtn.textContent = chart.plain ? "Export MP3 (4 loops)" : `Export MP3 (song ×${ui.formRepeats.value})`;
+  // pratica: tonalità del giro in corso e accordi nascosti nei giri pari
   const shift = playing && ui.keyCycle.checked ? keyCycleShift(state.pass) : 0;
-  const sounding = shift
-    ? state.chords.map((chord) => parseProgression(transposeChordToken(chord.symbol, shift > 0 ? shift - 12 : shift))[0])
-    : state.chords;
   // la vista per strumenti traspositori cambia solo le scritte, l'audio resta in suoni reali
-  const shown = state.viewKey === "C"
-    ? sounding
-    : sounding.map((chord) => parseProgression(writtenChord(chord.symbol, state.viewKey))[0]);
+  const mapSymbol = (symbol) => {
+    const sounding = shift ? transposeChordToken(symbol, shift > 0 ? shift - 12 : shift) : symbol;
+    return state.viewKey === "C" ? sounding : writtenChord(sounding, state.viewKey);
+  };
   const hidden = ui.earTraining.checked && (!playing || state.pass % 2 === 0);
-  renderChart(ui.chordList, shown, state.activeIndex, { ...state, hidden });
-  renderModalBadge(ui.modalBadge, hidden ? [] : shown, state.activeIndex, ui.modalContext.value, state.showScales);
+  const key = JSON.stringify([ui.chart.value, shift, state.viewKey, state.showNotes, state.showScales, hidden,
+    state.chordStyle, state.roman, ui.endChord.value]);
+  if (ui.chartGrid.dataset.key !== key) {
+    ui.chartGrid.dataset.key = key;
+    renderGrid(ui.chartGrid, model, {
+      mapSymbol, hidden, showNotes: state.showNotes, showScales: state.showScales,
+      chordStyle: state.chordStyle, roman: state.roman, tonicFor: (si) => romanTonic(model, si),
+    });
+    editor?.reapply();
+  }
+  setActive(ui.chartGrid, playing ? state.cell : null);
+  const active = playing && !hidden && state.activeSymbol ? parseChord(mapSymbol(state.activeSymbol)) : null;
+  renderModalBadge(ui.modalBadge, active ? [active] : [], 0, ui.modalContext.value, state.showScales);
 }
 
 let progressFrame = 0;
@@ -181,7 +238,7 @@ function animateProgress() {
     progressFrame = 0;
     return;
   }
-  const bar = ui.chordList.querySelector("li.active .chord-progress");
+  const bar = ui.chartGrid.querySelector(".cell.active .chord-progress");
   if (bar) bar.style.setProperty("--progress", player.progress());
   progressFrame = requestAnimationFrame(animateProgress);
 }
@@ -193,6 +250,12 @@ function updateControls() {
   ui.showNotesBtn.classList.toggle("active", state.showNotes);
   ui.noteLegend.hidden = !state.showNotes;
   ui.viewKeyBtn.textContent = `Key: ${state.viewKey}`;
+  ui.editBtn.textContent = editor?.isEditing() ? "Edit ●" : "Edit ○";
+  ui.editBtn.classList.toggle("active", Boolean(editor?.isEditing()));
+  ui.romanBtn.textContent = state.roman ? "Roman ●" : "Roman ○";
+  ui.romanBtn.classList.toggle("active", state.roman);
+  ui.styleBtn.textContent = state.chordStyle === "ireal" ? "Symbols: Δ−ø" : "Symbols: abc";
+  ui.styleBtn.classList.toggle("active", state.chordStyle === "ireal");
   ui.viewKeyBtn.classList.toggle("active", state.viewKey !== "C");
   ui.swingAmountValue.textContent = `${ui.swingAmount.value}%`;
   ui.swingAmountWrap.classList.toggle("hidden", !getStyle(ui.beatStyle.value).swing);
@@ -207,12 +270,9 @@ function updateControls() {
 }
 
 function refreshProgression(statusMessage = "") {
-  // con un brano il monitor segue la sezione in riproduzione
-  const sections = parsedSections();
-  state.sectionIndex = Math.min(state.sectionIndex ?? 0, Math.max(0, sections.length - 1));
-  parseProgression(ui.progression.value);
-  state.chords = sections.length ? sections[state.sectionIndex].progression : parseProgression(ui.progression.value);
-  state.activeIndex = -1;
+  readChart(); // lancia se il testo non è valido
+  showChartErrors([]);
+  state.cell = null;
   render();
   if (statusMessage) setStatus(statusMessage);
 }
@@ -220,9 +280,10 @@ function refreshProgression(statusMessage = "") {
 function showPlayingStatus() {
   const style = getStyle(ui.beatStyle.value);
   const adapted = styleFitsMeter(style.id, parseTimeSignature(ui.timeSignature.value)) ? "" : " | pattern adapted to this meter";
-  setStatus(
-    `Playing ${style.name} | ${structure.get().length ? `${structure.get().length} sections` : `${state.chords.length} chords`} @ ${ui.bpm.value} BPM (${ui.timeSignature.value})${adapted}`,
-  );
+  const chart = readChart();
+  const what = chart.plain ? `${chart.progression.length} chords` : `${new Set(chart.order.map((item) => `${item.si}:${item.bi}`)).size} bars`;
+  const looping = state.loopOrder ? " | looping the selection" : "";
+  setStatus(`Playing ${style.name} | ${what} @ ${ui.bpm.value} BPM (${ui.timeSignature.value})${adapted}${looping}`);
 }
 
 let tempoLimitNotice = "";
@@ -255,12 +316,10 @@ const playerHandlers = {
   onChord: ({ chordIndex, sectionIndex }, pass) => {
     if (!player.isPlaying()) return;
     state.pass = pass;
-    const sections = parsedSections();
-    if (sections.length && sections[sectionIndex]) {
-      state.sectionIndex = sectionIndex;
-      state.chords = sections[sectionIndex].progression;
-    }
-    state.activeIndex = chordIndex;
+    const chart = readChart();
+    const entry = (chart.plain ? chart.progression : chart.sections[sectionIndex]?.progression)?.[chordIndex];
+    state.cell = entry?.cell ?? null;
+    state.activeSymbol = entry && !entry.nc ? entry.symbol : null;
     render();
   },
 };
@@ -286,7 +345,7 @@ async function start() {
     await loadSounds();
     state.pass = 0;
     state.cycles = 0;
-    player.start(currentSong(), bpm, playerHandlers, { countIn: ui.countIn.checked });
+    player.start(currentSong(), bpm, playerHandlers, { countIn: ui.countIn.checked, countBars: Number(ui.countBars.value) || 1 });
     tempoLimitNotice = "";
     updateControls();
     replaceUrl();
@@ -301,9 +360,9 @@ async function start() {
 
 function stop() {
   player.stop();
-  state.sectionIndex = 0;
   state.pass = 0;
-  state.activeIndex = -1;
+  state.cell = null;
+  state.activeSymbol = null;
   updateControls();
   render();
   setStatus("Stopped.");
@@ -332,7 +391,7 @@ function replaceUrl() {
 function saveSettings() {
   attempt(() => {
     parseTimeSignature(ui.timeSignature.value);
-    parseProgression(ui.progression.value);
+    readChart();
     writeStoredSettings(localStorage, collectSettings());
     replaceUrl();
     setStatus("Settings saved in the browser.");
@@ -341,91 +400,121 @@ function saveSettings() {
 }
 
 async function copyLink() {
-  const href = replaceUrl();
-  try {
-    await navigator.clipboard.writeText(href);
-  } catch (_error) {
-    const helper = document.createElement("textarea");
-    helper.value = href;
-    helper.style.position = "fixed";
-    helper.style.opacity = "0";
-    document.body.appendChild(helper);
-    helper.select();
-    document.execCommand("copy");
-    helper.remove();
-  }
+  await copyText(replaceUrl());
   toast("Link copied ✓");
 }
 
-function transposeProgression(semitones) {
-  attempt(() => {
-    const previous = { progression: ui.progression.value, sections: structure.get(), endChord: ui.endChord.value };
-    ui.progression.value = rewriteProgression(previous.progression, semitones);
-    if (previous.endChord.trim()) ui.endChord.value = rewriteProgression(previous.endChord, semitones);
-    structure.set(previous.sections.map((section) => ({
-      ...section,
-      progression: rewriteProgression(section.progression, semitones),
-    })));
-    state.history.push(previous);
+async function copyIReal() {
+  try {
+    const link = exportIReal({
+      name: state.songName, chart: ui.chart.value, beatStyle: ui.beatStyle.value,
+      endChord: ui.endChord.value.trim(), timeSignature: ui.timeSignature.value,
+    });
+    await copyText(link);
+    toast("iReal Pro link copied: paste it in iReal Pro ✓");
+  } catch (error) {
+    setStatus(error.message, true);
+    toast(error.message, { error: true });
+  }
+}
+
+/** Rimpiazza la chart, con possibilità di annullare e di tornare indietro dal pulsante Undo ⟲. */
+function replaceChart(text, message, { remember = true } = {}) {
+  if (remember) {
+    state.history.push({ chart: ui.chart.value, endChord: ui.endChord.value });
     if (state.history.length > MAX_PROGRESSION_HISTORY) state.history.shift();
-    updateControls();
-    refreshProgression();
-    const message = `Progression transposed ${semitones > 0 ? "+1" : "-1"} semitone.`;
-    setStatus(message);
-    toast(message);
-    restartIfPlaying();
-  }, "Unable to transpose progression.");
-}
-
-function undoTranspose() {
-  if (state.history.length === 0) return;
-  const previous = state.history.pop();
-  ui.progression.value = previous.progression;
-  ui.endChord.value = previous.endChord;
-  structure.set(previous.sections);
-  updateControls();
-  attempt(() => {
-    refreshProgression("Transpose undone.");
-    toast("Transpose undone.");
-    restartIfPlaying();
-  }, "Unable to undo transpose.");
-}
-
-/** Sostituisce la progressione, con possibilità di annullare. */
-function replaceProgression(next, message) {
-  state.history.push({ progression: ui.progression.value, sections: structure.get(), endChord: ui.endChord.value });
-  if (state.history.length > MAX_PROGRESSION_HISTORY) state.history.shift();
-  ui.progression.value = next;
+    editor.remember(ui.chart.value);
+  }
+  ui.chart.value = text;
   updateControls();
   attempt(() => {
     refreshProgression(message);
     toast(message);
     restartIfPlaying();
-  }, "Invalid progression.");
+  }, "Invalid chart.");
+}
+
+function currentModel() {
+  const model = parseChart(ui.chart.value);
+  if (model.errors.length) throw new Error("Fix the errors in the chart text first.");
+  return model;
+}
+
+function transposeProgression(semitones) {
+  attempt(() => {
+    const model = currentModel();
+    const endChord = ui.endChord.value.trim();
+    transposeChart(model, semitones);
+    const text = serializeChart(model);
+    const previousEnd = ui.endChord.value;
+    if (endChord) ui.endChord.value = transposeChordToken(endChord, semitones);
+    const message = `Chart transposed ${semitones > 0 ? "+1" : "-1"} semitone.`;
+    state.history.push({ chart: ui.chart.value, endChord: previousEnd });
+    if (state.history.length > MAX_PROGRESSION_HISTORY) state.history.shift();
+    editor.remember(ui.chart.value);
+    ui.chart.value = text;
+    updateControls();
+    refreshProgression();
+    setStatus(message);
+    toast(message);
+    restartIfPlaying();
+  }, "Unable to transpose the chart.");
+}
+
+function undoTranspose() {
+  if (state.history.length === 0) return;
+  const previous = state.history.pop();
+  ui.chart.value = previous.chart;
+  ui.endChord.value = previous.endChord;
+  updateControls();
+  attempt(() => {
+    refreshProgression("Change undone.");
+    toast("Change undone.");
+    restartIfPlaying();
+  }, "Unable to undo.");
 }
 
 function generate() {
-  const [tonic, mode] = ui.genKey.value.split(" ");
-  const genre = ui.genGenre.value;
-  const { text, romans } = generateProgression({
-    tonic,
-    minor: mode === "minor",
-    genre,
-    length: Number(ui.genLength.value),
-    complexity: Number(ui.genComplexity.value),
-    seed: Math.floor(Math.random() * 2 ** 31),
-  });
-  ui.endChord.value = "";
-  replaceProgression(text, `New ${GENRES[genre].name} progression in ${tonic} ${mode} ✓`);
-  ui.genRomans.textContent = romans;
+  attempt(() => {
+    const [tonic, mode] = ui.genKey.value.split(" ");
+    const genre = ui.genGenre.value;
+    const { text, romans } = generateProgression({
+      tonic,
+      minor: mode === "minor",
+      genre,
+      length: Number(ui.genLength.value),
+      complexity: Number(ui.genComplexity.value),
+      seed: Math.floor(Math.random() * 2 ** 31),
+    });
+    const message = `New ${GENRES[genre].name} progression in ${tonic} ${mode} ✓`;
+    const generated = parseChart(legacyToChart({ progression: text })).sections[0].bars;
+    if (ui.genTarget.value === "chart") {
+      ui.endChord.value = "";
+      replaceChart(legacyToChart({ progression: text }), message);
+    } else {
+      const model = currentModel();
+      if (ui.genTarget.value === "section") appendSection(model, `${GENRES[genre].name}`, generated);
+      else if (!editor.getSelection().length) throw new Error("Select some bars on the grid first (Edit mode).");
+      else replaceBars(model, editor.getSelection(), generated);
+      replaceChart(serializeChart(model), message);
+    }
+    ui.genRomans.textContent = romans;
+  }, "Unable to generate.");
 }
 
 function reharmonizeCurrent() {
   attempt(() => {
-    parseProgression(ui.progression.value);
-    const next = reharmonize(tokenizeProgression(ui.progression.value), Math.floor(Math.random() * 2 ** 31));
+    const model = currentModel();
+    const targets = model.sections.flatMap((section) => section.bars)
+      .filter((bar) => !bar.rep && bar.chords.length && bar.chords.every((chord) => !chord.nc));
+    if (!targets.length) throw new Error("Nothing to reharmonize in this chart.");
+    const tokens = targets.map((bar) => bar.chords.map((chord) => chord.sym).join("_"));
+    const next = tokenizeProgression(reharmonize(tokens, Math.floor(Math.random() * 2 ** 31)));
+    targets.forEach((bar, index) => {
+      next[index].split("_").forEach((sym, ci) => { if (bar.chords[ci]) bar.chords[ci].sym = sym; });
+    });
     ui.genRomans.textContent = "";
-    replaceProgression(next, "Progression reharmonized ✓");
+    replaceChart(serializeChart(model), "Chart reharmonized ✓");
   }, "Unable to reharmonize.");
 }
 
@@ -485,7 +574,7 @@ async function exportAudio(extension, encode) {
   try {
     const bpm = readBpm();
     if (!state.seed) newSeed();
-    const rendered = await renderSong(currentSong(), { bpm, mix: currentMix(), repeats: EXPORT_LOOP_REPEATS });
+    const rendered = await renderSong(currentSong({ live: false }), { bpm, mix: currentMix(), repeats: EXPORT_LOOP_REPEATS });
     const peak = getBufferPeak(rendered);
     if (peak < 0.0001) console.warn("Rendered buffer peak is very low:", peak);
     const blob = await encode(rendered, (ratio) => { ui.exportProgress.value = ratio; });
@@ -521,8 +610,9 @@ function exportMidi() {
   try {
     const bpm = readBpm();
     if (!state.seed) newSeed();
-    const song = currentSong();
-    const bytes = createMidiFile({ events: buildTimeline(song, exportOptions(song, 1)).events, bpm, timeSignature: song.timeSignature, instruments: song.instruments });
+    const song = currentSong({ live: false });
+    const timeline = buildTimeline(song, exportOptions(song, 1));
+    const bytes = createMidiFile({ events: timeline.events, bpm, timeSignature: song.timeSignature, instruments: song.instruments, meters: timeline.meters });
     const filename = `${FILE_PREFIX}-${timestamp()}.mid`;
     if (state.midiUrl) URL.revokeObjectURL(state.midiUrl);
     state.midiUrl = URL.createObjectURL(new Blob([bytes], { type: "audio/midi" }));
@@ -543,7 +633,7 @@ function exportMidi() {
 function setChordLength(value, label) {
   ui.chordLength.value = value;
   if (player.isPlaying()) reschedule();
-  else setStatus(`Chord duration set to ${label}.`);
+  else setStatus(`Bar length set to ${label}.`);
 }
 
 function onClick(element, action) {
@@ -563,6 +653,7 @@ onChange(ui.dropout, () => setStatus(ui.dropout.value ? "Silent bars on, from th
 onChange(ui.earTraining, () => { render(); setStatus(ui.earTraining.checked ? "Ear training: chords hidden on one loop, shown on the next." : "Chords visible."); });
 onClick(ui.exportMidiBtn, exportMidi);
 onClick(ui.copyLinkBtn, () => void copyLink());
+onClick(ui.irealCopyBtn, () => void copyIReal());
 onClick(ui.saveSettingsBtn, saveSettings);
 onClick(ui.tapBtn, () => attempt(registerTapTempo, "Tap tempo error."));
 onClick(ui.transposeDownBtn, () => transposeProgression(-1));
@@ -589,14 +680,10 @@ onClick(ui.showNotesBtn, () => {
 
 onChange(ui.presetProgression, () => {
   if (!ui.presetProgression.value) return;
-  ui.progression.value = ui.presetProgression.value;
+  const text = legacyToChart({ progression: ui.presetProgression.value });
   ui.presetProgression.value = "";
   ui.endChord.value = "";
-  attempt(() => {
-    refreshProgression("Preset loaded.");
-    toast("Preset loaded ✓");
-    restartIfPlaying();
-  }, "Unable to load preset.");
+  replaceChart(text, "Preset loaded ✓");
 });
 onChange(ui.bpm, () => {
   if (!player.isPlaying()) return;
@@ -650,7 +737,7 @@ ui.timeSignature.addEventListener("blur", () => {
     setStatus("Time signature is valid.");
   }, "Invalid time signature.");
 });
-onChange(ui.chordLength, () => restartIfPlaying());
+onChange(ui.chordLength, () => { toast(`Bar length: ${ui.chordLength.selectedOptions[0].textContent}`); restartIfPlaying(); });
 onChange(ui.voicingMode, () => {
   if (!reschedule()) setStatus(`Voicing set to ${ui.voicingMode.value}.`);
 });
@@ -673,16 +760,34 @@ onChange(ui.endChord, () => {
     toast(message);
   }, "Invalid ending chord.");
 });
-ui.progression.addEventListener("blur", () => {
+let valueOnFocus = "";
+let typing = 0;
+ui.chart.addEventListener("focus", () => { valueOnFocus = ui.chart.value; });
+ui.chart.addEventListener("input", () => {
+  // mentre si scrive: errori in linea, e la griglia segue appena il testo è valido
+  clearTimeout(typing);
+  typing = setTimeout(() => {
+    const model = parseChart(ui.chart.value);
+    showChartErrors(model.errors);
+    if (model.errors.length) return;
+    attempt(() => {
+      refreshProgression();
+      reschedule();
+    }, "Invalid chart.");
+  }, 250);
+});
+ui.chart.addEventListener("blur", () => {
+  clearTimeout(typing);
+  if (valueOnFocus !== ui.chart.value) editor.remember(valueOnFocus);
   attempt(() => {
-    const expanded = expandRoman(ui.progression.value);
+    const expanded = ui.chart.value.includes("[") ? null : expandRoman(ui.chart.value);
     if (expanded) {
-      replaceProgression(expanded, "Roman numerals converted ✓");
+      replaceChart(legacyToChart({ progression: expanded }), "Roman numerals converted ✓");
       return;
     }
-    refreshProgression("Progression is valid.");
+    refreshProgression("Chart is valid.");
     reschedule();
-  }, "Invalid progression.");
+  }, "Invalid chart.");
 });
 ui.midiDownloadLink.addEventListener("dragstart", (event) => {
   if (!state.midiUrl) return;
@@ -719,11 +824,12 @@ const SHORTCUTS = {
   "+": () => transposeProgression(1),
   "=": () => transposeProgression(1),
   "-": () => transposeProgression(-1),
-  1: () => setChordLength("1m", "1 bar"),
-  2: () => setChordLength("2m", "2 bars"),
-  3: () => setChordLength("2n", "2 beats"),
-  4: () => setChordLength("4n", "1 beat"),
+  1: () => setChordLength("1m", "1x"),
+  2: () => setChordLength("2m", "2x"),
+  3: () => setChordLength("2n", "½x"),
+  4: () => setChordLength("4n", "¼x"),
   b: cycleViewKey,
+  e: () => toggleEdit(),
   s: saveSettings,
 };
 
@@ -737,6 +843,8 @@ const activatesFocused = (event) => tabbing && (event.key === " " || event.key =
 const shortcutFor = (event) => {
   if (document.querySelector("dialog[open]") || activatesFocused(event)) return null;
   if (event.ctrlKey || event.metaKey || event.altKey || isTypingContext(event.target)) return null;
+  // sulla griglia in modifica le lettere sono accordi: restano solo Space e Invio
+  if (event.target.closest?.(".chart-grid.editing") && event.key !== " ") return null;
   return SHORTCUTS[event.key.toLowerCase()];
 };
 
@@ -754,6 +862,7 @@ window.addEventListener("keydown", (event) => {
 });
 
 function loadSession(session) {
+  state.songName = session.name || "Chordaloopa chart";
   applySettings(session);
   updateControls();
   ui.tapValue.textContent = ui.bpm.value;
@@ -764,16 +873,93 @@ function loadSession(session) {
   }, "Unable to load the session.");
 }
 
-structure = initStructure({
-  getProgression: () => ui.progression.value,
-  getIntensity: () => Number(ui.intensity.value),
+editor = initChartEditor({
+  grid: ui.chartGrid,
+  textarea: ui.chart,
+  panel: ui.chartEditor,
+  getKey: () => ui.genKey.value,
   onChange: () => {
     attempt(() => {
       refreshProgression();
       reschedule();
-    }, "Invalid section.");
+    }, "Invalid chart.");
+  },
+  onSelect: (selection) => {
+    state.selection = selection;
+    updateLoopButton();
   },
 });
+
+const loopButton = ui.chartEditor.querySelector('[data-action="loop"]');
+
+function updateLoopButton() {
+  loopButton.textContent = state.loopOrder ? "Loop: on" : "Loop selection";
+  loopButton.classList.toggle("active", Boolean(state.loopOrder));
+  loopButton.disabled = !state.loopOrder && state.selection.length === 0;
+}
+
+/** Suona in loop solo le battute selezionate, senza ritornelli né salti. */
+function toggleLoop() {
+  attempt(() => {
+    if (state.loopOrder) {
+      state.loopOrder = null;
+      toast("Loop off: the whole chart plays.");
+    } else {
+      const model = currentModel();
+      const wanted = new Map();
+      state.selection.forEach(({ si, bi }) => {
+        wanted.set(`${si}:${bi}`, { si, bi });
+        const bar = model.sections[si]?.bars[bi];
+        if (bar?.rep === 2 && bar.repFirst) wanted.set(`${si}:${bi + 1}`, { si, bi: bi + 1 });
+      });
+      if (!wanted.size) throw new Error("Select some bars first.");
+      state.loopOrder = [...wanted.values()].sort((a, b) => a.si - b.si || a.bi - b.bi);
+      toast(`Looping ${state.loopOrder.length} bar${state.loopOrder.length === 1 ? "" : "s"} ✓`);
+    }
+    updateLoopButton();
+    refreshProgression();
+    if (player.isPlaying()) void start();
+    else setStatus(state.loopOrder ? "Press Play to loop the selection." : "Loop off.");
+  }, "Unable to loop the selection.");
+}
+
+function toggleEdit() {
+  editor.setEditing(!editor.isEditing());
+  updateControls();
+  const message = editor.isEditing() ? "Edit mode: click, drag, double-click or type on the grid." : "Edit mode off.";
+  setStatus(message);
+  toast(message);
+  if (editor.isEditing()) ui.chartGrid.focus({ preventScroll: true });
+}
+
+loopButton.addEventListener("click", toggleLoop);
+onClick(ui.editBtn, toggleEdit);
+onClick(ui.romanBtn, () => {
+  state.roman = !state.roman;
+  updateControls();
+  render();
+  toast(state.roman ? "Chords shown as roman numerals (relative to the ending chord, or the first chord)." : "Chord symbols shown.");
+});
+onClick(ui.styleBtn, () => {
+  state.chordStyle = state.chordStyle === "ireal" ? "text" : "ireal";
+  updateControls();
+  render();
+  toast(state.chordStyle === "ireal" ? "Lead-sheet symbols (Δ − ø)." : "Text symbols.");
+});
+onChange(ui.formRepeats, () => {
+  render();
+  const message = `Exports play the song ${ui.formRepeats.value}x.`;
+  setStatus(message);
+  toast(message);
+});
+onChange(ui.playTranspose, () => {
+  const semitones = Number(ui.playTranspose.value);
+  const message = semitones ? `Audio transposed ${semitones > 0 ? "+" : ""}${semitones}; the chart stays as written.` : "Audio in the written key.";
+  setStatus(message);
+  toast(message);
+  restartIfPlaying();
+});
+onChange(ui.countBars, () => setStatus(`Count-in: ${ui.countBars.value} bar${ui.countBars.value === "1" ? "" : "s"}.`));
 
 initTabs();
 initGuide();

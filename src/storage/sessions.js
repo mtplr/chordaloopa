@@ -84,7 +84,7 @@ export async function importSessions(store, text) {
     throw new Error("The file is not valid JSON.");
   }
   const incoming = Array.isArray(data) ? data : data?.sessions;
-  const valid = (incoming || []).filter((item) => item && typeof item.progression === "string");
+  const valid = (incoming || []).filter((item) => item && (typeof item.chart === "string" || typeof item.progression === "string"));
   if (valid.length === 0) throw new Error("No sessions found in this file.");
 
   const sessions = valid.map((item) => ({

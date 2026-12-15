@@ -2,9 +2,12 @@
 // Il de-offuscamento segue pianosnake/ireal-reader (MIT, Florin Alexandrescu), a sua volta
 // basato sulle indicazioni di ironss/accompaniser.
 import { getStyle } from "../styles/index.js";
+import { blankBar, blankSection } from "../chart/model.js";
+import { parseChart } from "../chart/parse.js";
+import { serializeChart } from "../chart/serialize.js";
+import { unrollChart } from "../chart/unroll.js";
 
 const MUSIC_PREFIX = "1r34LbKcu7";
-const MAX_SECTIONS = 32;
 
 // qualità del protocollo ufficiale iReal → sigla che il parser dell'app legge giusta
 export const QUALITIES = {
@@ -63,27 +66,61 @@ const TOKEN = new RegExp([
   "(?<skip>.)",
 ].join("|"), "gs");
 
-/** Dal testo di un brano alla sequenza di battute, con ripetizioni e finali già svolti. */
+/**
+ * Dal testo di un brano alle battute, con ritornelli, volte e salti come strutture (non espansi).
+ * Ogni battuta ha il formato delle battute della chart, con gli accordi ancora in notazione iReal.
+ */
 export function parseMusic(music, warnings = new Set()) {
   const text = music.replace(/XyQ/g, "   ").replace(/Kcl/g, "| x ").replace(/LZ/g, " |");
   const bars = [];
   let meter = null;
   let chords = [];
+  let marks = [];
   let cells = 0; // spazi: distinguono una battuta vuota da due barre accostate
   let section = null;
-  let repeat = { start: 0, firstEnding: null, times: 2 };
+  let next = { repeatStart: false, volta: null, meter: null }; // proprietà della prossima battuta
+  let repeatTimes = 2;
+  let codaSeen = 0;
   let skipEmpty = 0; // battute vuote già coperte da una ripetizione
 
-  const lastChord = () => bars.findLast((bar) => bar.chords.length)?.chords.at(-1);
-  const push = (list) => {
-    bars.push({ chords: list, section });
+  const lastChord = () => bars.findLast((bar) => bar.chords.length && !bar.rep)?.chords.findLast((c) => c !== "N.C.");
+  const makeBar = (extra) => {
+    const bar = {
+      chords, rep: 0, section, repeatStart: next.repeatStart, close: "|", times: 2,
+      volta: next.volta, voltaStart: next.volta != null, marks, meter: next.meter, ...extra,
+    };
     section = null;
-  };
-  const close = (barline) => {
-    if (chords.length) push(chords);
-    else if (skipEmpty) skipEmpty -= 1;
-    else if (cells >= 2 && barline === "|" && bars.length) push([lastChord()].filter(Boolean));
+    next = { repeatStart: false, volta: null, meter: null };
     chords = [];
+    marks = [];
+    return bar;
+  };
+  const push = (extra) => bars.push(makeBar(extra));
+  /** Un segno di fine battuta scritto dopo la barra appartiene alla battuta che precede. */
+  const markEnd = (mark) => {
+    if (chords.length || !bars.length) marks.push(mark);
+    else bars.at(-1).marks.push(mark);
+  };
+  const closing = { "}": ":|", "]": "||", Z: "|]" };
+  const close = (kind) => {
+    if (chords.length) push({ close: closing[kind] ?? "|", times: repeatTimes });
+    else if (skipEmpty) skipEmpty -= 1;
+    else if (cells >= 2 && kind === "|" && bars.length) {
+      const again = lastChord();
+      if (again) {
+        chords = [again];
+        push({});
+      }
+    }
+    if (!chords.length) {
+      // la barra segue una battuta già emessa: ne cambia la chiusura
+      const last = bars.at(-1);
+      if (last && kind === "}") {
+        last.close = ":|";
+        last.times = repeatTimes;
+      } else if (last && closing[kind] && last.close === "|") last.close = closing[kind];
+      else if (last && kind === "[" && last.close === "|") last.close = "||";
+    }
     cells = 0;
   };
 
@@ -102,38 +139,53 @@ export function parseMusic(music, warnings = new Set()) {
     } else if (skip === " ") cells += 1;
     else if (mark) section = mark;
     else if (time) {
-      const next = time === "12" ? "12/8" : `${time[0]}/${time[1]}`;
-      if (meter && meter !== next) warnings.add("time signature changes ignored");
-      meter ??= next;
-    } else if (ending) {
-      if (ending === "1") repeat.firstEnding = bars.length;
-    } else if (comment) {
+      const value = time === "12" ? "12/8" : `${time[0]}/${time[1]}`;
+      if (!meter) meter = value;
+      else if (meter !== value) {
+        next.meter = value;
+        meter = value;
+      }
+    } else if (ending) next.volta = Number(ending);
+    else if (comment) {
       const times = comment.match(/(\d+)x/);
-      if (times) repeat.times = Math.min(16, Number(times[1]));
-      if (/d\.[cs]\.|coda|fine/i.test(comment)) warnings.add("D.C./D.S./coda jumps ignored");
+      if (times) repeatTimes = Math.min(16, Number(times[1]));
+      const jump = comment.match(/d\.([cs])\.(?:\s*al\s*(fine|coda))?/i);
+      if (jump) markEnd(`d${jump[1].toLowerCase()}${jump[2] ? jump[2].toLowerCase() : ""}`);
+      else if (/\bfine\b/i.test(comment)) markEnd("fine");
+      else if (/\bcoda\b/i.test(comment)) marks.push("coda");
     } else if (symbol === "x") {
       const previous = bars.at(-1);
-      if (previous) push([...previous.chords]);
+      if (previous) push({ rep: 1, chords: [] });
       skipEmpty = 1;
     } else if (symbol === "r") {
-      bars.slice(-2).forEach((previous) => push([...previous.chords]));
+      if (bars.length >= 2) {
+        push({ rep: 2, repFirst: true, chords: [] });
+        push({ rep: 2, repFirst: false, chords: [] });
+      }
       cells = 0;
       skipEmpty = 2;
-    } else if (symbol === "n") warnings.add("N.C. bars keep the previous chord");
-    else if (symbol) warnings.add("D.C./D.S./coda jumps ignored");
-    else if (bar) {
-      close(bar === "{" || bar === "[" ? bar : "|");
+    } else if (symbol === "n") {
+      chords.push("N.C.");
+      skipEmpty = 0;
+    } else if (symbol === "S") marks.push("segno");
+    else if (symbol === "Q") {
+      // la prima Q è "To Coda" (a fine battuta), la seconda la Coda (a inizio battuta)
+      if (codaSeen === 0) markEnd("tocoda");
+      else marks.push("coda");
+      codaSeen += 1;
+    } else if (bar) {
+      close(bar);
       // dopo "}" gli spazi prima del finale successivo sono solo impaginazione
       skipEmpty = bar === "}" ? 1 : "{[".includes(bar) ? 0 : skipEmpty;
-      if (bar === "{") repeat = { start: bars.length, firstEnding: null, times: 2 };
-      if (bar === "}") {
-        const body = bars.slice(repeat.start, repeat.firstEnding ?? bars.length);
-        for (let i = 1; i < repeat.times; i += 1) body.forEach((b) => bars.push({ ...b, chords: [...b.chords] }));
-        repeat.times = 2;
+      if (bar === "{") {
+        next.repeatStart = true;
+        repeatTimes = 2;
       }
+      if (bar === "}") repeatTimes = 2;
     }
   }
   close("|");
+  if (marks.length && bars.length) bars.at(-1).marks.push(...marks);
   return { bars, meter: meter ?? "4/4" };
 }
 
@@ -162,50 +214,44 @@ function appStyle(description, meter) {
   return STYLE_KEYWORDS.find(([pattern]) => pattern.test(text))?.[1] ?? "swing";
 }
 
-/** Raggruppa le battute in sezioni; sezioni uguali e consecutive diventano ripetizioni. */
-function toSections(bars) {
-  const groups = [];
-  bars.forEach((bar) => {
-    if (!groups.length || bar.section) {
-      const name = { i: "Intro", v: "Verse" }[bar.section] ?? bar.section ?? "A";
-      groups.push({ name, bars: [] });
+const SECTION_NAMES = { i: "Intro", v: "Verse" };
+
+/** Le battute lette da iReal come testo di una chart. */
+function toChartText(bars, warnings) {
+  const model = { sections: [], warnings: [], errors: [] };
+  bars.forEach((source) => {
+    if (!model.sections.length || source.section) {
+      model.sections.push(blankSection(SECTION_NAMES[source.section] ?? source.section ?? "A"));
     }
-    groups.at(-1).bars.push(bar.chords.join("_"));
+    const bar = {
+      ...blankBar(),
+      chords: source.chords.map((symbol) => (symbol === "N.C." ? { sym: "", nc: true, beats: 1 } : { sym: convertChord(symbol, warnings), beats: 1 })),
+      rep: source.rep, repFirst: Boolean(source.repFirst), repeatStart: source.repeatStart,
+      close: source.close, times: source.times, volta: source.volta, voltaStart: source.voltaStart,
+      marks: [...new Set(source.marks)], meter: source.meter,
+    };
+    model.sections.at(-1).bars.push(bar);
   });
-  const sections = [];
-  groups.forEach((group) => {
-    const progression = `| ${group.bars.join(" | ")} |`;
-    const previous = sections.at(-1);
-    if (previous && previous.name === group.name && previous.progression === progression && previous.repeat < 16) {
-      previous.repeat += 1;
-    } else sections.push({ name: group.name, progression, repeat: 1, intensity: 3, fill: true });
-  });
-  if (sections.length > MAX_SECTIONS) {
-    const extra = sections.splice(MAX_SECTIONS - 1);
-    const progression = extra.flatMap((s) => Array(s.repeat).fill(s.progression.slice(1))).join("");
-    sections.push({ ...extra[0], repeat: 1, progression: `|${progression}` });
-  }
-  return sections;
+  const text = serializeChart(model);
+  unrollChart(parseChart(text)).warnings.forEach((warning) => warnings.add(warning));
+  return text;
 }
 
 function toSong({ title, composer, style, key, music, compStyle = "", bpm }, warnings) {
   const { bars, meter } = parseMusic(music, warnings);
-  const filled = bars.filter((bar) => bar.chords.length)
-    .map((bar) => ({ ...bar, chords: bar.chords.map((chord) => convertChord(chord, warnings)) }));
-  if (!filled.length) return null;
-  const sections = toSections(filled);
+  if (!bars.some((bar) => bar.chords.length || bar.rep)) return null;
+  const chart = toChartText(bars, warnings);
   const beatStyle = appStyle(`${compStyle} ${style}`, meter);
   const tempo = Number(bpm) > 0 ? Math.min(260, Math.max(40, Math.round(Number(bpm)))) : getStyle(beatStyle).tempo;
   const tonic = String(key).match(/^[A-G][b#]?/)?.[0];
-  const simple = sections.length === 1 && sections[0].repeat === 1;
   return {
     name: composer && composer !== "Unknown" ? `${title} (${composer})` : title,
     // da fondere con le impostazioni correnti, come i brani inclusi
     settings: {
       chordLength: "1m", intensity: "3", tempoChange: "", modalContext: "",
       instrument: "auto", bassSound: "auto", kit: "auto",
-      progression: sections[0].progression,
-      sections: simple ? [] : sections,
+      chart,
+      formRepeats: "2",
       beatStyle,
       bpm: String(tempo),
       timeSignature: meter,
@@ -268,3 +314,61 @@ export function parseIReal(text) {
   if (!songs.length) throw new Error("No iReal Pro songs found. Export the chart from iReal Pro as HTML, or paste its irealb:// link.");
   return { songs, warnings: [...warnings] };
 }
+
+// ---- export in un link irealbook:// (formato in chiaro, non offuscato)
+
+const FROM_APP = { maj7: "^7", m7: "-7", m: "-", m7b5: "h7", dim: "o", dim7: "o7", aug: "+", maj9: "^9", m9: "-9", m6: "-6", m11: "-11", mmaj7: "-^7" };
+const REVERSE = new Map(Object.entries(QUALITIES).map(([quality, mapped]) => [mapped, quality]).reverse());
+
+function toIRealChord(symbol) {
+  const [, root, quality, bass = ""] = symbol.match(/^([A-G][b#]?)(.*?)(\/[A-G][b#]?)?$/) ?? [];
+  if (!root) return symbol;
+  const fallback = quality.replace(/^maj/, "^").replace(/^m(?!aj)/, "-").replace(/dim/g, "o");
+  return `${root}${FROM_APP[quality] ?? REVERSE.get(quality) ?? fallback}${bass}`;
+}
+
+const IREAL_STYLES = {
+  swing: "Medium Swing", bossa: "Bossa Nova", ballad: "Ballad Swing", samba: "Samba", waltz: "Waltz", funk: "Funk",
+  shuffle: "Blues Shuffle", reggae: "Reggae", disco: "Disco", hiphop: "Hip-Hop", country: "Country", son: "Latin",
+  pop: "Pop", rock: "Rock Pop", slow68: "Slow 12/8",
+};
+const END_TEXT = { fine: "<Fine>", dc: "<D.C.>", dcfine: "<D.C. al Fine>", dccoda: "<D.C. al Coda>", ds: "<D.S.>", dsfine: "<D.S. al Fine>", dscoda: "<D.S. al Coda>" };
+const CLOSE_TOKEN = { "|": "|", "||": "]", "|]": "Z", ":|": "}" };
+
+/** Una chart come link irealbook:// da incollare in iReal Pro. */
+export function exportIReal({ name, composer = "", chart, beatStyle = "swing", endChord = "", timeSignature = "4/4" }) {
+  const model = parseChart(chart);
+  if (model.errors.length) throw new Error("Fix the errors in the chart before exporting it.");
+  let music = "";
+  const all = model.sections.flatMap((section, si) => section.bars.map((bar, bi) => ({ bar, si, bi, section })));
+  all.forEach(({ bar, si, bi, section }, index) => {
+    const previous = all[index - 1]?.bar;
+    if (bar.rep === 2 && !bar.repFirst) return; // il %% è già stato scritto
+    if (index === 0) music += bar.repeatStart ? "{" : "[";
+    else if (bar.repeatStart) music += "{";
+    else if (previous && ["||", "|]"].includes(previous.close)) music += "[";
+    if (bi === 0 && section.label) music += `*${(SECTION_NAMES.Intro === section.label ? "i" : SECTION_NAMES.Verse === section.label ? "v" : section.label[0]).replace(/[^A-Za-z0-9]/g, "A")}`;
+    if (index === 0) music += `T${timeSignature.replace("/", "").padStart(2, "4")}`.replace(/^T(\d)(\d{2})$/, (_m, a, b) => `T${a}${b}`);
+    if (bar.meter) music += `T${bar.meter.replace("/", "")}`;
+    if (bar.voltaStart) music += `N${bar.volta}`;
+    if (bar.marks.includes("segno")) music += "S";
+    if (bar.marks.includes("coda")) music += "Q";
+    if (bar.rep === 1) music += "x ";
+    else if (bar.rep === 2) music += "r|XyQ";
+    else music += `${bar.chords.map((chord) => (chord.nc ? "n" : toIRealChord(chord.sym))).join(" ")} `;
+    if (bar.marks.includes("tocoda")) music += "Q";
+    bar.marks.forEach((mark) => { if (END_TEXT[mark]) music += END_TEXT[mark]; });
+    const last = index === all.length - 1;
+    const closing = all[index + (bar.rep === 2 ? 1 : 0)]?.bar.close ?? bar.close;
+    if (closing === ":|" && bar.times > 2) music += `<${bar.times}x>`;
+    music += CLOSE_TOKEN[last && closing === "|" ? "|]" : closing];
+  });
+  const first = chordSymbolsOf(model)[0] ?? "C";
+  const tonicSource = endChord || first;
+  const tonic = tonicSource.match(/^[A-G][b#]?/)?.[0] ?? "C";
+  const key = `${tonic}${/^[A-G][b#]?m(?!aj)/.test(tonicSource) ? "-" : ""}`;
+  const clean = (text) => String(text).replace(/=/g, "-");
+  return `irealbook://${encodeURIComponent([clean(name), clean(composer || "Unknown"), IREAL_STYLES[beatStyle] ?? "Medium Swing", key, "n", music].join("="))}`;
+}
+
+const chordSymbolsOf = (model) => model.sections.flatMap((s) => s.bars.flatMap((b) => b.chords.filter((c) => !c.nc).map((c) => c.sym)));

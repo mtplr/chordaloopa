@@ -149,6 +149,28 @@ function voicings(song, slots) {
 }
 
 /**
+ * N.C., hit (`C!`) e anticipo (`>C`): rimodellano gli eventi di accompagnamento della battuta.
+ * La batteria non cambia mai.
+ */
+function shapeEvents(events, slots) {
+  if (!slots.some(({ chord }) => chord.nc || chord.hit || chord.push)) return events;
+  const slotAt = (time) => slots.find((slot) => time >= slot.time - 0.05 && time < slot.time + slot.dur - EPSILON);
+  return events.flatMap((event) => {
+    if (!["comp", "pad", "bass"].includes(event.track)) return [event];
+    const slot = slotAt(event.time);
+    if (!slot) return [event];
+    const { nc, hit, push } = slot.chord;
+    const first = event.time - slot.time < 0.05;
+    if (nc) return [];
+    if (hit) return first ? [{ ...event, dur: Math.min(event.dur, 0.4) }] : [];
+    if (push && first && event.track !== "pad" && slot.time >= 0.5) {
+      return [{ ...event, time: Math.max(0, event.time - 0.5), dur: event.dur + 0.5 }];
+    }
+    return [event];
+  });
+}
+
+/**
  * @param song {progression, chordLength, timeSignature:[n,d], style, swingAmount, voicingMode,
  *              transpose, bass, seed, intensity, humanize}
  * @param options.length durata totale in quarti (default: un giro di accordi)
@@ -189,5 +211,5 @@ export function buildEvents(song, { length = cycleQuarters(song), accent, fillAt
   }
 
   events.push(...drumEvents(style, song, length, { accent, fillAtEnd }));
-  return events.sort((a, b) => a.time - b.time || (b.track === "chord") - (a.track === "chord"));
+  return shapeEvents(events, slots).sort((a, b) => a.time - b.time || (b.track === "chord") - (a.track === "chord"));
 }

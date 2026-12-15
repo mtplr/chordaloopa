@@ -1,10 +1,14 @@
 // Pannello "Library": salva, carica, duplica, elimina, importa ed esporta i preset.
 import { addSession, addSessions, deleteSession, exportSessions, importSessions, readSessions } from "../storage/sessions.js";
 import { BUILTIN_SONGS, songSettings } from "../storage/songs.js";
-import { parseIReal } from "../storage/ireal.js";
+import { exportIReal, parseIReal } from "../storage/ireal.js";
+import { copyText } from "./clipboard.js";
 import { getStyle } from "../styles/index.js";
 import { openSessionStore } from "./session-store.js";
 import { toast } from "./toast.js";
+
+/** Le prime battute di una chart, su una riga. */
+const summary = (chart) => String(chart ?? "").replace(/\s+/g, " ").slice(0, 70);
 
 function button(label, className, onClick) {
   const element = document.createElement("button");
@@ -106,13 +110,21 @@ export function initLibrary({ getSettings, loadSettings, download }) {
       list.appendChild(empty);
     }
     sessions.forEach((session) => {
-      list.appendChild(row(session.name, `${session.progression} · ${session.bpm} BPM · ${session.beatStyle}`, [
+      list.appendChild(row(session.name, `${summary(session.chart)} · ${session.bpm} BPM · ${session.beatStyle}`, [
         button("Load", "small-btn", () => load(session, session.name)),
         button("Duplicate", "secondary small-btn", async () => {
           try {
             await addSession(await opened, `${session.name} (copy)`, session);
             await refresh();
             toast(`Duplicated “${session.name}”`);
+          } catch (error) {
+            fail(error);
+          }
+        }),
+        button("iReal link", "secondary small-btn", async () => {
+          try {
+            await copyText(exportIReal({ ...session }));
+            toast(`iReal Pro link for “${session.name}” copied ✓`);
           } catch (error) {
             fail(error);
           }

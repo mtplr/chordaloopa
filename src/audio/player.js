@@ -74,17 +74,20 @@ export function schedule(song, { onChord, onCycle, getPractice }) {
   part.start(toTicks(offset));
 }
 
-export function start(song, bpm, handlers, { countIn = false } = {}) {
+export function start(song, bpm, handlers, { countIn = false, countBars = 1 } = {}) {
   stop();
   pass = -1;
   ensureRig();
   Tone.Transport.PPQ = PPQ;
   Tone.Transport.bpm.value = bpm;
-  offset = countIn ? barQuarters(song.timeSignature) : 0;
+  const bar = barQuarters(song.timeSignature);
+  offset = countIn ? bar * countBars : 0;
   if (countIn) {
-    countInEvents(song.timeSignature).forEach((event) => {
-      Tone.Transport.scheduleOnce((time) => rig.play(event, time, toTicks(event.dur), { kit: "electronic" }), toTicks(event.time));
-    });
+    for (let count = 0; count < countBars; count += 1) {
+      countInEvents(song.timeSignature).forEach((event) => {
+        Tone.Transport.scheduleOnce((time) => rig.play(event, time, toTicks(event.dur), { kit: "electronic" }), toTicks(event.time + count * bar));
+      });
+    }
   }
   schedule(song, handlers);
   Tone.Transport.start("+0.05");

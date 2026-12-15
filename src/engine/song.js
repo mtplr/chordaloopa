@@ -22,12 +22,13 @@ function endingEvents(song, firstSection, start) {
  * @param song come per buildEvents, più `sections`: [{name, progression, repeat, intensity, fill}]
  * @param options.cycles ripetizioni dell'intero brano (default: il loop di riproduzione)
  * @param options.ending aggiunge il finale (export)
- * @returns {events, length, sections: [{name, progression, start, end}]}
+ * @returns {events, length, sections: [{name, progression, start, end}], meters: [{time, timeSignature}]}
  */
 export function buildTimeline(song, { cycles, ending = false } = {}) {
   const parts = song.sections?.length ? song.sections : null;
   let events = [];
   const sections = [];
+  const meters = [];
   let length = 0;
 
   if (!parts) {
@@ -37,21 +38,27 @@ export function buildTimeline(song, { cycles, ending = false } = {}) {
   } else {
     for (let pass = 0; pass < (cycles ?? 1); pass += 1) {
       parts.forEach((part, index) => {
+        const ownStyle = part.style && part.style !== song.style;
         const partSong = {
           ...song,
           progression: part.progression,
           intensity: part.intensity ?? song.intensity,
           seed: song.seed + index * 101,
+          timeSignature: part.timeSignature ?? song.timeSignature,
+          style: part.style ?? song.style,
+          // la bozza del sequencer vale solo per lo stile che si sta modificando
+          styleDef: ownStyle ? undefined : song.styleDef,
         };
         const repeat = Math.max(1, Number(part.repeat) || 1);
         const raw = cycleQuarters(partSong) * repeat;
         // le sezioni finiscono sempre sulla battuta
-        const bar = barQuarters(song.timeSignature);
+        const bar = barQuarters(partSong.timeSignature);
         const partLength = Math.ceil(raw / bar - 1e-9) * bar;
         const offset = length;
         events.push(...buildEvents(partSong, { length: partLength, accent: true, fillAtEnd: part.fill !== false })
           .map((event) => ({ ...event, time: event.time + offset, sectionIndex: index })));
         sections[index] ??= { name: part.name, progression: part.progression, start: offset, end: offset + partLength };
+        if (pass === 0) meters.push({ time: offset, timeSignature: partSong.timeSignature });
         length += partLength;
       });
     }
@@ -65,13 +72,13 @@ export function buildTimeline(song, { cycles, ending = false } = {}) {
     events.push(...endingEvents(song, first, length).map((event) => ({ ...event, sectionIndex: 0 })));
     length += barQuarters(song.timeSignature);
   }
-  return { events, length, sections };
+  return { events, length, sections, meters };
 }
 
 /** Opzioni per gli export: un brano suona una volta, il loop `repeats` volte; finale se previsto. */
 export function exportOptions(song, repeats) {
   const isSong = Boolean(song.sections?.length);
-  return { cycles: isSong ? 1 : repeats, ending: isSong || Boolean(song.endChord) };
+  return { cycles: isSong ? Math.max(1, Number(song.formRepeats) || 1) : repeats, ending: isSong || Boolean(song.endChord) };
 }
 
 /** Una battuta di click prima dell'attacco. */
