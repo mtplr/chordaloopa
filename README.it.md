@@ -16,6 +16,7 @@ Di [Matteo Paolieri](https://matteopaolieri.com).
 - Accordi scritti per sigla (anche `G-7`, `CΔ7`, `Bø`, `C^7`) o in numeri romani (`ii V7 Imaj7 @Bb`), generatore e riarmonizzatore
 - Editor a griglia per creare i tuoi stili
 - Pratica: conteggio (1 o 2 battute), speed trainer, 12 tonalità, battute mute, accordi nascosti, **loop delle sole battute selezionate**
+- **Analisi armonica** (Harmony): tonalità di ogni sezione in colori pastello, numeri romani per funzione, ii–V–I, dominanti secondarie e sostituzioni di tritono con frecce verso l'accordo che risolvono; scale consigliate per accordo e manico di chitarra a 12 tasti
 - Diagramma di pianoforte e chitarra per l'accordo in corso; accordi anche in numeri romani
 - **Setlist** che suonano un brano dopo l'altro, **stampa / PDF**, sessioni in cartelle
 - Export MP3, WAV e MIDI multitraccia; libreria sessioni; installabile come app

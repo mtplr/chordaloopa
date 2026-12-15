@@ -43,6 +43,12 @@ test("different rows: exits right with a chevron, re-enters from the left, never
   assert.deepEqual(into.headPoints[0], [to.left - 1, to.top + 2]);
 });
 
+test("the entry never doubles back on itself, even for a chord at the left edge", () => {
+  const [, into] = arrowPaths(symbol(700, 50, 30), symbol(20, 150, 130), edges);
+  const xs = into.points.map(([x]) => x);
+  assert.ok(xs.every((x, i) => i === 0 || x >= xs[i - 1]), "x never decreases along the curve");
+});
+
 test("an exit control point never overshoots the grid edge", () => {
   const [out] = arrowPaths(symbol(770, 50, 30), symbol(10, 150, 130), edges);
   assert.ok(out.points[2][0] <= edges.right);

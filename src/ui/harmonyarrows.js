@@ -38,9 +38,11 @@ export function arrowPaths(from, to, { left, right }) {
     return [{ head: "full", points: [[sx, sy], [sx, lane], control(lane), [ex, ey]], headPoints: landing.points }];
   }
   const chevron = [[right - 6, from.lane - 4], [right, from.lane], [right - 6, from.lane + 4]];
+  const enter = control(to.lane);
+  enter[0] = Math.max(enter[0], left); // vicino al bordo sinistro la curva non torna indietro
   return [
     { head: "open", points: [[sx, sy], [sx, from.lane], [Math.min(sx + 24, right), from.lane], [right, from.lane]], headPoints: chevron },
-    { head: "full", points: [[left, to.lane], [left + Math.max(24, (ex - left) / 2), to.lane], control(to.lane), [ex, ey]], headPoints: landing.points },
+    { head: "full", points: [[left, to.lane], [left + (enter[0] - left) * 0.7, to.lane], enter, [ex, ey]], headPoints: landing.points },
   ];
 }
 

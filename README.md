@@ -34,6 +34,7 @@ For improvisation, ear training and practice. No account, no backend, works offl
 - Loop only the bars you select, with the band following the chart
 - Piano and guitar diagram of the current chord, chords shown as roman numerals
 - Cycle through all 12 keys, random silent bars, ear training with hidden chords
+- **Harmony analysis**: the key of each section tinted in pastel colours, roman numerals by function, ii–V–I brackets, secondary dominants and tritone substitutions with arrows to where they resolve
 - Every chord spelled out under its symbol, 3rd and 5th highlighted; optional scale suggestions
 - Chart written for transposing instruments (B♭, E♭, A) while the band stays in concert pitch
 
@@ -79,9 +80,13 @@ The tabs next to the chart hold the rest: **Sound** (instruments and mixer), **G
 
 ## Transposing instruments
 
+## Scales and harmony
+
 **Scales** shows, under each chord, the notes of its scale (chord tones coloured, avoid notes struck through) and a panel below the chart lets you pick another scale for that chord (Dorian, Altered, Harmonic minor…); `,` and `.` cycle through them. The choice is saved with the session, and the piano diagram tints the scale notes.
 
 **Harmony** analyses the chart: the key of each section, a roman numeral under every chord coloured by function (tonic, subdominant, dominant), secondary dominants (V7/ii), tritone substitutions, borrowed chords and ii–V–I brackets, plus a summary. Each key area tints its bars in its own pastel colour, with a label where the key changes. Arrows (switch them off with **Arrows**) point from each secondary dominant or tritone substitution to the chord it resolves to. Modal passages (a long vamp, or keys that wander without dominants) are read as modes ("D dorian"), and you can force the key from the menu or with `key=` on a section. **Print recap** prints the chart with the analysis in colour (arrows become a → mark). With **Diagram** on, the guitar neck shows the chord and scale notes over 12 frets. The analysis uses [tonal](https://github.com/tonaljs/tonal) (MIT, in `vendor/`) and loads only the first time you switch it on.
+
+![Harmony analysis: key areas in pastel colours, roman numerals, ii–V–I brackets and resolution arrows](docs/harmony.png)
 
 The **Key** button above the chart cycles through `C`, `Bb`, `Eb` and `A`. It rewrites what you read (chords, notes and scales) for your instrument: trumpet and tenor sax in `Bb`, alto and baritone sax in `Eb`, clarinet in `A`. The sound, the progression you typed and the exports stay in concert pitch. To transpose the music itself use `+` and `-`.
 
