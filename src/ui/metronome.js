@@ -39,14 +39,13 @@ export function initMetronome({ settings, save, songTempo, beforeStart, onToggle
     dots.firstElementChild?.classList.toggle("accented", values.accent);
   }
 
-  /** Applica, salva e, se c'è un messaggio, lo conferma. */
-  function change(patch, message) {
+  /** Applica e salva. */
+  function change(patch) {
     values = normalizeMetronome({ ...values, ...patch });
     settings.metronome = values;
     if (click.isRunning()) click.update(values);
     render();
     save();
-    if (message) toast(message);
   }
 
   function animate() {
@@ -62,7 +61,7 @@ export function initMetronome({ settings, save, songTempo, beforeStart, onToggle
     frame = click.isRunning() ? requestAnimationFrame(animate) : 0;
   }
 
-  function stop({ silent = false } = {}) {
+  function stop() {
     if (!click.isRunning()) return false;
     click.stop();
     cancelAnimationFrame(frame);
@@ -73,7 +72,6 @@ export function initMetronome({ settings, save, songTempo, beforeStart, onToggle
     setKeepAwake("metronome", false);
     render();
     onToggle(false);
-    if (!silent) toast("Metronome stopped.");
     return true;
   }
 
@@ -84,37 +82,27 @@ export function initMetronome({ settings, save, songTempo, beforeStart, onToggle
     render();
     onToggle(true);
     animate();
-    toast(`Metronome started: ${values.bpm} BPM ✓`);
   }
 
   toggle.addEventListener("click", () => (click.isRunning() ? stop() : start()));
-  el("metroDown").addEventListener("click", () => change({ bpm: values.bpm - 1 }, `Metronome: ${values.bpm - 1 < minBpm ? minBpm : values.bpm - 1} BPM.`));
-  el("metroUp").addEventListener("click", () => change({ bpm: values.bpm + 1 }, `Metronome: ${values.bpm + 1 > maxBpm ? maxBpm : values.bpm + 1} BPM.`));
+  el("metroDown").addEventListener("click", () => change({ bpm: values.bpm - 1 }));
+  el("metroUp").addEventListener("click", () => change({ bpm: values.bpm + 1 }));
   slider.addEventListener("input", () => change({ bpm: slider.value }));
-  slider.addEventListener("change", () => toast(`Metronome: ${values.bpm} BPM.`));
-  bpm.addEventListener("change", () => {
-    change({ bpm: bpm.value || values.bpm });
-    toast(`Metronome: ${values.bpm} BPM.`);
-  });
-  beats.addEventListener("change", () => change({ beats: beats.value }, `${beats.value} beats per bar.`));
-  subdivision.addEventListener("change", () => change({ subdivision: subdivision.value }, `Subdivision: ${labels[subdivision.value].toLowerCase()}.`));
-  accent.addEventListener("change", () => change({ accent: accent.checked }, accent.checked ? "Accent on the first beat." : "Accent off."));
+  bpm.addEventListener("change", () => change({ bpm: bpm.value || values.bpm }));
+  beats.addEventListener("change", () => change({ beats: beats.value }));
+  subdivision.addEventListener("change", () => change({ subdivision: subdivision.value }));
+  accent.addEventListener("change", () => change({ accent: accent.checked }));
   el("metroFromSong").addEventListener("click", () => {
     const song = songTempo();
-    change(song, song.clamped
-      ? `The song tempo is out of range: set to ${song.bpm} BPM.`
-      : `Song tempo: ${song.bpm} BPM, ${song.beats} beats.`);
+    change(song);
+    // l'unico avviso che serve: il valore mostrato non è quello del brano
+    if (song.clamped) toast(`The song tempo is out of range: set to ${song.bpm} BPM.`, { error: true });
   });
   tap.addEventListener("click", () => {
     const now = performance.now();
     if (taps.length && now - taps[taps.length - 1] > 2200) taps = [];
     taps = [...taps.slice(-5), now];
-    if (taps.length < 2) {
-      toast("Keep tapping the pulse.");
-      return;
-    }
-    const average = (now - taps[0]) / (taps.length - 1);
-    change({ bpm: 60000 / average }, `Tap tempo: ${Math.min(maxBpm, Math.max(minBpm, Math.round(60000 / average)))} BPM.`);
+    if (taps.length > 1) change({ bpm: (60000 * (taps.length - 1)) / (now - taps[0]) });
   });
 
   /** Finché non è stato toccato, segue il tempo del brano. */

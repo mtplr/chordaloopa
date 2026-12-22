@@ -62,7 +62,6 @@ export function initTuner({ settings, save }) {
       button.addEventListener("click", () => {
         locked = locked === i ? null : i;
         renderStrings();
-        toast(locked === null ? "String detection: automatic." : `Tuning the ${noteName(midi)} string.`);
       });
       return button;
     }));
@@ -126,7 +125,6 @@ export function initTuner({ settings, save }) {
       }
       mic = opened;
       hint.textContent = "Play a note.";
-      toast("Tuner on: listening ✓");
       listen();
     } catch (error) {
       if (current !== session) return;
@@ -145,23 +143,22 @@ export function initTuner({ settings, save }) {
     idle();
   }
 
-  function changed(message) {
+  function changed() {
     history = [];
     a4Value.textContent = `${settings.a4} Hz`;
     idle();
     save();
-    toast(message);
   }
 
   select.addEventListener("change", () => {
     settings.instrument = select.value;
     locked = null;
     renderStrings();
-    changed(`Tuner set for ${TUNER_INSTRUMENTS[settings.instrument].label}.`);
+    changed();
   });
   [["tunerA4Down", -1], ["tunerA4Up", 1]].forEach(([id, step]) => el(id).addEventListener("click", () => {
     settings.a4 = Math.max(A4_RANGE[0], Math.min(A4_RANGE[1], settings.a4 + step));
-    changed(`Reference A4 = ${settings.a4} Hz.`);
+    changed();
   }));
   document.addEventListener("visibilitychange", () => {
     if (mic && !document.hidden) void mic.resume();

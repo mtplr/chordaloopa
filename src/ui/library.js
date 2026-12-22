@@ -86,7 +86,6 @@ export function initLibrary({ getSettings, loadSettings, download, playSetlist, 
   function load(settings, label) {
     loadSettings({ ...settings, name: label });
     dialog.close();
-    toast(`Loaded “${label}”`);
   }
 
   function renderSongs() {

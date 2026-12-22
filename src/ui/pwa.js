@@ -45,7 +45,6 @@ function initInstallButton(button) {
   });
   window.addEventListener("appinstalled", () => {
     button.hidden = true;
-    toast("Chordaloopa installed ✓");
   });
 }
 

@@ -86,19 +86,16 @@ export function initSequencer({ getStyleId, onDraft, onSaved, download }) {
     const inst = event.target.value;
     draft.drums[variation][inst] = ".".repeat(draft.grid);
     changed();
-    toast(`Added ${inst}`);
   });
   $("seqBass").addEventListener("change", (event) => {
     draft.bassLine = event.target.value;
     draft = { ...normalizeStyle(draft), id: draft.id, custom: draft.custom };
     changed();
-    toast("Bass line updated ✓");
   });
   $("seqComp").addEventListener("change", (event) => {
     draft.compLine = event.target.value;
     draft = { ...normalizeStyle(draft), id: draft.id, custom: draft.custom };
     changed();
-    toast("Chord rhythm updated ✓");
   });
   $("seqSave").addEventListener("click", () => {
     const name = $("seqName").value.trim() || "My style";

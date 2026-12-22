@@ -2,7 +2,6 @@
 import { readToolSettings, writeToolSettings } from "../storage/tools.js";
 import { initMetronome } from "./metronome.js";
 import { setKeepAwake } from "./pwa.js";
-import { toast } from "./toast.js";
 import { initTuner } from "./tuner.js";
 
 /** @returns {{onLoopStart: () => void}} da chiamare quando parte il loop. */
@@ -22,7 +21,7 @@ export function initTools({ songTempo, stopLoop }) {
     save,
     songTempo,
     beforeStart: () => {
-      if (stopLoop()) toast("Loop stopped: the metronome has its own tempo.");
+      stopLoop();
       if (open === "tuner") hide();
     },
     onToggle: (running) => tools.metronome.button.classList.toggle("running", running),
@@ -36,7 +35,6 @@ export function initTools({ songTempo, stopLoop }) {
     if (open === "tuner") {
       tuner.close();
       setKeepAwake("tuner", false);
-      toast("Tuner off: microphone released.");
     }
     open = null;
   }
@@ -49,9 +47,8 @@ export function initTools({ songTempo, stopLoop }) {
     if (name === "metronome") metronome.refresh();
     if (name === "tuner") {
       // il microfono sentirebbe anche loop e click
-      const loop = stopLoop();
-      const beat = metronome.stop({ silent: true });
-      if (loop || beat) toast(`${loop ? "Loop" : "Metronome"} stopped so the tuner hears only you.`);
+      stopLoop();
+      metronome.stop();
       setKeepAwake("tuner", true);
       void tuner.open();
     }
@@ -68,7 +65,7 @@ export function initTools({ songTempo, stopLoop }) {
 
   return {
     onLoopStart() {
-      metronome.stop({ silent: false });
+      metronome.stop();
       if (open === "tuner") hide();
     },
   };

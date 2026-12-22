@@ -63,6 +63,99 @@ a.midi-download {
   min-width: 0;
 }
 
+/* menu a tendina in tema: freccia ambra al posto di quella di sistema */
+select {
+  appearance: none;
+  cursor: pointer;
+  font-weight: 500;
+  padding-right: 34px;
+  background: #0b1426 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23ffb703' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center / 12px 8px;
+  transition: border-color 150ms;
+}
+
+select:hover:not(:disabled) {
+  border-color: rgba(255, 183, 3, 0.55);
+}
+
+option,
+optgroup {
+  background: var(--panel);
+  color: var(--text);
+}
+
+/* dove il browser lo permette (Chrome, Edge) anche l'elenco aperto segue il tema */
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  select {
+    align-items: center;
+    min-height: 0;
+    line-height: normal;
+    padding-right: 12px;
+    background-image: none;
+  }
+
+  select::picker-icon {
+    content: "";
+    width: 12px;
+    height: 8px;
+    margin-left: auto;
+    background: var(--accent);
+    clip-path: polygon(0 0, 16% 0, 50% 68%, 84% 0, 100% 0, 50% 100%);
+    transition: rotate 150ms;
+  }
+
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  select::picker(select) {
+    margin-block: 6px;
+    padding: 6px;
+    max-height: min(420px, 60vh);
+    overflow-y: auto;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid rgba(230, 237, 248, 0.2);
+    border-radius: 14px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+  }
+
+  optgroup {
+    color: var(--accent);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  option {
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: none;
+    color: var(--text);
+    font-size: 0.95rem;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  option::checkmark {
+    color: var(--accent);
+  }
+
+  option:hover,
+  option:focus-visible {
+    background: rgba(255, 183, 3, 0.14);
+  }
+
+  option:checked {
+    background: rgba(255, 183, 3, 0.22);
+  }
+}
+
 textarea {
   width: 100%;
   resize: vertical;
@@ -185,6 +278,11 @@ button:disabled {
 
 #timeSignature {
   width: 64px;
+}
+
+/* larghezza fissa: non deve cambiare con lo stile scelto */
+#beatStyle {
+  width: 190px;
 }
 
 #tapValue {
@@ -1684,8 +1782,16 @@ button.string-chip.in-tune {
   font-size: 0.75rem;
 }
 
+/* senza freccette (ci sono già − e +): rubano spazio e tagliano le tre cifre */
+#metroBpm::-webkit-inner-spin-button,
+#metroBpm::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
 #metroBpm {
-  width: 130px;
+  appearance: textfield;
+  width: 5ch;
   text-align: center;
   border: 0;
   background: none;

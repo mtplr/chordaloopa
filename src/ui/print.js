@@ -3,7 +3,6 @@ import { parseChart } from "../chart/parse.js";
 import { getStyle } from "../styles/index.js";
 import { renderGrid } from "./chartview.js";
 import { buildHarmonySummary } from "./harmonysummary.js";
-import { toast } from "./toast.js";
 
 /** @param entries [{name, settings}] una pagina per brano */
 export function printCharts(entries, { analyze = null } = {}) {
@@ -44,6 +43,5 @@ export function printCharts(entries, { analyze = null } = {}) {
     document.body.classList.remove("printing");
   };
   window.addEventListener("afterprint", done, { once: true });
-  toast(`Opening the print dialog (${entries.length} page${entries.length === 1 ? "" : "s"}): choose “Save as PDF” for a file.`);
   setTimeout(() => window.print(), 50);
 }

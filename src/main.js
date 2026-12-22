@@ -321,7 +321,6 @@ function renderHarmonyPanel(mapSymbol = (symbol) => symbol) {
   print.textContent = "Print recap";
   print.addEventListener("click", () => {
     printCharts([{ name: state.songName, settings: collectSettings() }], { analyze: harmonyModule.analyzeChart });
-    toast("Recap ready to print ✓");
   });
   const arrows = document.createElement("button");
   arrows.type = "button";
@@ -330,7 +329,6 @@ function renderHarmonyPanel(mapSymbol = (symbol) => symbol) {
   arrows.title = "Arrows from secondary dominants and tritone substitutions to the chord they resolve to";
   arrows.addEventListener("click", () => {
     state.arrows = !state.arrows;
-    toast(state.arrows ? "Arrows on ✓" : "Arrows off.");
     render();
     drawHarmonyArrows();
   });
@@ -340,7 +338,6 @@ function renderHarmonyPanel(mapSymbol = (symbol) => symbol) {
   choice.value = state.harmonyKey;
   choice.addEventListener("change", () => {
     state.harmonyKey = choice.value;
-    toast(choice.value ? `Analysis in ${choice.value} ✓` : "Key detected automatically.");
     render();
   });
   const row = document.createElement("div");
@@ -352,14 +349,13 @@ function renderHarmonyPanel(mapSymbol = (symbol) => symbol) {
 async function toggleHarmony() {
   if (state.harmony) {
     state.harmony = false;
-    toast("Harmony off.");
   } else {
     try {
       harmonyModule ??= await import("./theory/harmony.js");
       state.harmony = true;
       harmonyCache = null;
       ui.harmonyPanel.dataset.key = "";
-      toast(currentHarmony() ? "Harmony on ✓" : "Harmony: unable to analyse this chart.", { error: !currentHarmony() });
+      if (!currentHarmony()) toast("Harmony: unable to analyse this chart.", { error: true });
     } catch (error) {
       console.error(error);
       toast("Harmony could not be loaded.", { error: true });
@@ -395,7 +391,6 @@ const scaleChoicesFor = (chord) => {
 
 function chooseScale(symbol, name) {
   state.scaleChoices[symbol] = name;
-  toast(`${symbol}: ${name} ✓`);
   render();
 }
 
@@ -589,7 +584,6 @@ function playSetlist(name, queue) {
   state.setlist = { name, queue, index: 0, laps: 0 };
   stop({ keepSetlist: true });
   loadSession({ ...queue[0].settings, name: queue[0].name });
-  toast(`Setlist “${name}”: ${queue.length} song${queue.length === 1 ? "" : "s"}, ${ui.formRepeats.value}x each ✓`);
   void start();
 }
 
@@ -753,7 +747,6 @@ function replaceChart(text, message, { remember = true } = {}) {
   updateControls();
   attempt(() => {
     refreshProgression(message);
-    toast(message);
     restartIfPlaying();
   }, "Invalid chart.");
 }
@@ -782,7 +775,6 @@ function transposeProgression(semitones) {
     updateControls();
     refreshProgression();
     setStatus(message);
-    toast(message);
     restartIfPlaying();
   }, "Unable to transpose the chart.");
 }
@@ -796,7 +788,6 @@ function undoTranspose() {
   updateControls();
   attempt(() => {
     refreshProgression("Change undone.");
-    toast("Change undone.");
     restartIfPlaying();
   }, "Unable to undo.");
 }
@@ -1037,7 +1028,6 @@ onChange(ui.beatStyle, () => {
   const style = getStyle(ui.beatStyle.value);
   if (style.meter && !styleFitsMeter(style.id, attemptMeter())) {
     ui.timeSignature.value = style.meter;
-    toast(`Time signature set to ${style.meter} for ${style.name}.`);
   }
   updateControls();
   sequencer.load();
@@ -1069,7 +1059,7 @@ ui.timeSignature.addEventListener("blur", () => {
     setStatus("Time signature is valid.");
   }, "Invalid time signature.");
 });
-onChange(ui.chordLength, () => { toast(`Bar length: ${ui.chordLength.selectedOptions[0].textContent}`); restartIfPlaying(); });
+onChange(ui.chordLength, () => restartIfPlaying());
 onChange(ui.voicingMode, () => {
   if (!reschedule()) setStatus(`Voicing set to ${ui.voicingMode.value}.`);
 });
@@ -1089,7 +1079,6 @@ onChange(ui.endChord, () => {
     if (value) parseProgression(value);
     const message = value ? `Exports end on ${value}.` : "Exports end on the first chord.";
     setStatus(message);
-    toast(message);
   }, "Invalid ending chord.");
 });
 let valueOnFocus = "";
@@ -1136,7 +1125,6 @@ function cycleViewKey() {
   render();
   const message = state.viewKey === "C" ? "Chart in concert pitch." : `Chart written for ${state.viewKey} instruments.`;
   setStatus(message);
-  toast(message);
 }
 onClick(ui.viewKeyBtn, cycleViewKey);
 
@@ -1223,7 +1211,6 @@ editor = initChartEditor({
     attempt(() => {
       if (drag) {
         setLoop(positions);
-        toast(`Looping ${state.loopOrder.length} bar${state.loopOrder.length === 1 ? "" : "s"} ✓`);
         refreshProgression();
         updateLoopButton();
         state.startFrom = null;
@@ -1233,7 +1220,6 @@ editor = initChartEditor({
         const [first] = positions;
         if (state.loopOrder) {
           state.loopOrder = null;
-          toast("Loop off: the whole chart plays.");
         }
         updateLoopButton();
         refreshProgression();
@@ -1276,10 +1262,8 @@ function toggleLoop() {
   attempt(() => {
     if (state.loopOrder) {
       state.loopOrder = null;
-      toast("Loop off: the whole chart plays.");
     } else {
       setLoop(state.selection);
-      toast(`Looping ${state.loopOrder.length} bar${state.loopOrder.length === 1 ? "" : "s"} ✓`);
     }
     updateLoopButton();
     refreshProgression();
@@ -1293,7 +1277,6 @@ function toggleEdit() {
   updateControls();
   const message = editor.isEditing() ? "Edit mode: click, drag, double-click or type on the grid." : "Edit mode off.";
   setStatus(message);
-  toast(message);
   if (editor.isEditing()) ui.chartGrid.focus({ preventScroll: true });
 }
 
@@ -1304,31 +1287,26 @@ onClick(ui.diagramBtn, () => {
   diagram.show(state.diagram);
   updateControls();
   render();
-  toast(state.diagram ? "Chord diagrams on." : "Chord diagrams off.");
 });
 onClick(ui.romanBtn, () => {
   state.roman = !state.roman;
   updateControls();
   render();
-  toast(state.roman ? "Chords shown as roman numerals (relative to the ending chord, or the first chord)." : "Chord symbols shown.");
 });
 onClick(ui.styleBtn, () => {
   state.chordStyle = state.chordStyle === "ireal" ? "text" : "ireal";
   updateControls();
   render();
-  toast(state.chordStyle === "ireal" ? "Lead-sheet symbols (Δ − ø)." : "Text symbols.");
 });
 onChange(ui.formRepeats, () => {
   render();
   const message = `Exports play the song ${ui.formRepeats.value}x.`;
   setStatus(message);
-  toast(message);
 });
 onChange(ui.playTranspose, () => {
   const semitones = Number(ui.playTranspose.value);
   const message = semitones ? `Audio transposed ${semitones > 0 ? "+" : ""}${semitones}; the chart stays as written.` : "Audio in the written key.";
   setStatus(message);
-  toast(message);
   restartIfPlaying();
 });
 onChange(ui.countBars, () => setStatus(`Count-in: ${ui.countBars.value} bar${ui.countBars.value === "1" ? "" : "s"}.`));

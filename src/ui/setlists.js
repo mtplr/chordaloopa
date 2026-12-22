@@ -142,7 +142,6 @@ export function initSetlists({ store, resolve, play, print }) {
         try {
           await moveInSetlist(await store, setlist.id, from, index);
           await refresh();
-          toast("Song moved ✓");
         } catch (error) {
           fail(error);
         }

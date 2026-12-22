@@ -91,7 +91,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
   }
 
   /** Esegue una modifica: `change(model)` ritorna la nuova selezione (o null se non ha fatto nulla). */
-  function commit(change, message) {
+  function commit(change) {
     const model = readModel();
     if (!model) return false;
     const before = textarea.value;
@@ -106,7 +106,6 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
     textarea.value = text;
     onChange();
     select(next ?? []);
-    if (message) toast(message);
     return true;
   }
 
@@ -117,7 +116,6 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
     textarea.value = previous;
     onChange();
     select([]);
-    toast("Undone ✓");
   }
 
   function redo() {
@@ -127,7 +125,6 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
     textarea.value = next;
     onChange();
     select([]);
-    toast("Redone ✓");
   }
 
   const bars = () => [...grid.querySelectorAll(".bar:not(.shadow)")].map((node) => ({ si: Number(node.dataset.si), bi: Number(node.dataset.bi) }));
@@ -182,7 +179,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
       input.remove();
       node.classList.remove("editing");
       if (!apply || !text) return;
-      const changed = commit((next) => (editBarText(next, position, text) ? [position] : null), "Bar updated ✓");
+      const changed = commit((next) => (editBarText(next, position, text) ? [position] : null));
       if (!changed && parseChart(`| ${text} |`).errors.length) toast(`“${text}” is not a valid bar.`, { error: true });
     };
     input.addEventListener("keydown", (event) => {
@@ -312,7 +309,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
     commit((model) => {
       const at = insertionPoint(model, target);
       return copy ? copyBars(model, moving, at) : moveBars(model, moving, at);
-    }, copy ? `Copied ${moving.length} bar${moving.length === 1 ? "" : "s"} ✓` : `Moved ${moving.length} bar${moving.length === 1 ? "" : "s"} ✓`);
+    });
   }
 
   function dropSection(payload, target) {
@@ -321,12 +318,12 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
     commit((model) => {
       moveSection(model, payload.si, to);
       return [];
-    }, "Section moved ✓");
+    });
   }
 
   function dropItem(payload, position) {
     if (payload.kind === "chord") {
-      commit((model) => { setBarChords(model, position, [payload.symbol]); return [position]; }, `${payload.symbol} written ✓`);
+      commit((model) => { setBarChords(model, position, [payload.symbol]); return [position]; });
       return;
     }
     runPalette(payload.id, position);
@@ -339,7 +336,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
       if (!value.trim()) return;
     }
     const item = PALETTE.find((entry) => entry.id === id);
-    commit((model) => applyPalette(model, id, position, value.trim()), `${item?.title ?? "Changed"} ✓`);
+    commit((model) => applyPalette(model, id, position, value.trim()));
   }
 
   function applyToSelection(payload) {
@@ -460,7 +457,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
       const bar = model.sections[last.si].bars[last.bi];
       const at = { si: last.si, bi: last.bi + (bar.rep === 2 && bar.repFirst ? 2 : 1) };
       return copyBars(model, selection, at);
-    }, "Bars duplicated ✓");
+    });
   }
 
   /** Allunga o accorcia di un tempo l'accordo scelto (o l'ultimo) della battuta selezionata. */
@@ -472,7 +469,6 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
     }
     const picked = pickedCi;
     let result = null;
-    let text = "";
     const done = commit((model) => {
       const bar = model.sections[last.si]?.bars[last.bi];
       const meters = barMeters(model, getMeter?.() ?? "4/4").get(`${last.si}:${last.bi}`);
@@ -482,13 +478,11 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
       result = { ci, meter: meters?.meter ?? "4/4" };
       const beats = setChordBeats(model, { ...last, ci }, delta, meters?.beats ?? 4);
       if (beats == null) return null;
-      text = `${chord.nc ? "N.C." : chord.sym}: ${beats} beat${beats === 1 ? "" : "s"} ✓`;
       return [last];
-    }, "");
+    });
     if (done) {
       pickedCi = result.ci;
       paintSelection();
-      toast(text);
     } else if (result) {
       toast(delta > 0 ? `Bar is full (${result.meter}).` : "Already one beat.", { error: true });
     }
@@ -500,7 +494,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
     commit((model) => {
       deleteBars(model, selection);
       return [];
-    }, `Deleted ${count} bar${count === 1 ? "" : "s"} ✓`);
+    });
   }
 
   function addBar() {
@@ -512,7 +506,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
       const source = section.bars[Math.min(bi, section.bars.length) - 1];
       const symbol = source?.chords.find((c) => !c.nc)?.sym ?? "C";
       return insertBar(model, { si, bi }, [symbol]).map((p) => ({ ...p, si }));
-    }, "Bar added ✓");
+    });
   }
 
   buttons.undo?.addEventListener("click", undo);
@@ -525,7 +519,6 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
   buttons.copy?.addEventListener("click", () => {
     copyMode = !copyMode;
     updateButtons();
-    toast(copyMode ? "Dragging now copies bars." : "Dragging now moves bars.");
   });
 
   // ---- tavolozza
