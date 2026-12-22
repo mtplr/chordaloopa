@@ -1407,6 +1407,379 @@ button[aria-pressed="true"] {
   }
 }
 
+/* ---- tuner e metronomo ---- */
+.tool-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.tool-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+}
+
+.tool-btn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tool-btn[aria-expanded="true"],
+.tool-btn.running {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tool-btn.running {
+  background: rgba(255, 183, 3, 0.18);
+}
+
+.tool-panel {
+  position: fixed;
+  top: calc(var(--transport-height, 100px) + 8px);
+  right: max(16px, calc((100vw - 1320px) / 2));
+  z-index: 28;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - var(--transport-height, 100px) - 24px);
+  overflow-y: auto;
+  padding: 16px;
+  text-align: center;
+  background: linear-gradient(180deg, #182846, #0d172a);
+  border: 1px solid rgba(230, 237, 248, 0.18);
+  border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.tool-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tool-head select {
+  flex: 1;
+}
+
+.tool-head .tool-close {
+  margin-left: auto;
+}
+
+.gauge {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.gauge-arc,
+.gauge-zone {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 6;
+  stroke: rgba(230, 237, 248, 0.12);
+}
+
+.gauge-zone {
+  stroke: rgba(128, 237, 153, 0.45);
+}
+
+.gauge .tick {
+  stroke: rgba(230, 237, 248, 0.28);
+  stroke-width: 1.5;
+}
+
+.gauge .tick.major {
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+
+.gauge text {
+  fill: var(--muted);
+  font-size: 20px;
+  text-anchor: middle;
+}
+
+.needle {
+  fill: var(--muted);
+  transform-origin: 150px 160px;
+  transition: transform 90ms linear, fill 150ms;
+}
+
+.hub {
+  fill: var(--accent);
+}
+
+.tool-panel.live .needle {
+  fill: var(--accent);
+}
+
+.tuner-note {
+  display: block;
+  margin-top: 2px;
+  font: 700 4.6rem/1.05 "Space Grotesk", sans-serif;
+  color: var(--muted);
+  transition: color 150ms, text-shadow 150ms;
+}
+
+.tool-panel.live .tuner-note {
+  color: var(--text);
+}
+
+.tool-panel.in-tune .needle,
+.tool-panel.in-tune .hub {
+  fill: var(--ok);
+}
+
+.tool-panel.in-tune .tuner-note {
+  color: var(--ok);
+  text-shadow: 0 0 28px rgba(128, 237, 153, 0.55);
+}
+
+.tool-panel.held .tuner-note,
+.tool-panel.held .needle {
+  opacity: 0.5;
+}
+
+.tuner-concert,
+.tuner-detail {
+  margin: 0;
+  min-height: 1.3em;
+  color: var(--muted);
+  font: 500 0.85rem "IBM Plex Mono", monospace;
+}
+
+.tuner-strings {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.string-chip {
+  min-width: 46px;
+  padding: 8px 6px;
+  font-family: "IBM Plex Mono", monospace;
+}
+
+.string-chip[aria-pressed="true"] {
+  border-style: dashed;
+  border-color: var(--accent);
+}
+
+button.string-chip.nearest {
+  border-color: var(--accent);
+  background: rgba(255, 183, 3, 0.2);
+}
+
+button.string-chip.in-tune {
+  border-color: var(--ok);
+  background: rgba(128, 237, 153, 0.22);
+}
+
+.tuner-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.tuner-foot .hint {
+  margin: 0;
+  text-align: left;
+}
+
+.tuner-foot .hint.error {
+  color: #ff8f8f;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.pendulum {
+  display: block;
+  width: 62%;
+  margin: 6px auto 0;
+}
+
+.pendulum-body {
+  fill: rgba(230, 237, 248, 0.07);
+  stroke: rgba(230, 237, 248, 0.2);
+}
+
+.pendulum-scale {
+  stroke: rgba(230, 237, 248, 0.25);
+  stroke-width: 8;
+  stroke-dasharray: 1 7;
+}
+
+.pendulum-arm {
+  transform-origin: 100px 128px;
+}
+
+.pendulum-arm path {
+  stroke: var(--text);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.pendulum-arm rect {
+  fill: var(--accent);
+}
+
+.beat-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.beat-dots span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(230, 237, 248, 0.16);
+}
+
+.beat-dots span.accented {
+  box-shadow: 0 0 0 2px rgba(255, 183, 3, 0.55);
+}
+
+.beat-dots span.on {
+  background: var(--accent);
+  box-shadow: 0 0 14px var(--accent);
+}
+
+.metro-tempo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.metro-tempo label {
+  align-items: center;
+  gap: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+#metroBpm {
+  width: 130px;
+  text-align: center;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 700 3.2rem/1.1 "IBM Plex Mono", monospace;
+  padding: 0;
+}
+
+.round-btn {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.5rem;
+}
+
+.metro-options {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  text-align: left;
+}
+
+.metro-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+#metroToggle {
+  grid-column: 1 / -1;
+  min-height: 48px;
+  font-size: 1.15rem;
+}
+
+#metroToggle.running {
+  background: rgba(230, 237, 248, 0.14);
+  color: var(--text);
+}
+
+@media (max-width: 720px) {
+  .tool-panel {
+    inset: auto 0 var(--dock-height, 68px) 0;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - var(--dock-height, 68px) - 12px);
+    border-radius: 20px 20px 0 0;
+  }
+
+  .transport-main {
+    gap: 6px;
+  }
+
+  .tool-buttons {
+    gap: 6px;
+  }
+
+  .tool-btn {
+    justify-content: center;
+    width: 42px;
+    padding: 0;
+  }
+
+  .tool-btn span {
+    display: none;
+  }
+
+  /* col pannello aperto i messaggi salgono in alto, per non coprire i comandi */
+  body:has(.tool-panel:not([hidden])) .toasts {
+    top: 8px;
+    bottom: auto;
+  }
+}
+
+@media (max-width: 460px) {
+  #playBtn,
+  #stopBtn {
+    min-width: 56px;
+    padding-inline: 8px;
+    font-size: 1rem;
+  }
+
+  #bpm {
+    width: 72px;
+    padding-inline: 6px;
+  }
+
+  #tapBtn {
+    padding-inline: 8px;
+  }
+
+  .tool-btn {
+    width: 38px;
+  }
+}
+
 /* ---- setlist e cartelle ---- */
 #setlistList,
 .setlist-items {

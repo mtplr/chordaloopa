@@ -58,14 +58,24 @@ function initOfflineBadge(badge) {
 
 let wakeLock = null;
 let playing = false;
+const awake = new Set(); // chi tiene acceso lo schermo: loop, metronomo, tuner
 
 async function requestWakeLock() {
   try {
+    if (wakeLock && !wakeLock.released) return;
     wakeLock = await navigator.wakeLock?.request("screen");
-    if (!playing) await wakeLock?.release();
+    if (!awake.size) await wakeLock?.release();
   } catch (error) {
     console.warn("Wake lock:", error.message);
   }
+}
+
+export function setKeepAwake(source, on) {
+  if (on === awake.has(source)) return;
+  if (on) awake.add(source);
+  else awake.delete(source);
+  if (awake.size) void requestWakeLock();
+  else void wakeLock?.release();
 }
 
 /** Da chiamare a ogni play/stop. */
@@ -73,8 +83,7 @@ export function setPlaybackState(isPlaying) {
   if (isPlaying === playing) return;
   playing = isPlaying;
   if (navigator.mediaSession) navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
-  if (isPlaying) void requestWakeLock();
-  else void wakeLock?.release();
+  setKeepAwake("loop", isPlaying);
 }
 
 export function initPwa({ onPlay, onStop }) {
@@ -84,7 +93,7 @@ export function initPwa({ onPlay, onStop }) {
 
   // Il wake lock viene perso quando la pagina va in background.
   document.addEventListener("visibilitychange", () => {
-    if (playing && document.visibilityState === "visible") void requestWakeLock();
+    if (awake.size && document.visibilityState === "visible") void requestWakeLock();
   });
 
   // iOS richiede che l'audio parta da un gesto dell'utente.

@@ -9,6 +9,7 @@ Di [Matteo Paolieri](https://matteopaolieri.com).
 ## Cosa fa
 
 - 21 stili con batteria, basso e accompagnamento coerenti, raggruppati per genere, strumenti campionati e mixer
+- **Tuner** (voce, sax soprano, contralto, tenore e baritono con nota scritta e reale, chitarra, ukulele, basso) e **metronomo** con tempo proprio, apribili dalla barra in alto
 - Una **chart** in stile iReal Pro: sezioni (A, B, Verse…), ritornelli, prima e seconda volta, `%`, Segno, Coda, D.S. al Coda, D.C. al Fine, N.C., colpi e cambi di metro
 - Si scrive **a testo** o si modifica **in griglia** con drag & drop: le due viste restano sincronizzate, con annulla e ripeti
 - Import di brani e playlist da **iReal Pro** (ritornelli e salti sono seguiti, non appiattiti) e link per tornare in iReal Pro

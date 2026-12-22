@@ -38,6 +38,16 @@
           <button id="tapBtn" type="button" class="secondary" title="Enter">Tap</button>
           <span id="tapValue">--</span>
         </div>
+        <div class="tool-buttons">
+          <button id="tunerBtn" type="button" class="secondary tool-btn" aria-expanded="false" aria-controls="tunerPanel" title="Tuner">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v7a4 4 0 0 0 8 0V3M12 14v7M9 21h6" /></svg>
+            <span>Tuner</span>
+          </button>
+          <button id="metroBtn" type="button" class="secondary tool-btn" aria-expanded="false" aria-controls="metroPanel" title="Metronome">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l3 18H6zM12 16l6-11M8 16h8" /></svg>
+            <span>Metronome</span>
+          </button>
+        </div>
       </div>
 
       <div class="transport-extra">
@@ -437,6 +447,68 @@
         </div>
       </aside>
     </main>
+
+    <section id="tunerPanel" class="tool-panel" aria-label="Tuner" hidden>
+      <div class="tool-head">
+        <h2>Tuner</h2>
+        <select id="tunerInstrument" aria-label="Instrument"></select>
+        <button type="button" class="secondary small-btn tool-close" aria-label="Close tuner">✕</button>
+      </div>
+      <svg class="gauge" viewBox="0 0 300 172" aria-hidden="true">
+        <path class="gauge-arc" d="M20.3 112.8A138 138 0 0 1 279.7 112.8" />
+        <path class="gauge-zone" d="M133.2 23A138 138 0 0 1 166.8 23" />
+        <g id="tunerTicks"></g>
+        <text x="30" y="150">♭</text>
+        <text x="270" y="150">♯</text>
+        <g id="tunerNeedle" class="needle"><path d="M148 160 150 34 152 160Z" /></g>
+        <circle class="hub" cx="150" cy="160" r="9" />
+      </svg>
+      <output id="tunerNote" class="tuner-note">–</output>
+      <p id="tunerConcert" class="tuner-concert"></p>
+      <p id="tunerDetail" class="tuner-detail"></p>
+      <div id="tunerStrings" class="tuner-strings"></div>
+      <div class="tuner-foot">
+        <p id="tunerHint" class="hint" role="status"></p>
+        <div class="stepper">
+          <button id="tunerA4Down" type="button" class="secondary small-btn" aria-label="Lower reference pitch">−</button>
+          <span>A4 <b id="tunerA4">440 Hz</b></span>
+          <button id="tunerA4Up" type="button" class="secondary small-btn" aria-label="Raise reference pitch">+</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="metroPanel" class="tool-panel" aria-label="Metronome" hidden>
+      <div class="tool-head">
+        <h2>Metronome</h2>
+        <button type="button" class="secondary small-btn tool-close" aria-label="Close metronome">✕</button>
+      </div>
+      <svg class="pendulum" viewBox="0 0 200 150" aria-hidden="true">
+        <path class="pendulum-body" d="M76 12h48l30 130H46z" />
+        <path class="pendulum-scale" d="M100 22v96" />
+        <g id="metroArm" class="pendulum-arm">
+          <path d="M100 128V18" />
+          <rect x="89" y="42" width="22" height="16" rx="4" />
+        </g>
+        <circle class="hub" cx="100" cy="128" r="7" />
+      </svg>
+      <div id="metroDots" class="beat-dots" aria-hidden="true"></div>
+      <div class="metro-tempo">
+        <button id="metroDown" type="button" class="secondary round-btn" aria-label="Slower">−</button>
+        <label>BPM <input id="metroBpm" type="number" inputmode="numeric" /></label>
+        <button id="metroUp" type="button" class="secondary round-btn" aria-label="Faster">+</button>
+      </div>
+      <input id="metroSlider" type="range" aria-label="Metronome tempo" />
+      <div class="metro-options">
+        <label>Beats <select id="metroBeats"></select></label>
+        <label>Subdivision <select id="metroSubdivision"></select></label>
+        <label class="inline-toggle"><input id="metroAccent" type="checkbox" /> Accent</label>
+      </div>
+      <div class="metro-actions">
+        <button id="metroToggle" type="button">Start</button>
+        <button id="metroTap" type="button" class="secondary">Tap</button>
+        <button id="metroFromSong" type="button" class="secondary">Use song tempo</button>
+      </div>
+    </section>
 
     <dialog id="guide" class="panel guide">
       <div class="monitor-head">

@@ -1,6 +1,6 @@
 // Service worker: app in network-first (aggiornamenti subito), vendor in cache-first (file grossi e immutabili).
 // Incrementare CACHE_VERSION a ogni release.
-const CACHE_VERSION = "v19";
+const CACHE_VERSION = "v20";
 const CACHE = `chordaloopa-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -15,6 +15,8 @@ const APP_SHELL = [
   "src/audio/banks.js",
   "src/audio/encode.js",
   "src/audio/instruments.js",
+  "src/audio/metronome.js",
+  "src/audio/mic.js",
   "src/audio/player.js",
   "src/audio/render.js",
   "src/audio/rig.js",
@@ -30,6 +32,7 @@ const APP_SHELL = [
   "src/engine/arrangement.js",
   "src/engine/drums.js",
   "src/engine/lines.js",
+  "src/engine/metronome.js",
   "src/engine/practice.js",
   "src/engine/random.js",
   "src/engine/song.js",
@@ -43,12 +46,14 @@ const APP_SHELL = [
   "src/storage/songs.js",
   "src/storage/settings.js",
   "src/storage/setlists.js",
+  "src/storage/tools.js",
   "src/styles/custom.js",
   "src/styles/index.js",
   "src/theory/chords.js",
   "src/theory/harmony.js",
   "src/theory/scales.js",
   "src/theory/fretboard.js",
+  "src/theory/pitch.js",
   "src/theory/voicing.js",
   "src/ui/chordlist.js",
   "src/ui/clipboard.js",
@@ -61,6 +66,7 @@ const APP_SHELL = [
   "src/ui/harmonyarrows.js",
   "src/ui/harmonysummary.js",
   "src/ui/markdown.js",
+  "src/ui/metronome.js",
   "README.md",
   "docs/screenshot.png",
   "docs/pattern-editor.png",
@@ -70,6 +76,8 @@ const APP_SHELL = [
   "src/ui/chartview.js",
   "src/ui/charteditor.js",
   "src/ui/toast.js",
+  "src/ui/tools.js",
+  "src/ui/tuner.js",
   "vendor/tone/Tone.js",
   "vendor/lamejs/lame.min.js",
   "vendor/tonal/tonal.mjs",

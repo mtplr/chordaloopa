@@ -17,6 +17,7 @@ For improvisation, ear training and practice. No account, no backend, works offl
 
 **Band**
 - 21 styles with matching drums, bass and comping, grouped by genre: rock, pop, even 8ths and 16ths, R&B, rock 12/8, funk, disco, blues shuffle, jazz swing, jazz ballad (also double time), bossa nova, samba, reggae, hip-hop, country, latin son, waltz, slow 6/8, metronome
+- A **tuner** (voice, soprano, alto, tenor and baritone sax with written and concert pitch, guitar, ukulele, bass) and a **metronome** with its own tempo, one tap away in the top bar
 - Sampled acoustic drums with velocity layers and round-robin, electric and upright bass, grand piano and guitar; synthesized 808 kit, electric piano, organ, pad and synth bass
 - Walking bass, voice-led chord voicings, fills, intensity (1–5), swing and humanize
 - Mixer with volume and mute per track, plus reverb
@@ -77,6 +78,16 @@ The tabs next to the chart hold the rest: **Sound** (instruments and mixer), **G
 | `E` | Edit the chart on the grid |
 | `B` | Write the chart in C, B♭, E♭ or A |
 | `S` | Save settings |
+
+## Tuner and metronome
+
+Both open from the top bar (on phones, the bar at the bottom) and close with ✕ or `Esc`.
+
+**Tuner** uses the microphone; nothing is recorded or sent anywhere. Pick your instrument: voice, soprano, alto, tenor or baritone sax, guitar, ukulele (high G), bass, or chromatic. For saxophones the big note is the **written** one, with the concert pitch underneath. For strings it follows the nearest string; tap a string to stay on it. The needle turns green within 5 cents, and you can change the reference A4. Opening the tuner stops the loop and the metronome, so it only hears you.
+
+**Metronome** has its own tempo, beats per bar, subdivisions, accent and tap tempo. It starts from the song's tempo, **Use song tempo** copies it again, and it keeps clicking with the panel closed (the button stays lit). The metronome and the loop stop each other.
+
+The microphone needs HTTPS or `localhost`.
 
 ## Transposing instruments
 

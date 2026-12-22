@@ -31,6 +31,8 @@ import { initLibrary } from "./ui/library.js";
 import { initTabs } from "./ui/tabs.js";
 import { initGuide } from "./ui/guide.js";
 import { initPwa, setPlaybackState } from "./ui/pwa.js";
+import { initTools } from "./ui/tools.js";
+import { fromSongTempo } from "./engine/metronome.js";
 import { copyText } from "./ui/clipboard.js";
 import { printCharts } from "./ui/print.js";
 import { initDiagram } from "./ui/diagram.js";
@@ -614,6 +616,8 @@ async function loadSounds() {
 }
 
 let starting = false; // evita due avvii mentre i campioni si caricano
+let stopCount = 0; // uno stop arrivato durante il caricamento annulla l'avvio
+let tools = null;
 
 /** Dove cade (in quarti nel loop) il primo accordo della cella scelta. */
 function offsetOfCell(song, cell) {
@@ -630,6 +634,8 @@ function offsetOfCell(song, cell) {
 async function start() {
   if (starting) return;
   starting = true;
+  tools?.onLoopStart();
+  const stopsBefore = stopCount;
   try {
     if (!window.Tone) throw new Error("Tone.js is not loaded. Reload the page.");
     const bpm = readBpm();
@@ -639,6 +645,7 @@ async function start() {
     setStatus("Loading sounds...");
     player.setMix(currentMix());
     await loadSounds();
+    if (stopCount !== stopsBefore) return;
     state.pass = 0;
     state.cycles = 0;
     const song = currentSong();
@@ -661,6 +668,7 @@ async function start() {
 
 function stop({ keepSetlist = false } = {}) {
   if (!keepSetlist) state.setlist = null;
+  stopCount += 1;
   player.stop();
   state.pass = 0;
   state.cell = null;
@@ -1311,6 +1319,21 @@ onChange(ui.playTranspose, () => {
 });
 onChange(ui.countBars, () => setStatus(`Count-in: ${ui.countBars.value} bar${ui.countBars.value === "1" ? "" : "s"}.`));
 
+tools = initTools({
+  songTempo: () => {
+    try {
+      return fromSongTempo(readBpm(), parseTimeSignature(ui.timeSignature.value));
+    } catch (_error) {
+      return fromSongTempo(90, [4, 4]); // campo BPM o metro a metà scrittura
+    }
+  },
+  /** @returns true se c'era un loop (o un avvio in corso) da fermare. */
+  stopLoop: () => {
+    if (!player.isPlaying() && !starting) return false;
+    stop();
+    return true;
+  },
+});
 initTabs();
 initGuide();
 initLibrary({

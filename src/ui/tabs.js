@@ -10,9 +10,14 @@ export function initTabs(root = document) {
 
   // il pannello laterale si ferma sotto la barra, che può andare su più righe
   const bar = document.querySelector(".transport");
-  new ResizeObserver(() => {
+  // su telefono i pulsanti principali sono in basso: i pannelli si fermano sopra
+  const dock = document.querySelector(".transport-main");
+  const sizes = new ResizeObserver(() => {
     document.documentElement.style.setProperty("--transport-height", `${bar.offsetHeight}px`);
-  }).observe(bar);
+    document.documentElement.style.setProperty("--dock-height", `${dock.offsetHeight}px`);
+  });
+  sizes.observe(bar);
+  sizes.observe(dock);
 
   document.addEventListener("click", (event) => {
     root.querySelectorAll("details.menu[open]").forEach((menu) => {
