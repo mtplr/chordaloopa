@@ -18,9 +18,17 @@ test("valori fuori scala o rovinati tornano nei limiti", () => {
   assert.equal(normalizeMetronome({}).bpm, 90);
 });
 
-test("tempo del brano: in ottavi si battono gli ottavi", () => {
-  assert.deepEqual(fromSongTempo(90, [4, 4]), { bpm: 90, beats: 4 });
-  assert.deepEqual(fromSongTempo(90, [6, 8]), { bpm: 180, beats: 6 });
+test("tempo del brano: nei composti si batte il quarto puntato in tre", () => {
+  const read = (bpm, meter) => fromSongTempo(bpm, meter);
+  assert.deepEqual(read(90, [4, 4]), { bpm: 90, beats: 4, subdivision: 1, clamped: false });
+  assert.deepEqual(read(90, [6, 8]), { bpm: 60, beats: 2, subdivision: 3, clamped: false });
+  assert.deepEqual(read(240, [12, 8]), { bpm: 160, beats: 4, subdivision: 3, clamped: false });
+  assert.deepEqual(read(90, [7, 8]), { bpm: 180, beats: 7, subdivision: 1, clamped: false });
+});
+
+test("tempo del brano fuori dai limiti: viene segnalato", () => {
+  assert.equal(fromSongTempo(200, [7, 8]).clamped, true);
+  assert.equal(fromSongTempo(40, [2, 2]).clamped, true);
 });
 
 test("preferenze di tuner e metronomo salvate a parte, tollerando dati rotti", () => {

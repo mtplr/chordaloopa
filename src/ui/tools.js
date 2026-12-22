@@ -59,6 +59,7 @@ export function initTools({ songTempo, stopLoop }) {
 
   Object.entries(tools).forEach(([name, { button, panel }]) => {
     button.addEventListener("click", () => (open === name ? hide() : show(name)));
+    panel.querySelector(".tool-switch").addEventListener("click", (event) => show(event.currentTarget.dataset.tool));
     panel.querySelector(".tool-close").addEventListener("click", () => { hide(); button.focus(); });
   });
   window.addEventListener("keydown", (event) => {

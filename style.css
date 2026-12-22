@@ -1471,6 +1471,11 @@ button[aria-pressed="true"] {
   margin-left: auto;
 }
 
+/* serve solo dove il pannello copre i pulsanti della barra */
+.tool-switch {
+  display: none;
+}
+
 .gauge {
   display: block;
   width: 100%;
@@ -1777,6 +1782,107 @@ button.string-chip.in-tune {
 
   .tool-btn {
     width: 38px;
+  }
+}
+
+/* schermi bassi (telefono in orizzontale): pannelli su due colonne */
+@media (max-height: 500px) and (min-width: 560px) {
+  .tool-panel {
+    padding: 12px 16px;
+  }
+
+  .tool-panel:not([hidden]) {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-content: start;
+    column-gap: 16px;
+  }
+
+  .tool-head,
+  .tuner-strings,
+  .tuner-foot,
+  .metro-actions {
+    grid-column: 1 / -1;
+  }
+
+  .gauge {
+    grid-area: 2 / 1 / span 3;
+    align-self: center;
+  }
+
+  .tuner-note {
+    grid-area: 2 / 2;
+    align-self: end;
+    font-size: 3.6rem;
+  }
+
+  .tuner-concert {
+    grid-area: 3 / 2;
+  }
+
+  .tuner-detail {
+    grid-area: 4 / 2;
+  }
+
+  .pendulum {
+    grid-area: 2 / 1 / span 2;
+    width: 140px;
+    align-self: center;
+  }
+
+  .beat-dots {
+    grid-area: 4 / 1;
+    align-self: center;
+    margin: 0;
+  }
+
+  .metro-tempo {
+    grid-area: 2 / 2;
+  }
+
+  #metroSlider {
+    grid-area: 3 / 2;
+  }
+
+  .metro-options {
+    grid-area: 4 / 2;
+    margin-top: 0;
+  }
+
+  .metro-actions {
+    grid-template-columns: 2fr 1fr 1fr;
+    margin-top: 10px;
+  }
+
+  #metroToggle {
+    grid-column: auto;
+    min-height: 40px;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 721px) {
+  .tool-switch {
+    display: block;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+
+  .tool-head .tool-close {
+    margin-left: 0;
+  }
+
+  .tool-panel {
+    width: min(600px, calc(100vw - 16px));
+    max-width: none;
+    top: 8px;
+    right: 8px;
+    max-height: calc(100dvh - 16px);
+  }
+
+  body:has(.tool-panel:not([hidden])) .toasts {
+    left: 8px;
+    transform: none;
+    max-width: 200px;
   }
 }
 

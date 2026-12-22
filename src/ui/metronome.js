@@ -101,7 +101,9 @@ export function initMetronome({ settings, save, songTempo, beforeStart, onToggle
   accent.addEventListener("change", () => change({ accent: accent.checked }, accent.checked ? "Accent on the first beat." : "Accent off."));
   el("metroFromSong").addEventListener("click", () => {
     const song = songTempo();
-    change(song, `Song tempo: ${song.bpm} BPM, ${song.beats} beats.`);
+    change(song, song.clamped
+      ? `The song tempo is out of range: set to ${song.bpm} BPM.`
+      : `Song tempo: ${song.bpm} BPM, ${song.beats} beats.`);
   });
   tap.addEventListener("click", () => {
     const now = performance.now();

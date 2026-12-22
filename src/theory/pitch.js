@@ -31,7 +31,7 @@ export function tunerWindowSize(instrument, sampleRate) {
 }
 
 /** @returns {{frequency: number, clarity: number} | null} null se silenzio, rumore o fuori estensione. */
-export function detectPitch(samples, sampleRate, instrument, { minRms = 0.006 } = {}) {
+export function detectPitch(samples, sampleRate, instrument, { minRms = 0.002 } = {}) {
   let energy = 0;
   for (let i = 0; i < samples.length; i += 1) energy += samples[i] * samples[i];
   if (Math.sqrt(energy / samples.length) < minRms) return null;
@@ -39,7 +39,9 @@ export function detectPitch(samples, sampleRate, instrument, { minRms = 0.006 } 
   const [min, max] = range(instrument);
   const tauMin = Math.max(2, Math.floor(sampleRate / max));
   const tauMax = Math.min(Math.ceil(sampleRate / min), Math.floor(samples.length / 2));
-  const window = samples.length - tauMax;
+  // basta un periodo della nota più grave: di più costa soltanto (telefoni lenti). Si usano i campioni recenti.
+  const window = Math.min(samples.length - tauMax, Math.max(2048, tauMax));
+  const first = samples.length - tauMax - window;
 
   // differenza normalizzata sulla media cumulata
   const diff = new Float32Array(tauMax + 1);
@@ -47,7 +49,7 @@ export function detectPitch(samples, sampleRate, instrument, { minRms = 0.006 } 
   let sum = 0;
   for (let tau = 1; tau <= tauMax; tau += 1) {
     let d = 0;
-    for (let i = 0; i < window; i += 1) {
+    for (let i = first; i < first + window; i += 1) {
       const delta = samples[i] - samples[i + tau];
       d += delta * delta;
     }

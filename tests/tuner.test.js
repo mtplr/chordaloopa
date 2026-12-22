@@ -47,6 +47,19 @@ test("silenzio e rumore non danno una nota", () => {
   assert.equal(detectPitch(noise, RATE, voice), null);
 });
 
+test("un suono debole si legge (AGC spento), un fruscio debole no", () => {
+  const voice = TUNER_INSTRUMENTS.voice;
+  const quiet = tone(220, 4096).map((x) => x * 0.014); // RMS circa 0.003
+  const found = detectPitch(quiet, RATE, voice);
+  assert.ok(found && Math.abs(cents(found.frequency, 220)) < 3);
+  let seed = 7;
+  const hiss = Float32Array.from({ length: 4096 }, () => {
+    seed = (seed * 48271) % 2147483647;
+    return (seed / 2147483647 - 0.5) * 0.014;
+  });
+  assert.equal(detectPitch(hiss, RATE, voice), null);
+});
+
 test("sax: si legge la nota scritta, e resta disponibile quella reale", () => {
   const expected = { soprano: "C5", alto: "G5", tenor: "C6", baritone: "G6" };
   for (const [id, written] of Object.entries(expected)) {

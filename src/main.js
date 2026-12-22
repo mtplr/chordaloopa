@@ -617,6 +617,8 @@ async function loadSounds() {
 
 let starting = false; // evita due avvii mentre i campioni si caricano
 let stopCount = 0; // uno stop arrivato durante il caricamento annulla l'avvio
+let stopsAtStart = 0;
+let restartWanted = false; // Play premuto di nuovo mentre l'avvio annullato stava ancora caricando
 let tools = null;
 
 /** Dove cade (in quarti nel loop) il primo accordo della cella scelta. */
@@ -632,10 +634,17 @@ function offsetOfCell(song, cell) {
 }
 
 async function start() {
-  if (starting) return;
+  if (starting) {
+    if (stopCount !== stopsAtStart) {
+      restartWanted = true;
+      tools?.onLoopStart();
+      setStatus("Loading sounds...");
+    }
+    return;
+  }
   starting = true;
   tools?.onLoopStart();
-  const stopsBefore = stopCount;
+  stopsAtStart = stopCount;
   try {
     if (!window.Tone) throw new Error("Tone.js is not loaded. Reload the page.");
     const bpm = readBpm();
@@ -645,7 +654,7 @@ async function start() {
     setStatus("Loading sounds...");
     player.setMix(currentMix());
     await loadSounds();
-    if (stopCount !== stopsBefore) return;
+    if (stopCount !== stopsAtStart) return;
     state.pass = 0;
     state.cycles = 0;
     const song = currentSong();
@@ -663,12 +672,17 @@ async function start() {
     setStatus(error.message || "Startup error.", true);
   } finally {
     starting = false;
+    if (restartWanted) {
+      restartWanted = false;
+      void start();
+    }
   }
 }
 
 function stop({ keepSetlist = false } = {}) {
   if (!keepSetlist) state.setlist = null;
   stopCount += 1;
+  restartWanted = false;
   player.stop();
   state.pass = 0;
   state.cell = null;

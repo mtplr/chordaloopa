@@ -26,8 +26,14 @@ export function clickAt(index, { beats, subdivision, accent }) {
   return { beat, kind: accent && beat === 0 ? "accent" : "beat" };
 }
 
-/** Il BPM del brano è riferito al quarto: nei tempi in ottavi qui si battono gli ottavi. */
+/**
+ * Il BPM del brano è riferito al quarto. Nei tempi composti (6/8, 9/8, 12/8) si batte il quarto puntato
+ * diviso in tre; negli altri si batte il valore del denominatore.
+ * @returns `clamped` se il tempo del brano è fuori dai limiti del metronomo.
+ */
 export function fromSongTempo(bpm, [beats, denominator]) {
-  const { bpm: tempo, beats: count } = normalizeMetronome({ bpm: (bpm * denominator) / 4, beats });
-  return { bpm: tempo, beats: count };
+  const compound = denominator === 8 && beats >= 6 && beats % 3 === 0;
+  const exact = Math.round(compound ? bpm / 1.5 : (bpm * denominator) / 4);
+  const value = normalizeMetronome({ bpm: exact, beats: compound ? beats / 3 : beats, subdivision: compound ? 3 : 1 });
+  return { bpm: value.bpm, beats: value.beats, subdivision: value.subdivision, clamped: value.bpm !== exact };
 }
