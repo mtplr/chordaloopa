@@ -6,10 +6,10 @@ For improvisation, ear training and practice. No account, no backend, works offl
 <p align="center">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue" />
   <img alt="PWA" src="https://img.shields.io/badge/PWA-installable-orange" />
-  <img alt="No build step" src="https://img.shields.io/badge/build-none-success" />
+  <a href="https://github.com/mtplr/chordaloopa/actions/workflows/pages.yml"><img alt="Build status" src="https://github.com/mtplr/chordaloopa/actions/workflows/pages.yml/badge.svg?branch=main" /></a>
 </p>
 
-**[Open the app](https://mtplr.github.io/chordaloopa/)** · [Versione italiana](README.it.md)
+**[Open the app](https://mtplr.github.io/chordaloopa/)**
 
 ![Chordaloopa playing Autumn Leaves](docs/screenshot.png)
 
@@ -25,6 +25,7 @@ For improvisation, ear training and practice. No account, no backend, works offl
 **Writing**
 - An iReal Pro-style **chart**: sections (A, B, Verse…), repeats, first and second endings, `%`, Segno, Coda, D.S. al Coda, D.C. al Fine, N.C., hits and meter changes
 - Write it as **text** or edit it on the **grid** with drag & drop: the two views stay in sync, with undo and redo
+- Paste the text of a **chord page** and get the chart with its Verse, Chorus and other sections
 - Import your **iReal Pro** charts and playlists (repeats and jumps are followed, not flattened), and copy any chart back as an iReal Pro link
 - Chord symbols with extensions (`Gm7`, `A7b9`, `Ddim7`, `B7+`), lead-sheet shorthand (`G-7`, `CΔ7`, `Bø`, `C^7`) or roman numerals with a key (`ii V7 Imaj7 @Bb`)
 - Progression generator and reharmonizer by key, genre and complexity; the result can replace the chart, become a new section or replace the selected bars
@@ -87,9 +88,9 @@ Both open from the top bar (on phones, the bar at the bottom) and close with ✕
 
 **Metronome** has its own tempo, beats per bar, subdivisions, accent and tap tempo. It starts from the song's tempo, **Use song tempo** copies it again, and it keeps clicking with the panel closed (the button stays lit). The metronome and the loop stop each other.
 
-The microphone needs HTTPS or `localhost`.
+<img src="docs/tuner.png" alt="Tuner reading a note" width="360" />
 
-## Transposing instruments
+The microphone needs HTTPS or `localhost`.
 
 ## Scales and harmony
 
@@ -99,7 +100,19 @@ The microphone needs HTTPS or `localhost`.
 
 ![Harmony analysis: key areas in pastel colours, roman numerals, ii–V–I brackets and resolution arrows](docs/harmony.png)
 
+## Transposing instruments
+
 The **Key** button above the chart cycles through `C`, `Bb`, `Eb` and `A`. It rewrites what you read (chords, notes and scales) for your instrument: trumpet and tenor sax in `Bb`, alto and baritone sax in `Eb`, clarinet in `A`. The sound, the progression you typed and the exports stay in concert pitch. To transpose the music itself use `+` and `-`.
+
+## Importing a chord sheet
+
+1. On a chord page (Ultimate Guitar or similar) select the text with the chords and copy it.
+2. Open **Library**, find **Chord sheet**, paste, add a title if you like and press **Import**.
+3. Press **Load** on the new song in **My sessions**.
+
+`[Intro]`, `[Verse]`, `[Chorus]` and the other headers become sections; a header written again without chords repeats the earlier one. The words are thrown away. A sheet does not say how long each chord lasts, so **every chord becomes one bar** (bar lines already in the text win): check the lengths on the grid. With a capo the chords stay as written, and the app tells you they sound lower than the record.
+
+A link on its own does not work: the browser is not allowed to read another site, and the sites' terms usually forbid automated copying. Only import what you are allowed to use; the app keeps it in your browser and sends it nowhere.
 
 ## Importing from iReal Pro
 
@@ -167,7 +180,7 @@ src/styles     style library and custom styles
 src/audio      Tone.js playback, offline render, MP3/WAV
 src/midi       MIDI file writer
 src/chart      chart text → model → play order → engine (parse, serialize, unroll, compile, edit)
-src/storage    settings, sessions, setlists, built-in songs, iReal Pro import and export
+src/storage    settings, sessions, setlists, built-in songs, chord sheet and iReal Pro import
 src/ui         DOM (grid, editor, library, print)
 ```
 

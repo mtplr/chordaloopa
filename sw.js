@@ -72,6 +72,7 @@ const APP_SHELL = [
   "docs/screenshot.png",
   "docs/pattern-editor.png",
   "docs/harmony.png",
+  "docs/tuner.png",
   "src/ui/pwa.js",
   "src/ui/tabs.js",
   "src/ui/sequencer.js",
