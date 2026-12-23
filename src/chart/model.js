@@ -43,16 +43,8 @@ export function cloneBar(bar) {
   return { ...bar, chords: bar.chords.map((chord) => ({ ...chord })), marks: [...bar.marks] };
 }
 
-export function cloneModel(model) {
-  return {
-    ...model,
-    sections: model.sections.map((section) => ({ ...section, opts: { ...section.opts }, bars: section.bars.map(cloneBar) })),
-  };
-}
-
 /** Every real chord symbol, in written order. */
 export function chordSymbols(model) {
   return model.sections.flatMap((section) => section.bars.flatMap((bar) => bar.chords.filter((c) => !c.nc).map((c) => c.sym)));
 }
 
-export const barCount = (model) => model.sections.reduce((sum, section) => sum + section.bars.length, 0);

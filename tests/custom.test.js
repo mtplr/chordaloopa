@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildEvents } from "../src/engine/arrangement.js";
-import { deleteCustomStyle, draftFrom, loadCustomStyles, normalizeStyle, saveCustomStyle } from "../src/styles/custom.js";
+import { deleteCustomStyle, loadCustomStyles, normalizeStyle, saveCustomStyle } from "../src/styles/custom.js";
 import { getStyle } from "../src/styles/index.js";
 import { parseProgression } from "../src/theory/chords.js";
 
@@ -12,7 +12,7 @@ const memory = () => {
 
 test("saves, uses and deletes a custom style", () => {
   const storage = memory();
-  const draft = draftFrom("rock");
+  const draft = structuredClone(getStyle("rock"));
   draft.drums.A = { kick: "?".repeat(16) };
   const saved = saveCustomStyle(storage, { ...draft, name: "Mio", id: "" });
   assert.match(saved.id, /^user-/);

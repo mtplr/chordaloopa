@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getChordTones, parseChord, parseProgression, parseTimeSignature, rewriteProgression, writtenChord } from "../src/theory/chords.js";
+import { getChordTones, parseChord, parseProgression, parseTimeSignature, transposeChordToken, writtenChord } from "../src/theory/chords.js";
 import { chordMidiNotes } from "../src/theory/voicing.js";
 
 test("chord intervals", () => {
@@ -26,8 +26,8 @@ test("progression and time signature", () => {
 });
 
 test("transposition and voicing", () => {
-  assert.equal(rewriteProgression("| Am | F/C |", 1), "| A#m | F#/C# |");
-  assert.equal(rewriteProgression("| Bb |", -1), "| A |");
+  assert.equal(transposeChordToken("F/C", 1), "F#/C#");
+  assert.equal(transposeChordToken("Bb", -1), "A");
   const chord = parseChord("Cmaj7");
   assert.deepEqual(chordMidiNotes(chord), [48, 52, 55, 59]);
   assert.deepEqual(chordMidiNotes(chord, "drop2"), [43, 48, 52, 59]);

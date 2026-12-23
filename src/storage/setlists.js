@@ -1,7 +1,7 @@
 // Setlists: ordered lists of songs (pure: the store is passed in, as for sessions).
 // An item is the id of a session or of a built-in song.
 
-export const SETLISTS_KEY = "chordaloopaSetlists";
+const SETLISTS_KEY = "chordaloopaSetlists";
 
 const newId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const asList = (value) => (Array.isArray(value) ? value : []);

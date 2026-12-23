@@ -1,6 +1,6 @@
 // Metronome panel: pendulum, beats, own tempo (independent from the loop).
 import * as click from "../audio/metronome.js";
-import { fromSongTempo, METRONOME_LIMITS, normalizeMetronome, SUBDIVISIONS } from "../engine/metronome.js";
+import { METRONOME_LIMITS, normalizeMetronome, SUBDIVISIONS } from "../engine/metronome.js";
 import { setKeepAwake } from "./pwa.js";
 import { toast } from "./toast.js";
 

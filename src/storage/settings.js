@@ -2,9 +2,9 @@
 import { INSTRUMENT_KEYS } from "../theory/chords.js";
 import { legacyToChart } from "../chart/legacy.js";
 
-export const SETTINGS_KEY = "loopTrainerSettingsV2";
+const SETTINGS_KEY = "loopTrainerSettingsV2";
 
-export const DEFAULT_SETTINGS = Object.freeze({
+const DEFAULT_SETTINGS = Object.freeze({
   bpm: "90",
   beatStyle: "rock",
   chordLength: "1m",
@@ -49,7 +49,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
 });
 
 /** Old-format sections from an array or JSON (links and sessions older than the chart). */
-export function normalizeSections(value) {
+function normalizeSections(value) {
   let list = value;
   if (typeof value === "string") {
     try {
@@ -84,7 +84,7 @@ const URL_KEYS = {
   earTraining: "ear", chart: "chart", formRepeats: "reps", playTranspose: "pt",
 };
 
-export function normalizeBoolean(value, fallback = false) {
+function normalizeBoolean(value, fallback = false) {
   if (value === undefined || value === null || value === "") return fallback;
   if (typeof value === "boolean") return value;
   if (typeof value === "number") return value !== 0;
@@ -117,7 +117,7 @@ export function normalizeSettings(raw) {
 }
 
 /** Old-format link: `prog=Am-F-G-E`. */
-export function queryValueToProgression(value) {
+function queryValueToProgression(value) {
   const tokens = String(value || "").split("-").map((token) => token.trim()).filter(Boolean);
   return tokens.length > 0 ? `| ${tokens.join(" | ")} |` : "";
 }

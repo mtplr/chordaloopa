@@ -272,7 +272,7 @@ export function renderGrid(grid, model, options) {
   grid.replaceChildren(frame);
 }
 
-export function barElement(grid, si, bi) {
+function barElement(grid, si, bi) {
   return grid.querySelector(`.bar[data-si="${si}"][data-bi="${bi}"]`);
 }
 
@@ -295,9 +295,3 @@ export function setActive(grid, cell) {
   return node;
 }
 
-export function setSelection(grid, positions) {
-  const keys = new Set(positions.map(({ si, bi }) => `${si}:${bi}`));
-  grid.querySelectorAll(".bar").forEach((bar) => {
-    bar.classList.toggle("selected", keys.has(`${bar.dataset.si}:${bar.dataset.bi}`));
-  });
-}

@@ -50,7 +50,7 @@ export async function migrateSessions(storage, store) {
   storage.removeItem(SESSIONS_KEY);
 }
 
-export function createSession(name, settings, folder = "") {
+function createSession(name, settings, folder = "") {
   return { ...normalizeSettings(settings), id: newId(), name, savedAt: new Date().toISOString(), ...(folder && { folder }) };
 }
 

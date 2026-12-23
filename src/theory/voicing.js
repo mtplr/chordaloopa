@@ -1,5 +1,5 @@
 // Chord voicing (pure).
-export function getClosedVoicingNotes(chord) {
+function getClosedVoicingNotes(chord) {
   const pitchClasses = [];
   chord.intervals.forEach((interval) => {
     const pitchClass = ((interval % 12) + 12) % 12;
@@ -11,7 +11,7 @@ export function getClosedVoicingNotes(chord) {
   return pitchClasses.map((interval) => chord.rootMidi + interval);
 }
 
-export function applyVoicing(_midiNotes, mode, chord) {
+function applyVoicing(_midiNotes, mode, chord) {
   const closed = getClosedVoicingNotes(chord);
   if (mode === "open") {
     return closed

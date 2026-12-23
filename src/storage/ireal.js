@@ -70,7 +70,7 @@ const TOKEN = new RegExp([
  * From a song's text to bars, with repeats, endings and jumps kept as structures (not expanded).
  * Each bar has the shape of chart bars, with chords still in iReal notation.
  */
-export function parseMusic(music, warnings = new Set()) {
+export function parseMusic(music) {
   const text = music.replace(/XyQ/g, "   ").replace(/Kcl/g, "| x ").replace(/LZ/g, " |");
   const bars = [];
   let meter = null;
@@ -238,7 +238,7 @@ function toChartText(bars, warnings) {
 }
 
 function toSong({ title, composer, style, key, music, compStyle = "", bpm }, warnings) {
-  const { bars, meter } = parseMusic(music, warnings);
+  const { bars, meter } = parseMusic(music);
   if (!bars.some((bar) => bar.chords.length || bar.rep)) return null;
   const chart = toChartText(bars, warnings);
   const beatStyle = appStyle(`${compStyle} ${style}`, meter);
@@ -340,8 +340,8 @@ export function exportIReal({ name, composer = "", chart, beatStyle = "swing", e
   const model = parseChart(chart);
   if (model.errors.length) throw new Error("Fix the errors in the chart before exporting it.");
   let music = "";
-  const all = model.sections.flatMap((section, si) => section.bars.map((bar, bi) => ({ bar, si, bi, section })));
-  all.forEach(({ bar, si, bi, section }, index) => {
+  const all = model.sections.flatMap((section) => section.bars.map((bar, bi) => ({ bar, bi, section })));
+  all.forEach(({ bar, bi, section }, index) => {
     const previous = all[index - 1]?.bar;
     if (bar.rep === 2 && !bar.repFirst) return; // the %% has already been written
     if (index === 0) music += bar.repeatStart ? "{" : "[";

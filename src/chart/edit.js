@@ -19,8 +19,6 @@ function span(model, positions) {
   return [...out.values()].sort((a, b) => a.si - b.si || a.bi - b.bi);
 }
 
-export const selectionBars = (model, positions) => span(model, positions).map(({ si, bi }) => model.sections[si].bars[bi]);
-
 /** Removes the bars and returns them (with their barlines). */
 function take(model, positions) {
   const taken = span(model, positions);
@@ -98,7 +96,7 @@ export function moveSection(model, from, to) {
 }
 
 /** Splits a section before the bar and opens a new one. */
-export function splitSection(model, { si, bi }, label) {
+function splitSection(model, { si, bi }, label) {
   const section = model.sections[si];
   if (bi <= 0) {
     section.label = label;
@@ -107,10 +105,6 @@ export function splitSection(model, { si, bi }, label) {
   const rest = section.bars.splice(bi);
   const next = { ...blankSection(label), bars: rest };
   model.sections.splice(si + 1, 0, next);
-}
-
-export function renameSection(model, si, label) {
-  model.sections[si].label = label;
 }
 
 /** Palette items: what they do on a bar. */

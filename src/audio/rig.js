@@ -11,8 +11,7 @@ const VELOCITY = { piano: 0.82, epiano: 0.85, organ: 0.75, guitar: 0.8 };
 const TAIL_SECONDS = 1.5; // release margin before a voice is reused in the render
 const ROLL_SECONDS = { piano: 0.007, epiano: 0.005 }; // the notes of a chord do not attack together
 
-export const sliderValueToDb = (value) => -36 + (Number(value) / 100) * 42;
-const noteName = (midi) => Tone.Frequency(midi, "midi").toNote();
+const sliderValueToDb = (value) => -36 + (Number(value) / 100) * 42;
 
 /**
  * @param oneShot true in the offline render: each event takes a free synth from a pool, so

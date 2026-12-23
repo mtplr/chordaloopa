@@ -1,7 +1,7 @@
 // Standard MIDI File writer (pure): returns a Uint8Array.
 import { DRUMS } from "../engine/drums.js";
 
-export const MIDI_PPQ = 480;
+const MIDI_PPQ = 480;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 function bytesFromString(value) {

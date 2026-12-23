@@ -335,7 +335,6 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
       value = window.prompt("Name of the new section", "B") ?? "";
       if (!value.trim()) return;
     }
-    const item = PALETTE.find((entry) => entry.id === id);
     commit((model) => applyPalette(model, id, position, value.trim()));
   }
 
@@ -490,7 +489,6 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
 
   function removeSelection() {
     if (!selection.length) return;
-    const count = selection.length;
     commit((model) => {
       deleteBars(model, selection);
       return [];

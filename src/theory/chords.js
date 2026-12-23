@@ -40,20 +40,20 @@ export function tokenizeProgression(raw) {
     .filter(Boolean);
 }
 
-export function addInterval(intervals, value) {
+function addInterval(intervals, value) {
   if (!intervals.includes(value)) {
     intervals.push(value);
   }
 }
 
-export function removeInterval(intervals, value) {
+function removeInterval(intervals, value) {
   const index = intervals.indexOf(value);
   if (index >= 0) {
     intervals.splice(index, 1);
   }
 }
 
-export function normalizeDescriptor(descriptorRaw) {
+function normalizeDescriptor(descriptorRaw) {
   let descriptor = String(descriptorRaw || "")
     .replace(/\s+/g, "")
     // lead-sheet notation: Δ ^ (maj7), ø h (m7b5), ° o (dim), M7 (maj7)
@@ -76,7 +76,7 @@ export function normalizeDescriptor(descriptorRaw) {
   return descriptor.toLowerCase();
 }
 
-export function getBaseIntervals(descriptor) {
+function getBaseIntervals(descriptor) {
   // "add9" adds only the ninth: it does not imply the seventh
   const hasExtensions = /(?:^|[^0-9])(9|11|13)/.test(descriptor.replace(/add\d+/g, ""));
   if (!descriptor) {
@@ -148,7 +148,7 @@ export function getBaseIntervals(descriptor) {
   return [0, 4, 7];
 }
 
-export function applyChordModifiers(baseIntervals, descriptor) {
+function applyChordModifiers(baseIntervals, descriptor) {
   const intervals = [...baseIntervals];
 
   if (descriptor.includes("sus2") || descriptor.includes("sus")) {
@@ -201,7 +201,7 @@ export function applyChordModifiers(baseIntervals, descriptor) {
   return intervals;
 }
 
-export function parseChordSymbolParts(chordSymbol) {
+function parseChordSymbolParts(chordSymbol) {
   const match = String(chordSymbol || "").trim().match(/^([A-G](?:#|b)?)([^/\s]*)(?:\/([A-G](?:#|b)?))?$/i);
   if (!match) {
     throw new Error(`Invalid chord: ${chordSymbol}`);
@@ -269,10 +269,6 @@ export function parseTimeSignature(signature) {
   }
 
   return [numerator, denominator];
-}
-
-export function midiToNoteName(midiNote, preferFlats = false) {
-  return semitoneToNoteName(midiNote, preferFlats);
 }
 
 export function getChordQuality(chord) {
@@ -380,7 +376,7 @@ export function getChordTones(chord) {
   });
 }
 
-export function noteNameToSemitone(noteName) {
+function noteNameToSemitone(noteName) {
   const normalized = noteName[0].toUpperCase() + (noteName[1] || "");
   if (NOTE_TO_SEMITONE[normalized] === undefined) {
     throw new Error(`Unsupported note name: ${noteName}`);
@@ -388,12 +384,12 @@ export function noteNameToSemitone(noteName) {
   return NOTE_TO_SEMITONE[normalized];
 }
 
-export function semitoneToNoteName(semitone, preferFlats) {
+function semitoneToNoteName(semitone, preferFlats) {
   const names = preferFlats ? FLAT_NOTES : SHARP_NOTES;
   return names[((semitone % 12) + 12) % 12];
 }
 
-export function transposeSingleNote(noteName, semitones, directionHint = 1) {
+function transposeSingleNote(noteName, semitones, directionHint = 1) {
   const preferFlats = noteName.includes("b") || (!noteName.includes("#") && directionHint < 0);
   return semitoneToNoteName(noteNameToSemitone(noteName) + semitones, preferFlats);
 }
@@ -427,15 +423,3 @@ export function writtenChord(symbol, instrumentKey) {
   return `${move(root)}${descriptor}${bass ? `/${move(bass)}` : ""}`;
 }
 
-/** Rewrites every chord of a text, keeping barlines and spacing. */
-export function rewriteProgression(text, semitones) {
-  let changed = false;
-  const rewritten = text.split(/(\||[\s,;_]+)/).map((part) => {
-    if (!part || /^(\||[\s,;_]+)$/.test(part)) return part;
-    const next = transposeChordToken(part, semitones);
-    if (next !== part) changed = true;
-    return next;
-  }).join("");
-  if (!changed) throw new Error("No transposable chord symbols found in the progression.");
-  return rewritten;
-}

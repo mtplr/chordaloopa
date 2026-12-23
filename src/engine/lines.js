@@ -1,7 +1,7 @@
 // Bass lines and accompaniment rhythms (pure). Times in quarters.
 
 /** Notes of a one-bar grid: [{at, len, token}] in bar fractions; "-" holds. */
-export function parseLine(line) {
+function parseLine(line) {
   const notes = [];
   let open = null;
   [...line].forEach((step, index) => {

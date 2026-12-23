@@ -1,8 +1,8 @@
 // Custom styles: validation and persistence (pure, storage is passed in).
 import { DRUMS } from "../engine/drums.js";
-import { registerCustomStyles, STYLES } from "./index.js";
+import { registerCustomStyles } from "./index.js";
 
-export const CUSTOM_STYLES_KEY = "chordaloopaStyles";
+const CUSTOM_STYLES_KEY = "chordaloopaStyles";
 export const VARIATIONS = ["A", "B", "fill"];
 export const STEP_CYCLE = [".", "x", "o", "g", "?"];
 
@@ -49,7 +49,7 @@ export function normalizeStyle(raw) {
   };
 }
 
-export function readCustomStyles(storage) {
+function readCustomStyles(storage) {
   let list = [];
   try {
     list = JSON.parse(storage.getItem(CUSTOM_STYLES_KEY) || "[]");
@@ -86,9 +86,3 @@ export function deleteCustomStyle(storage, id) {
   write(storage, readCustomStyles(storage).filter((item) => item.id !== id));
 }
 
-/** Editable copy of a style (built-in ones too). */
-export function draftFrom(styleId) {
-  const source = STYLES.find((s) => s.id === styleId);
-  if (!source) return null;
-  return structuredClone(source);
-}

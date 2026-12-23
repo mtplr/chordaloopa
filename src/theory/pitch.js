@@ -20,7 +20,7 @@ const MARGIN = 3; // semitones beyond the range: detuned instruments, altissimo
 const STRING_REACH = 2.5; // beyond this distance (semitones) the string is no longer the target
 
 export const noteName = (midi) => `${NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
-export const midiToFrequency = (midi, a4 = 440) => a4 * 2 ** ((midi - 69) / 12);
+const midiToFrequency = (midi, a4 = 440) => a4 * 2 ** ((midi - 69) / 12);
 
 const range = ({ low, high }) => [midiToFrequency(low - MARGIN), midiToFrequency(high + MARGIN)];
 

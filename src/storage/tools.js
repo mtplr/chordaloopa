@@ -2,7 +2,7 @@
 import { normalizeMetronome } from "../engine/metronome.js";
 import { TUNER_INSTRUMENTS } from "../theory/pitch.js";
 
-export const TOOLS_KEY = "chordaloopaTools";
+const TOOLS_KEY = "chordaloopaTools";
 export const A4_RANGE = [415, 466];
 
 export function readToolSettings(storage) {

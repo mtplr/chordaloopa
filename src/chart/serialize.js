@@ -3,7 +3,7 @@ import { END_MARKS, isShadow, MARK_TEXT, START_MARKS } from "./model.js";
 
 const PER_ROW = 4;
 
-export function chordText(chord) {
+function chordText(chord) {
   if (chord.nc) return "N.C.";
   const dots = " .".repeat(Math.max(0, (chord.beats ?? 1) - 1));
   return `${chord.push ? ">" : ""}${chord.sym}${chord.hit ? "!" : ""}${chord.alt ? ` (${chord.alt})` : ""}${dots}`;
