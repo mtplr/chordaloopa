@@ -102,3 +102,40 @@ test("title and settings are explicit, so the open song does not leak in", () =>
   assert.equal(read("Night Road Chords by Some Band\nG").name, "Night Road (Some Band)");
   assert.equal(read("G").name, "Imported chart");
 });
+
+test("% inside bar lines repeats the previous bar", () => {
+  assert.deepEqual(bars(read("| G | % | D |").model.sections[0]), ["G", "G", "D"]);
+});
+
+test("a repeat written after a header repeats the section", () => {
+  for (const header of ["[Chorus] x2", "[Chorus] (x2)", "[Chorus 2x]"]) {
+    const [chorus] = read(`${header}\nC D`).model.sections;
+    assert.equal(chorus.label, "Chorus", header);
+    assert.equal(chorus.repeat, 2, header);
+  }
+});
+
+test("a parenthesised extension before a slash bass does not reject the song", () => {
+  assert.deepEqual(bars(read("C(add9)/E G").model.sections[0]), ["Cadd9/E", "G"]);
+});
+
+test("slashes, optional chords and notes do not drop the line", () => {
+  assert.deepEqual(bars(read("| G / / / | D / / / |").model.sections[0]), ["G", "D"]);
+  assert.deepEqual(bars(read("G D (Em)").model.sections[0]), ["G", "D", "Em"]);
+  const noted = read("G D Em C (let ring)");
+  assert.deepEqual(bars(noted.model.sections[0]), ["G", "D", "Em", "C"]);
+  const extra = read("G D Em C softly");
+  assert.deepEqual(bars(extra.model.sections[0]), ["G", "D", "Em", "C"]);
+  assert.ok(extra.warnings.some((w) => w.includes("softly")));
+});
+
+test("a line with only unreadable chords is still reported", () => {
+  const { model, warnings } = read("[Verse]\nHm7\nwords\nG6/9\nHello\nC");
+  assert.deepEqual(bars(model.sections[0]), ["G69", "C"]);
+  assert.ok(warnings.some((w) => w.includes("Hm7")));
+  assert.ok(!warnings.some((w) => w.includes("Hello")));
+});
+
+test("dashes between chords are not a tab stave", () => {
+  assert.deepEqual(bars(read("G -- D -- Em\ne|--0--3h5--|\n|---2--|").model.sections[0]), ["G", "D", "Em"]);
+});
