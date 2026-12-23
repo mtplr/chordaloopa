@@ -1,15 +1,15 @@
-// Patch sintetiche (usa il global Tone). Servono per i suoni senza campioni e come riserva.
+// Synth patches (uses the global Tone). For sounds without samples and as a fallback.
 
 const poly = (voice, options, volume) => (destination) => {
   const synth = new Tone.PolySynth(voice, options).connect(destination);
   synth.volume.value = volume;
-  // nel render offline Tone "ripulisce" le voci senza eliminarle e ne crea di nuove:
-  // il grafo cresce di continuo e l'export rallenta in modo quadratico
+  // in the offline render Tone "cleans up" voices without removing them and creates new ones:
+  // the graph keeps growing and the export slows down quadratically
   if (synth.context.isOffline) synth.context.clearInterval(synth._gcTimeout);
   return synth;
 };
 
-/** Più voci suonate insieme come un solo strumento. */
+/** Several voices played together as one instrument. */
 const layered = (...factories) => (destination) => {
   const voices = factories.map((factory) => factory(destination));
   return {
@@ -20,7 +20,7 @@ const layered = (...factories) => (destination) => {
 
 export const SYNTHS = {
   piano: poly(Tone.Synth, { oscillator: { type: "triangle" }, envelope: { attack: 0.01, decay: 0.22, sustain: 0.45, release: 0.45 } }, -10),
-  // Rhodes: corpo caldo più la "campanella" del tine, che decade in fretta
+  // Rhodes: warm body plus the tine "bell", which decays quickly
   epiano: layered(
     poly(Tone.FMSynth, {
       harmonicity: 1,
@@ -39,7 +39,7 @@ export const SYNTHS = {
       modulationEnvelope: { attack: 0.001, decay: 0.12, sustain: 0, release: 0.1 },
     }, -27),
   ),
-  // armoniche in stile drawbar, con il "click" dei tasti
+  // drawbar-style harmonics, with the key "click"
   organ: layered(
     poly(Tone.Synth, {
       oscillator: { type: "custom", partials: [1, 0.8, 0.55, 0.3, 0, 0.25, 0, 0.18] },
@@ -76,7 +76,7 @@ function tone(destination, { note, duration, volume, options, Voice = Tone.Synth
   return { trigger: (time, velocity) => synth.triggerAttackRelease(note, duration, time, velocity), dispose: () => synth.dispose() };
 }
 
-// Hi-hat e piatti sono rumore filtrato: Tone.MetalSynth 14.8.49 va in errore se ritriggerato.
+// Hi-hat and cymbals are filtered noise: Tone.MetalSynth 14.8.49 throws when retriggered.
 const cymbal = (frequency, decay, volume, filterType = "highpass") =>
   (destination) => noise(destination, { decay, filterType, frequency, volume });
 
@@ -89,7 +89,7 @@ const membrane = (note, duration, volume, decay = 0.35, pitchDecay = 0.04) => (d
     options: { pitchDecay, octaves: 5, envelope: { attack: 0.001, decay, sustain: 0.01, release: 0.1 } },
   });
 
-/** Due elementi colpiti insieme: attacco e corpo di un tamburo. */
+/** Two elements hit together: attack and body of a drum. */
 const stack = (...factories) => (destination) => {
   const parts = factories.map((factory) => factory(destination));
   return {
@@ -106,7 +106,7 @@ const click = (note, volume) => (destination) =>
     options: { oscillator: { type: "square" }, envelope: { attack: 0.001, decay: 0.03, sustain: 0, release: 0.01 } },
   });
 
-/** Kit "elettronico" (stile 808), usato anche per i pezzi senza campione. */
+/** "Electronic" kit (808 style), also used for pieces without a sample. */
 export const DRUM_SYNTHS = {
   kick: stack(
     membrane("A0", 0.3, -3, 0.55, 0.05),

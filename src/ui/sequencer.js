@@ -1,4 +1,4 @@
-// Editor a griglia dei pattern: modifica una bozza dello stile corrente, ascoltabile dal vivo.
+// Grid pattern editor: edits a draft of the current style, audible live.
 import { DRUMS } from "../engine/drums.js";
 import { deleteCustomStyle, normalizeStyle, saveCustomStyle, STEP_CYCLE, VARIATIONS } from "../styles/custom.js";
 import { getStyle } from "../styles/index.js";
@@ -99,7 +99,7 @@ export function initSequencer({ getStyleId, onDraft, onSaved, download }) {
   });
   $("seqSave").addEventListener("click", () => {
     const name = $("seqName").value.trim() || "My style";
-    // uno stile di serie non si sovrascrive: ne nasce uno nuovo
+    // a built-in style is not overwritten: a new one is created
     const saved = saveCustomStyle(localStorage, { ...draft, name, id: draft.custom ? draft.id : "" });
     dirty = false;
     onSaved(saved.id);
@@ -138,9 +138,9 @@ export function initSequencer({ getStyleId, onDraft, onSaved, download }) {
   panel.addEventListener("toggle", () => onDraft());
 
   return {
-    /** Da chiamare quando cambia lo stile selezionato. */
+    /** To be called when the selected style changes. */
     load,
-    /** Aggiunge alla song la bozza e il pattern in ascolto, solo mentre l'editor è aperto o modificato. */
+    /** Adds the draft and the pattern being played to the song, only while the editor is open or modified. */
     apply(song) {
       if (!draft || draft.id !== song.style) return song;
       return {

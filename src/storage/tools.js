@@ -1,4 +1,4 @@
-// Preferenze di tuner e metronomo, separate dalle impostazioni del brano (non finiscono in link e sessioni).
+// Tuner and metronome preferences, apart from the song settings (not part of links and sessions).
 import { normalizeMetronome } from "../engine/metronome.js";
 import { TUNER_INSTRUMENTS } from "../theory/pitch.js";
 
@@ -10,13 +10,13 @@ export function readToolSettings(storage) {
   try {
     data = JSON.parse(storage.getItem(TOOLS_KEY)) || {};
   } catch (_error) {
-    // dati illeggibili: si riparte dai default
+    // unreadable data: start again from the defaults
   }
   const a4 = Number(data.a4);
   return {
     instrument: Object.hasOwn(TUNER_INSTRUMENTS, data.instrument) ? data.instrument : "chromatic",
     a4: a4 >= A4_RANGE[0] && a4 <= A4_RANGE[1] ? a4 : 440,
-    // null = mai usato: il metronomo parte dal tempo del brano
+    // null = never used: the metronome starts from the song tempo
     metronome: data.metronome ? normalizeMetronome(data.metronome) : null,
   };
 }

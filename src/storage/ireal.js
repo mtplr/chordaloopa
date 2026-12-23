@@ -1,6 +1,6 @@
-// Import dei chart di iReal Pro, link irealb:// e irealbook:// (puro).
-// Il de-offuscamento segue pianosnake/ireal-reader (MIT, Florin Alexandrescu), a sua volta
-// basato sulle indicazioni di ironss/accompaniser.
+// Import of iReal Pro charts, irealb:// and irealbook:// links (pure).
+// De-obfuscation follows pianosnake/ireal-reader (MIT, Florin Alexandrescu), which in turn
+// is based on notes by ironss/accompaniser.
 import { getStyle } from "../styles/index.js";
 import { blankBar, blankSection } from "../chart/model.js";
 import { parseChart } from "../chart/parse.js";
@@ -9,7 +9,7 @@ import { unrollChart } from "../chart/unroll.js";
 
 const MUSIC_PREFIX = "1r34LbKcu7";
 
-// qualità del protocollo ufficiale iReal → sigla che il parser dell'app legge giusta
+// quality in the official iReal protocol → symbol the app's parser reads correctly
 export const QUALITIES = {
   "": "", 5: "no3", 2: "sus2", add9: "add9", "+": "aug", o: "dim", h: "m7b5", sus: "sus", "^": "maj7", "-": "m",
   "^7": "maj7", "-7": "m7", 7: "7", "7sus": "7sus", h7: "m7b5", o7: "dim7", "^9": "maj9", "^13": "maj13",
@@ -23,11 +23,11 @@ export const QUALITIES = {
   min13: "m13", "min^11": "mmaj11", "min^13": "mmaj13", "maj13#11": "maj13#11", maj7b5: "maj7b5",
   "maj7#9": "maj7#9", min7b6: "m7#5", min9b6: "m9#5", "maj(add4)": "add11", "min(add4)": "madd11",
   "7(add13)": "7add13",
-  // fuori dalla tabella ufficiale, ma presenti nelle playlist vere
+  // not in the official table, but found in real playlists
   "o^7": "mmaj7b5", "-add9": "madd9",
 };
 
-// iReal usa anche Cb, Fb, E#, B#: l'app li legge come le note equivalenti
+// iReal also uses Cb, Fb, E#, B#: the app reads them as the equivalent notes
 const ENHARMONIC = { Cb: "B", Fb: "E", "E#": "F", "B#": "C" };
 
 function unscrambleBlock(block) {
@@ -67,8 +67,8 @@ const TOKEN = new RegExp([
 ].join("|"), "gs");
 
 /**
- * Dal testo di un brano alle battute, con ritornelli, volte e salti come strutture (non espansi).
- * Ogni battuta ha il formato delle battute della chart, con gli accordi ancora in notazione iReal.
+ * From a song's text to bars, with repeats, endings and jumps kept as structures (not expanded).
+ * Each bar has the shape of chart bars, with chords still in iReal notation.
  */
 export function parseMusic(music, warnings = new Set()) {
   const text = music.replace(/XyQ/g, "   ").replace(/Kcl/g, "| x ").replace(/LZ/g, " |");
@@ -76,12 +76,12 @@ export function parseMusic(music, warnings = new Set()) {
   let meter = null;
   let chords = [];
   let marks = [];
-  let cells = 0; // spazi: distinguono una battuta vuota da due barre accostate
+  let cells = 0; // cells: they tell an empty bar apart from two adjacent barlines
   let section = null;
-  let next = { repeatStart: false, volta: null, meter: null }; // proprietà della prossima battuta
+  let next = { repeatStart: false, volta: null, meter: null }; // properties of the next bar
   let repeatTimes = 2;
   let codaSeen = 0;
-  let skipEmpty = 0; // battute vuote già coperte da una ripetizione
+  let skipEmpty = 0; // empty bars already covered by a repeat sign
 
   const lastChord = () => bars.findLast((bar) => bar.chords.length && !bar.rep)?.chords.findLast((c) => c !== "N.C.");
   const makeBar = (extra) => {
@@ -96,7 +96,7 @@ export function parseMusic(music, warnings = new Set()) {
     return bar;
   };
   const push = (extra) => bars.push(makeBar(extra));
-  /** Un segno di fine battuta scritto dopo la barra appartiene alla battuta che precede. */
+  /** A bar-end mark written after the barline belongs to the previous bar. */
   const markEnd = (mark) => {
     if (chords.length || !bars.length) marks.push(mark);
     else bars.at(-1).marks.push(mark);
@@ -113,7 +113,7 @@ export function parseMusic(music, warnings = new Set()) {
       }
     }
     if (!chords.length) {
-      // la barra segue una battuta già emessa: ne cambia la chiusura
+      // the barline follows a bar already emitted: change how it closes
       const last = bars.at(-1);
       if (last && kind === "}") {
         last.close = ":|";
@@ -129,7 +129,7 @@ export function parseMusic(music, warnings = new Set()) {
     if (chord) {
       let name = chord;
       if (chord.startsWith("W")) {
-        // "W/G": l'accordo precedente con un altro basso
+        // "W/G": the previous chord over another bass
         const previous = chords.at(-1) ?? lastChord();
         if (!previous) continue;
         name = `${previous.split("/")[0]}${chord.slice(1)}`;
@@ -169,13 +169,13 @@ export function parseMusic(music, warnings = new Set()) {
       skipEmpty = 0;
     } else if (symbol === "S") marks.push("segno");
     else if (symbol === "Q") {
-      // la prima Q è "To Coda" (a fine battuta), la seconda la Coda (a inizio battuta)
+      // the first Q is "To Coda" (end of bar), the second the Coda (start of bar)
       if (codaSeen === 0) markEnd("tocoda");
       else marks.push("coda");
       codaSeen += 1;
     } else if (bar) {
       close(bar);
-      // dopo "}" gli spazi prima del finale successivo sono solo impaginazione
+      // after "}" the spaces before the next ending are only layout
       skipEmpty = bar === "}" ? 1 : "{[".includes(bar) ? 0 : skipEmpty;
       if (bar === "{") {
         next.repeatStart = true;
@@ -216,7 +216,7 @@ function appStyle(description, meter) {
 
 const SECTION_NAMES = { i: "Intro", v: "Verse" };
 
-/** Le battute lette da iReal come testo di una chart. */
+/** The bars read from iReal as chart text. */
 function toChartText(bars, warnings) {
   const model = { sections: [], warnings: [], errors: [] };
   bars.forEach((source) => {
@@ -246,7 +246,7 @@ function toSong({ title, composer, style, key, music, compStyle = "", bpm }, war
   const tonic = String(key).match(/^[A-G][b#]?/)?.[0];
   return {
     name: composer && composer !== "Unknown" ? `${title} (${composer})` : title,
-    // da fondere con le impostazioni correnti, come i brani inclusi
+    // merged with the current settings, like the built-in songs
     settings: {
       chordLength: "1m", intensity: "3", tempoChange: "", modalContext: "",
       instrument: "auto", bassSound: "auto", kit: "auto",
@@ -260,10 +260,10 @@ function toSong({ title, composer, style, key, music, compStyle = "", bpm }, war
   };
 }
 
-/** Campi di ogni brano nei due formati. */
+/** Fields of each song in the two formats. */
 function readSongs(scheme, body) {
   if (scheme === "irealbook") {
-    // protocollo ufficiale: 6 campi per brano, tutto separato da "="
+    // official protocol: 6 fields per song, all separated by "="
     const fields = body.split("=");
     const songs = [];
     for (let i = 0; i + 5 < fields.length; i += 6) {
@@ -274,7 +274,7 @@ function readSongs(scheme, body) {
   }
   return body.split("===").flatMap((record) => {
     const fields = record.split("=");
-    // il campo musica si riconosce dal prefisso: contare i campi sbaglia se uno è vuoto
+    // the music field is found by its prefix: counting fields fails when one is empty
     const at = fields.findIndex((field) => field.startsWith(MUSIC_PREFIX));
     if (at < 0) return [];
     const [title, composer = "", , style = "", key = ""] = fields;
@@ -301,7 +301,7 @@ function decode(text) {
 }
 
 /**
- * @param text la pagina HTML esportata da iReal Pro, oppure un link incollato
+ * @param text the HTML page exported by iReal Pro, or a pasted link
  * @returns {songs: [{name, settings}], warnings: [string]}
  */
 export function parseIReal(text) {
@@ -315,7 +315,7 @@ export function parseIReal(text) {
   return { songs, warnings: [...warnings] };
 }
 
-// ---- export in un link irealbook:// (formato in chiaro, non offuscato)
+// ---- export as an irealbook:// link (plain format, not obfuscated)
 
 const FROM_APP = { maj7: "^7", m7: "-7", m: "-", m7b5: "h7", dim: "o", dim7: "o7", aug: "+", maj9: "^9", m9: "-9", m6: "-6", m11: "-11", mmaj7: "-^7" };
 const REVERSE = new Map(Object.entries(QUALITIES).map(([quality, mapped]) => [mapped, quality]).reverse());
@@ -335,7 +335,7 @@ const IREAL_STYLES = {
 const END_TEXT = { fine: "<Fine>", dc: "<D.C.>", dcfine: "<D.C. al Fine>", dccoda: "<D.C. al Coda>", ds: "<D.S.>", dsfine: "<D.S. al Fine>", dscoda: "<D.S. al Coda>" };
 const CLOSE_TOKEN = { "|": "|", "||": "]", "|]": "Z", ":|": "}" };
 
-/** Una chart come link irealbook:// da incollare in iReal Pro. */
+/** A chart as an irealbook:// link to paste into iReal Pro. */
 export function exportIReal({ name, composer = "", chart, beatStyle = "swing", endChord = "", timeSignature = "4/4" }) {
   const model = parseChart(chart);
   if (model.errors.length) throw new Error("Fix the errors in the chart before exporting it.");
@@ -343,7 +343,7 @@ export function exportIReal({ name, composer = "", chart, beatStyle = "swing", e
   const all = model.sections.flatMap((section, si) => section.bars.map((bar, bi) => ({ bar, si, bi, section })));
   all.forEach(({ bar, si, bi, section }, index) => {
     const previous = all[index - 1]?.bar;
-    if (bar.rep === 2 && !bar.repFirst) return; // il %% è già stato scritto
+    if (bar.rep === 2 && !bar.repFirst) return; // the %% has already been written
     if (index === 0) music += bar.repeatStart ? "{" : "[";
     else if (bar.repeatStart) music += "{";
     else if (previous && ["||", "|]"].includes(previous.close)) music += "[";

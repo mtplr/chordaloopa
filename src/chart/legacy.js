@@ -1,5 +1,5 @@
-// Da progressione e sezioni del vecchio formato alla chart (puro).
-// Un accordo del vecchio formato diventa una battuta: la durata la dà ancora "Bar length".
+// From the old progression and sections format to the chart (pure).
+// A chord of the old format becomes one bar: its length still comes from "Bar length".
 import { tokenizeProgression } from "../theory/chords.js";
 import { expandRoman } from "../generator/roman.js";
 import { blankSection, makeBar } from "./model.js";
@@ -10,7 +10,7 @@ function barsFrom(text) {
   try {
     source = expandRoman(source) ?? source;
   } catch (_error) {
-    // resta il testo com'è: l'errore comparirà alla lettura
+    // keep the text as it is: the error will show when it is read
   }
   return tokenizeProgression(source).map((token) => makeBar(token.split("_").filter(Boolean)));
 }

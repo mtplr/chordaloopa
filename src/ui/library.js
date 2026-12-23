@@ -1,4 +1,4 @@
-// Pannello "Library": salva, carica, duplica, elimina, importa ed esporta i preset.
+// "Library" panel: saves, loads, duplicates, deletes, imports and exports presets.
 import { addSession, addSessions, deleteSession, exportSessions, importSessions, readSessions, setSessionFolder } from "../storage/sessions.js";
 import { BUILTIN_SONGS, songSettings } from "../storage/songs.js";
 import { exportIReal, parseIReal } from "../storage/ireal.js";
@@ -9,7 +9,7 @@ import { getStyle } from "../styles/index.js";
 import { openSessionStore } from "./session-store.js";
 import { toast } from "./toast.js";
 
-/** Le prime battute di una chart, su una riga. */
+/** The first bars of a chart, on one line. */
 const summary = (chart) => String(chart ?? "").replace(/\s+/g, " ").slice(0, 70);
 
 function button(label, className, onClick) {
@@ -44,7 +44,7 @@ export function initLibrary({ getSettings, loadSettings, download, playSetlist, 
     return session ? { name: session.name, settings: session } : null;
   };
   const setlists = initSetlists({ store: opened, resolve, play: playSetlist, print: printEntries });
-  let saved = null; // null finché non è caricata; copia in memoria: la ricerca non rilegge lo store a ogni tasto
+  let saved = null; // null until loaded; in-memory copy: searching does not re-read the store at every key
 
   const fail = (error) => toast(error.message, { error: true, duration: 5000 });
 
@@ -54,7 +54,7 @@ export function initLibrary({ getSettings, loadSettings, download, playSetlist, 
     await setlists.refresh();
   }
 
-  // Dopo un import grosso chiede al browser di non cancellare i dati se lo spazio scarseggia.
+  // After a big import asks the browser not to delete the data when space runs short.
   const keepData = () => navigator.storage?.persist?.().catch(() => {});
 
   /** Shared by the iReal Pro and the chord sheet imports; `parse` returns {songs, warnings}. */

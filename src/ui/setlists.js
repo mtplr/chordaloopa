@@ -1,4 +1,4 @@
-// Setlist nella Library: crea, riordina, suona di seguito, stampa.
+// Setlists in the Library: create, reorder, play in a row, print.
 import {
   addToSetlist, createSetlist, deleteSetlist, moveInSetlist, readSetlists, removeFromSetlist, renameSetlist,
 } from "../storage/setlists.js";
@@ -15,10 +15,10 @@ function button(label, className, onClick, title = "") {
 }
 
 /**
- * @param options.store promessa dello store
+ * @param options.store promise of the store
  * @param options.resolve (id) → {name, settings} | null
- * @param options.play (name, [{name, settings}]) suona di seguito
- * @param options.print ([{name, settings}]) stampa una pagina per brano
+ * @param options.play (name, [{name, settings}]) plays them in a row
+ * @param options.print ([{name, settings}]) prints one page per song
  */
 export function initSetlists({ store, resolve, play, print }) {
   const list = document.getElementById("setlistList");
@@ -173,7 +173,7 @@ export function initSetlists({ store, resolve, play, print }) {
 
   return {
     refresh: () => refresh().catch(fail),
-    /** Aggiunge un brano alla setlist scelta nel menu. */
+    /** Adds a song to the setlist chosen in the menu. */
     async add(itemId, name) {
       if (!target.value) return toast("Create a setlist first.", { error: true });
       try {

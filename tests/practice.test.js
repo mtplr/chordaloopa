@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { isSilentBar, keyCycleShift, practiceEvent } from "../src/engine/practice.js";
 import { encodeWav } from "../src/audio/wav.js";
 
-test("il giro delle quarte tocca tutte le 12 tonalità", () => {
+test("the cycle of fourths touches all 12 keys", () => {
   const classes = new Set(Array.from({ length: 12 }, (_, pass) => (keyCycleShift(pass) + 12) % 12));
   assert.equal(classes.size, 12);
   assert.equal(keyCycleShift(1), 5);
 });
 
-test("battute mute: mai nel primo giro, solo sulla parte scelta", () => {
+test("silent bars: never in the first chorus, only on the chosen part", () => {
   const silent = Array.from({ length: 200 }, (_, bar) => isSilentBar(1, bar)).filter(Boolean).length;
   assert.ok(silent > 25 && silent < 75, String(silent));
   assert.ok(!isSilentBar(0, 3));
@@ -22,7 +22,7 @@ test("battute mute: mai nel primo giro, solo sulla parte scelta", () => {
   assert.deepEqual(practiceEvent(chord, 1, { keyCycle: true }).notes, [65]);
 });
 
-test("WAV 16 bit", () => {
+test("16-bit WAV", () => {
   const data = Float32Array.from([0, 1, -1, 2]);
   const bytes = encodeWav({ sampleRate: 44100, numberOfChannels: 2, length: 4, getChannelData: () => data });
   const view = new DataView(bytes.buffer);

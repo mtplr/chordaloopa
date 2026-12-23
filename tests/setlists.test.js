@@ -10,7 +10,7 @@ const memory = () => {
   return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)), removeItem: (k) => data.delete(k) };
 };
 
-test("setlist: crea, aggiunge senza doppioni, riordina, rimuove, rinomina, elimina", async () => {
+test("setlist: create, add without duplicates, reorder, remove, rename, delete", async () => {
   const store = localStore(memory());
   const { id } = await createSetlist(store, "  Sabato  ");
   assert.equal((await readSetlists(store))[0].name, "Sabato");
@@ -20,7 +20,7 @@ test("setlist: crea, aggiunge senza doppioni, riordina, rimuove, rinomina, elimi
   await addToSetlist(store, id, "c");
   await moveInSetlist(store, id, 2, 0);
   assert.deepEqual((await readSetlists(store))[0].items, ["c", "a", "b"]);
-  await moveInSetlist(store, id, 0, 9); // fuori intervallo: niente
+  await moveInSetlist(store, id, 0, 9); // out of range: nothing happens
   assert.deepEqual((await readSetlists(store))[0].items, ["c", "a", "b"]);
   await removeFromSetlist(store, id, 1);
   assert.deepEqual((await readSetlists(store))[0].items, ["c", "b"]);
@@ -30,7 +30,7 @@ test("setlist: crea, aggiunge senza doppioni, riordina, rimuove, rinomina, elimi
   assert.deepEqual(await readSetlists(store), []);
 });
 
-test("le cartelle delle sessioni si salvano, si cambiano e passano per export e import", async () => {
+test("session folders are saved, changed and survive export and import", async () => {
   const a = localStore(memory());
   const session = await addSession(a, "Blues", { chart: "| C7 |" }, "Jazz");
   assert.equal((await readSessions(a))[0].folder, "Jazz");

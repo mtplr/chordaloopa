@@ -1,13 +1,13 @@
-// I tempi dentro la battuta (puro): quanto spazio occupa ogni accordo e dove si cambia metro.
+// Beats inside a bar (pure): how much room each chord takes and where the meter changes.
 
-/** Numero di tempi di un metro: "6/8" → 6, "4/4" → 4. */
+/** Beats in a meter: "6/8" → 6, "4/4" → 4. */
 export function meterBeats(meter) {
   const numerator = Number(String(meter ?? "").split("/")[0]);
   return Number.isInteger(numerator) && numerator > 0 ? numerator : 4;
 }
 
 /**
- * Il metro di ogni battuta, nell'ordine di scrittura. `show` è vero sulla prima battuta e a ogni cambio.
+ * The meter of every bar, in written order. `show` is true on the first bar and at every change.
  * @returns Map "si:bi" → { meter, beats, show }
  */
 export function barMeters(model, timeSignature = "4/4") {
@@ -24,8 +24,8 @@ export function barMeters(model, timeSignature = "4/4") {
 }
 
 /**
- * Per ogni accordo: `share` (frazione della battuta, la stessa usata per suonare) e `slots`,
- * i tempi che occupa, o null se le durate non cadono sui tempi del metro (niente barrette).
+ * For each chord: `share` (fraction of the bar, the same used for playback) and `slots`,
+ * the beats it takes, or null if durations do not fall on the beats of the meter (no slashes).
  */
 export function beatLayout(bar, beatsInBar) {
   const chords = bar.chords;
@@ -36,8 +36,8 @@ export function beatLayout(bar, beatsInBar) {
 }
 
 /**
- * Allunga (+1) o accorcia (-1) un accordo. Il totale della battuta non supera `maxBeats`, ogni accordo dura almeno 1.
- * @returns il nuovo numero di tempi, o null se non cambia nulla
+ * Lengthens (+1) or shortens (-1) a chord. The bar total never exceeds `maxBeats`, each chord lasts at least 1.
+ * @returns the new number of beats, or null if nothing changes
  */
 export function setChordBeats(model, { si, bi, ci }, delta, maxBeats) {
   const bar = model.sections[si]?.bars[bi];

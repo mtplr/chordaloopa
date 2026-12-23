@@ -1,4 +1,4 @@
-// La griglia della chart, in stile lead sheet: sezioni, battute, ritornelli, volte, segni.
+// The chart grid, lead-sheet style: sections, bars, repeats, endings, marks.
 import { getChordTones, parseChord } from "../theory/chords.js";
 import { describeScale, pickScale } from "../theory/scales.js";
 import { chordToRoman } from "../generator/roman.js";
@@ -39,7 +39,7 @@ function create(tag, className = "", text = "") {
 
 const numeralText = (numeral) => numeral.replace(/(^|\/)b(?=[IViv])/g, "$1♭").replace(/#/g, "♯");
 
-/** Il numero romano dell'analisi armonica, colorato per funzione (T, SD, D). */
+/** The roman numeral of the harmony analysis, coloured by function (T, SD, D). */
 function numeralLabel(reading) {
   const node = create("span", `chord-numeral${reading.function ? ` fn-${reading.function}` : ""}`);
   node.append(create("span", "", numeralText(reading.numeral)));
@@ -56,7 +56,7 @@ function numeralLabel(reading) {
 const toneClass = (degree) => (/^b?3$/.test(degree) ? "tone-third" : /^[b#]?5$/.test(degree) ? "tone-fifth" : "");
 const flatSharp = (text) => text.replace(/b(?=\d)/g, "♭").replace(/#(?=\d)/g, "♯");
 
-/** Radice e qualità separate, per scrivere la qualità più piccola e, se serve, in stile iReal. */
+/** Root and quality apart, to write the quality smaller and, if wanted, iReal style. */
 function chordParts(symbol, style) {
   const match = symbol.match(/^([A-G][b#]?)(.*?)(?:\/([A-G][b#]?))?$/);
   if (!match) return { root: symbol, quality: "", bass: "" };
@@ -122,7 +122,7 @@ function buildCell(chord, ci, options, place) {
   if (options.showNotes || options.showScales) {
     try {
       const parsed = parseChord(shown);
-      // con la scala accesa, le sue note prendono il posto delle note dell'accordo (solo se c'è spazio)
+      // with the scale on, its notes take the place of the chord notes (only if there is room)
       const scaleRow = options.showScales && !options.crowded;
       if (options.showNotes && !scaleRow) {
         const notes = create("span", "chord-notes");
@@ -139,7 +139,7 @@ function buildCell(chord, ci, options, place) {
         }
       }
     } catch (_error) {
-      // una sigla non leggibile resta senza note
+      // an unreadable symbol stays without notes
     }
   }
   return cell;
@@ -202,7 +202,7 @@ function buildBar(bar, si, bi, layout, options, meterInfo) {
   return node;
 }
 
-/** Posizioni delle battute: quattro per riga; la seconda volta si allinea sotto la prima. */
+/** Bar positions: four per row; the second ending lines up under the first. */
 function layoutSection(section) {
   let row = 0;
   let col = 0;
@@ -240,7 +240,7 @@ function sectionHead(section, index, options) {
   return head;
 }
 
-/** Ricostruisce la griglia. `options`: timeSignature, mapSymbol, showNotes, showScales, hidden, chordStyle, roman, tonicFor(si). */
+/** Rebuilds the grid. `options`: timeSignature, mapSymbol, showNotes, showScales, hidden, chordStyle, roman, tonicFor(si). */
 export function renderGrid(grid, model, options) {
   const frame = document.createDocumentFragment();
   const meters = barMeters(model, options.timeSignature ?? "4/4");
@@ -249,7 +249,7 @@ export function renderGrid(grid, model, options) {
     brackets.set(key, { label: name, pos: i === 0 ? "start" : i === keys.length - 1 ? "end" : "mid" });
   }));
   const colors = keyColors(options.harmony);
-  let lastKey = null; // la tonalità della battuta prima: le battute senza lettura (%, N.C.) la ereditano
+  let lastKey = null; // key of the previous bar: bars without a reading (%, N.C.) inherit it
   model.sections.forEach((section, si) => {
     const wrapper = create("section", "chart-section");
     wrapper.dataset.si = String(si);
@@ -260,7 +260,7 @@ export function renderGrid(grid, model, options) {
     section.bars.forEach((bar, bi) => {
       const read = options.harmony ? bar.chords.map((_chord, ci) => options.harmony.chords.get(`${si}:${bi}:${ci}`)?.key).find(Boolean) : null;
       const barKey = read ?? lastKey;
-      // l'etichetta compare dove la tonalità cambia; sulla prima battuta di una sezione c'è già il badge
+      // the label appears where the key changes; the first bar of a section already has the badge
       const keyChange = Boolean(barKey) && bi > 0 && lastKey !== null && barKey !== lastKey;
       lastKey = barKey;
       rows.append(buildBar(bar, si, bi, layout[bi],
@@ -276,7 +276,7 @@ export function barElement(grid, si, bi) {
   return grid.querySelector(`.bar[data-si="${si}"][data-bi="${bi}"]`);
 }
 
-/** Evidenzia la cella in riproduzione; ritorna l'elemento (per la barra di avanzamento). */
+/** Highlights the playing cell; returns the element (for the progress bar). */
 export function setActive(grid, cell) {
   grid.querySelectorAll(".bar.active, .cell.active").forEach((node) => {
     node.classList.remove("active");

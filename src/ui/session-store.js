@@ -1,4 +1,4 @@
-// Dove vivono le sessioni: IndexedDB (regge librerie grandi), con localStorage come ripiego.
+// Where sessions live: IndexedDB (holds large libraries), with localStorage as a fallback.
 import { localStore, migrateSessions } from "../storage/sessions.js";
 
 const DB_NAME = "chordaloopa";
@@ -14,7 +14,7 @@ function openDatabase() {
   });
 }
 
-// La promessa si chiude solo a transazione conclusa: lo spazio esaurito arriva come "abort".
+// The promise resolves only once the transaction ends: running out of space arrives as "abort".
 function transaction(db, mode, work) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(TABLE, mode);

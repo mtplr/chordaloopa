@@ -1,5 +1,5 @@
-// Click del metronomo con AudioContext proprio: non tocca Tone.Transport (tempo e stop del loop)
-// né il mixer, e continua durante gli export.
+// Metronome click with its own AudioContext: it does not touch Tone.Transport (loop tempo and stop)
+// or the mixer, and keeps going during exports.
 import { clickAt, clickInterval } from "../engine/metronome.js";
 
 const SOUNDS = { accent: [1760, 0.9], beat: [1175, 0.6], sub: [880, 0.25] };
@@ -10,8 +10,8 @@ let timer = null;
 let settings = null;
 let index = 0;
 let nextTime = 0;
-let queue = []; // click programmati e non ancora suonati, per l'animazione
-let current = null; // ultimo movimento iniziato
+let queue = []; // clicks scheduled and not yet played, for the animation
+let current = null; // last beat that started
 
 export const isRunning = () => timer !== null;
 
@@ -28,7 +28,7 @@ function click(time, kind) {
 }
 
 function tick() {
-  // in background i timer rallentano a un colpo al secondo: si programma più avanti
+  // in the background timers slow down to one tick per second: schedule further ahead
   const horizon = context.currentTime + (document.hidden ? 1.5 : 0.12);
   while (nextTime < horizon) {
     const event = clickAt(index, settings);
@@ -55,7 +55,7 @@ export function start(next) {
   timer = setInterval(tick, 25);
 }
 
-/** Nuovi valori mentre suona: valgono dal click successivo. */
+/** New values while playing: they apply from the next click. */
 export function update(next) {
   if (next.beats !== settings?.beats || next.subdivision !== settings?.subdivision) index = 0;
   settings = next;
@@ -66,11 +66,11 @@ export function stop() {
   timer = null;
   queue = [];
   current = null;
-  output?.disconnect(); // zittisce anche i click già programmati
+  output?.disconnect(); // also silences the clicks already scheduled
   output = null;
 }
 
-/** L'ultimo movimento iniziato (non suddivisioni) e quanta parte è trascorsa. */
+/** The last beat that started (not subdivisions) and how much of it has elapsed. */
 export function position() {
   if (!timer) return null;
   while (queue.length && queue[0].time <= context.currentTime) {

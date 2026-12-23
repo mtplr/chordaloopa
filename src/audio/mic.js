@@ -1,10 +1,10 @@
-// Microfono per il tuner: un AudioContext suo, senza i filtri pensati per le chiamate.
+// Microphone for the tuner: its own AudioContext, without the filters meant for calls.
 
 export async function openMic() {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error("The microphone needs HTTPS or localhost, and a recent browser.");
   }
-  // creato subito, ancora dentro il gesto dell'utente (iOS)
+  // created right away, still inside the user gesture (iOS)
   const Context = window.AudioContext || window.webkitAudioContext;
   const context = new Context();
   let stream = null;
@@ -26,7 +26,7 @@ export async function openMic() {
 
   return {
     sampleRate: context.sampleRate,
-    /** Ultimi `size` campioni. */
+    /** Latest `size` samples. */
     read(buffer) {
       if (analyser.fftSize !== buffer.length) analyser.fftSize = buffer.length;
       analyser.getFloatTimeDomainData(buffer);

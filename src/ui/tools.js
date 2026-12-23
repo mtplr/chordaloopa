@@ -1,10 +1,10 @@
-// Tuner e metronomo dalla barra in alto: pannelli non modali, uno alla volta, e chi può suonare insieme.
+// Tuner and metronome from the top bar: non-modal panels, one at a time, and who may sound together.
 import { readToolSettings, writeToolSettings } from "../storage/tools.js";
 import { initMetronome } from "./metronome.js";
 import { setKeepAwake } from "./pwa.js";
 import { initTuner } from "./tuner.js";
 
-/** @returns {{onLoopStart: () => void}} da chiamare quando parte il loop. */
+/** @returns {{onLoopStart: () => void}} to be called when the loop starts. */
 export function initTools({ songTempo, stopLoop }) {
   const el = (id) => document.getElementById(id);
   const settings = readToolSettings(localStorage);
@@ -46,7 +46,7 @@ export function initTools({ songTempo, stopLoop }) {
     tools[name].button.setAttribute("aria-expanded", "true");
     if (name === "metronome") metronome.refresh();
     if (name === "tuner") {
-      // il microfono sentirebbe anche loop e click
+      // the microphone would hear the loop and the click too
       stopLoop();
       metronome.stop();
       setKeepAwake("tuner", true);

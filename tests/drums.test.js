@@ -6,7 +6,7 @@ import { KIT, pickDrumSample } from "../src/engine/drums.js";
 const files = Object.values(KIT).flatMap(({ piece, layers, takes }) =>
   Array.from({ length: layers * takes }, (_, i) => `${piece}-${Math.floor(i / takes) + 1}-${(i % takes) + 1}.wav`));
 
-test("ogni campione del kit esiste ed è in cache offline", () => {
+test("every kit sample exists and is cached offline", () => {
   const worker = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
   files.forEach((file) => {
     assert.ok(existsSync(new URL(`../vendor/samples/drums-acoustic/${file}`, import.meta.url)), file);
@@ -14,7 +14,7 @@ test("ogni campione del kit esiste ed è in cache offline", () => {
   });
 });
 
-test("velocity sceglie il livello, i take ruotano", () => {
+test("velocity picks the layer, takes rotate", () => {
   assert.equal(pickDrumSample(38, 0.1, 0).key, "snare-1-1");
   assert.equal(pickDrumSample(38, 0.7, 1).key, "snare-3-2");
   assert.equal(pickDrumSample(38, 1, 2).key, "snare-4-1");

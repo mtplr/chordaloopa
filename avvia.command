@@ -1,10 +1,10 @@
 #!/bin/bash
-# Doppio click (macOS): avvia un server locale e apre Chordaloopa nel browser.
+# Double click (macOS): starts a local server and opens Chordaloopa in the browser.
 cd "$(dirname "$0")" || exit 1
 
 if ! command -v python3 >/dev/null 2>&1; then
-  echo "python3 non trovato. Installalo (es. 'xcode-select --install') e riprova."
-  read -r -p "Premi Invio per chiudere..."
+  echo "python3 not found. Install it (e.g. 'xcode-select --install') and try again."
+  read -r -p "Press Enter to close..."
   exit 1
 fi
 
@@ -14,7 +14,7 @@ open_browser() {
 
 PORT=5173
 while lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; do
-  # Se è già Chordaloopa, riapro quella: cambiare porta significherebbe libreria e impostazioni vuote.
+  # If it is already Chordaloopa, reopen it: another port would mean an empty library and settings.
   if curl -fs -m 2 "http://localhost:$PORT/manifest.webmanifest" | grep -q '"Chordaloopa"'; then
     open_browser "http://localhost:$PORT/"
     exit 0
@@ -29,7 +29,7 @@ trap 'exit 0' INT TERM HUP
 
 sleep 1
 URL="http://localhost:$PORT/"
-echo "Chordaloopa è attiva su $URL"
-echo "Chiudi questa finestra (o premi Ctrl+C) per spegnerla."
+echo "Chordaloopa is running at $URL"
+echo "Close this window (or press Ctrl+C) to stop it."
 open_browser "$URL"
 wait "$SERVER"

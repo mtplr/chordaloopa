@@ -4,7 +4,7 @@ import { generateProgression, GENRES, reharmonize } from "../src/generator/progr
 import { expandRoman, romanToChord } from "../src/generator/roman.js";
 import { parseProgression, tokenizeProgression } from "../src/theory/chords.js";
 
-test("numeri romani", () => {
+test("roman numerals", () => {
   assert.equal(expandRoman("ii V I @Bb"), "| Cm | F | Bb |");
   assert.equal(expandRoman("i iv V7 @Am"), "| Am | Dm | E7 |");
   assert.equal(romanToChord("bVII", "C"), "Bb");
@@ -16,7 +16,7 @@ test("numeri romani", () => {
   assert.throws(() => expandRoman("Am F @C"));
 });
 
-test("ogni genere, tonalità, complessità e lunghezza produce accordi validi", () => {
+test("every genre, key, complexity and length yields valid chords", () => {
   for (const genre of Object.keys(GENRES)) {
     for (const tonic of ["C", "F#", "Bb", "E"]) {
       for (const minor of [false, true]) {
@@ -34,11 +34,11 @@ test("ogni genere, tonalità, complessità e lunghezza produce accordi validi", 
   }
 });
 
-test("riarmonizzazione impossibile: errore chiaro, niente ricorsione", () => {
+test("impossible reharmonization: clear error, no recursion", () => {
   assert.throws(() => reharmonize(["Bdim", "G/B"], 1), /Nothing to reharmonize/);
 });
 
-test("riarmonizzazione: cambia qualcosa e resta valida", () => {
+test("reharmonization: changes something and stays valid", () => {
   for (let seed = 0; seed < 50; seed += 1) {
     const result = reharmonize(["C", "Am", "F", "G7"], seed);
     assert.equal(parseProgression(result).length, 4);

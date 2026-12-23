@@ -1,16 +1,16 @@
-// Motore unico: da una "song" a una lista di eventi usata da play, render MP3 e MIDI.
-// Tempi e durate sono in quarti (il BPM è sempre riferito al quarto).
+// Single engine: from a "song" to a list of events used by playback, MP3 render and MIDI.
+// Times and lengths are in quarters (BPM always refers to the quarter).
 import { getStyle } from "../styles/index.js";
 import { chordMidiNotes, voiceLead } from "../theory/voicing.js";
 import { DRUMS, gridHits, proceduralHits } from "./drums.js";
 import { compHits, patternBass, walkingBass } from "./lines.js";
 import { createSeededRandom } from "./random.js";
 
-const GRID = 480; // risoluzione usata per i calcoli di ciclo
+const GRID = 480; // resolution used for cycle maths
 const EPSILON = 1e-9;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-/** Quarti che occupa una battuta: 4/4 → 4, 6/8 → 3. */
+/** Quarters in a bar: 4/4 → 4, 6/8 → 3. */
 export function barQuarters([numerator, denominator]) {
   return (numerator * 4) / denominator;
 }
@@ -25,13 +25,13 @@ export function chordQuarters(chordLength, timeSignature) {
   return bar;
 }
 
-/** Durata di un giro di accordi. */
+/** Length of one pass through the chords. */
 export function cycleQuarters(song) {
   const units = song.progression.reduce((sum, chord) => sum + (chord.share ?? 1), 0);
   return units * chordQuarters(song.chordLength, song.timeSignature);
 }
 
-/** Loop di riproduzione: minimo comune multiplo tra giro di accordi e battuta. */
+/** Playback loop: least common multiple of chord pass and bar. */
 export function loopQuarters(song) {
   const gcd = (a, b) => (b ? gcd(b, a % b) : a);
   const cycle = Math.round(cycleQuarters(song) * GRID);
@@ -39,7 +39,7 @@ export function loopQuarters(song) {
   return (cycle / gcd(cycle, bar)) * bar / GRID;
 }
 
-/** Lo stile ha una griglia per questo metro? Se no si usa il pattern procedurale. */
+/** Does the style have a grid for this meter? If not the procedural pattern is used. */
 export function styleFitsMeter(styleId, timeSignature) {
   const { meter } = typeof styleId === "string" ? getStyle(styleId) : styleId;
   return !meter || meter === timeSignature.join("/");
@@ -47,7 +47,7 @@ export function styleFitsMeter(styleId, timeSignature) {
 
 function swingTime(time, mode, amount) {
   if (mode === "triplet") {
-    // la terza terzina si sposta da metà quarto (50%) fino al 75%
+    // the third triplet moves from half a quarter (50%) up to 75%
     const beat = Math.floor(time + EPSILON);
     return Math.abs(time - beat - 2 / 3) < 0.01 ? beat + amount / 100 : time;
   }
@@ -72,14 +72,14 @@ function drumBarHits(style, song, barIndex, { isLast, accent }) {
   return hits;
 }
 
-// micro-timing in quarti: charleston e ride spingono, il rullante si siede (di più nello swing)
+// micro-timing in quarters: hi-hat and ride push, the snare sits back (more with swing)
 function pocket(inst, swung) {
   if (inst === "hihat" || inst === "ride") return -0.006;
   if (inst === "snare" || inst === "rim") return swung ? 0.016 : 0.006;
   return 0;
 }
 
-/** I piatti non sono tutti uguali: forte sul quarto, più piano sul levare. */
+/** Cymbal hits are not all equal: strong on the beat, softer on the offbeat. */
 function timekeeperAccent(inst, time) {
   if (!["hihat", "ride", "shaker", "tambourine"].includes(inst)) return 1;
   const position = time % 1;
@@ -97,7 +97,7 @@ function drumEvents(style, song, length, { accent = false, fillAtEnd = false } =
       isLast: fillAtEnd && (barIndex + 1) * bar >= length - EPSILON,
       accent: accent && barIndex === 0,
     };
-    const drift = (random() - 0.5) * 0.008 * human; // la battuta respira
+    const drift = (random() - 0.5) * 0.008 * human; // the bar breathes
     drumBarHits(style, song, barIndex, flags).forEach((hit) => {
       if (hit.chance < 1 && random() >= hit.chance) return;
       let time = hit.at * bar;
@@ -108,7 +108,7 @@ function drumEvents(style, song, length, { accent = false, fillAtEnd = false } =
       const downbeat = hit.inst === "kick" && hit.at === 0;
       if (!downbeat) time += (pocket(hit.inst, style.swing === "triplet") + drift) * human;
       time += (random() - 0.5) * 0.014 * human;
-      const spread = hit.ghost ? 0.2 : 0.12; // le ghost note variano di più
+      const spread = hit.ghost ? 0.2 : 0.12; // ghost notes vary more
       const velocity = hit.velocity * accented + (random() - 0.5) * spread * human;
       time = barIndex * bar + clamp(time, 0, bar - 1 / GRID);
       if (time >= length - EPSILON) return;
@@ -149,8 +149,8 @@ function voicings(song, slots) {
 }
 
 /**
- * N.C., hit (`C!`) e anticipo (`>C`): rimodellano gli eventi di accompagnamento della battuta.
- * La batteria non cambia mai.
+ * N.C., hits (`C!`) and pushes (`>C`): reshape the accompaniment events of the bar.
+ * Drums never change.
  */
 function shapeEvents(events, slots) {
   if (!slots.some(({ chord }) => chord.nc || chord.hit || chord.push)) return events;
@@ -173,9 +173,9 @@ function shapeEvents(events, slots) {
 /**
  * @param song {progression, chordLength, timeSignature:[n,d], style, swingAmount, voicingMode,
  *              transpose, bass, seed, intensity, humanize}
- * @param options.length durata totale in quarti (default: un giro di accordi)
+ * @param options.length total length in quarters (default: one pass through the chords)
  *
- * Tracce prodotte: "chord" (solo segnalazione per il monitor), "comp", "pad", "bass", "drums".
+ * Tracks produced: "chord" (only signals the monitor), "comp", "pad", "bass", "drums".
  */
 export function buildEvents(song, { length = cycleQuarters(song), accent, fillAtEnd } = {}) {
   const style = song.styleDef ?? getStyle(song.style);
@@ -205,7 +205,7 @@ export function buildEvents(song, { length = cycleQuarters(song), accent, fillAt
     if (fits && style.bass_mode === "walking") {
       events.push(...walkingBass(slots, song.transpose, createSeededRandom(song.seed ^ 0x51ed270b)));
     } else {
-      // fuori metro o metronomo: una fondamentale tenuta per accordo
+      // odd meter or metronome: one held root per chord
       events.push(...patternBass((fits && style.bassLine) || ".", slots, bar, length, song.transpose));
     }
   }

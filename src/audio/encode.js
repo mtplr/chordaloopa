@@ -1,4 +1,4 @@
-// Codifica MP3 (lamejs).
+// MP3 encoding (lamejs).
 function floatTo16BitPCM(float32Array) {
   const output = new Int16Array(float32Array.length);
   for (let i = 0; i < float32Array.length; i += 1) {
@@ -21,7 +21,7 @@ export async function encodeAudioBufferToMp3(audioBuffer, onProgress) {
   const mp3Chunks = [];
 
   for (let i = 0; i < left.length; i += blockSize) {
-    // ogni tanto si lascia respirare la pagina, così la barra avanza
+    // let the page breathe now and then, so the progress bar moves
     if (onProgress && i % (blockSize * 200) === 0) {
       onProgress(i / left.length);
       await new Promise((resolve) => setTimeout(resolve, 0));

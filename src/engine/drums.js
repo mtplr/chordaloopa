@@ -1,4 +1,4 @@
-// Mappa General MIDI, lettura delle griglie e pattern procedurale per i metri non coperti (puro).
+// General MIDI map, grid reading and procedural pattern for meters not covered (pure).
 
 export const DRUMS = {
   kick: { midi: 36, durationBeats: 0.45, velocityScale: 1 },
@@ -21,7 +21,7 @@ export const DRUMS = {
 
 const STEP_VELOCITY = { x: 0.95, o: 0.7, g: 0.35, "?": 0.6 };
 
-/** Colpi di una battuta come frazioni (0..1) della battuta. */
+/** Hits of a bar as fractions (0..1) of the bar. */
 export function gridHits(pattern) {
   const hits = [];
   Object.entries(pattern).forEach(([inst, steps]) => {
@@ -34,7 +34,7 @@ export function gridHits(pattern) {
   return hits.sort((a, b) => a.at - b.at);
 }
 
-/** Pattern per metri che lo stile non prevede, e per il metronomo. `at` è frazione della battuta. */
+/** Pattern for meters the style does not cover, and for the metronome. `at` is a fraction of the bar. */
 export function proceduralHits(styleId, beatsPerBar) {
   const hits = [];
   const add = (beat, inst, velocity) => hits.push({ inst, at: beat / beatsPerBar, velocity });
@@ -51,7 +51,7 @@ export function proceduralHits(styleId, beatsPerBar) {
   return hits.sort((a, b) => a.at - b.at);
 }
 
-// Campioni acustici in vendor/samples/drums-acoustic: pezzo-livello-take.wav
+// Acoustic samples in vendor/samples/drums-acoustic: piece-layer-take.wav
 export const KIT = {
   36: { piece: "kick", layers: 4, takes: 2 },
   37: { piece: "rim", layers: 4, takes: 2 },
@@ -69,8 +69,8 @@ export const KIT = {
 };
 
 /**
- * Sceglie il campione per un colpo: il livello dalla velocity, il take a rotazione.
- * `gain` raccorda le velocity all'interno di uno stesso livello.
+ * Picks the sample for a hit: the layer from velocity, the take in rotation.
+ * `gain` smooths the velocities inside one layer.
  */
 export function pickDrumSample(midi, velocity, counter) {
   const entry = KIT[midi];

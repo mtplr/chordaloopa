@@ -1,10 +1,10 @@
-// Analisi armonica di una chart (puro). Tonalità e numeri romani vengono da tonal (vendor/tonal);
-// ii–V–I, cadenze e riepilogo sono regole nostre sopra le letture di tonal.
+// Harmony analysis of a chart (pure). Keys and roman numerals come from tonal (vendor/tonal);
+// ii–V–I, cadences and summary are our own rules on top of tonal's readings.
 import { Key, Progression } from "../../vendor/tonal/tonal.mjs";
 import { NOTE_TO_SEMITONE, getChordQuality, getSuggestedScales, parseChord } from "./chords.js";
 import { unrollChart } from "../chart/unroll.js";
 
-/** La sigla nel dialetto di tonal: solo radice e qualità base (le estensioni non cambiano la funzione). */
+/** The symbol in tonal's dialect: only root and base quality (extensions do not change the function). */
 export function toTonalSymbol(symbol) {
   const chord = parseChord(symbol);
   const quality = getChordQuality(chord);
@@ -23,7 +23,7 @@ export function toTonalSymbol(symbol) {
   return `${chord.root}${base}`;
 }
 
-/** Gli accordi in ordine di esecuzione, ognuno una volta sola (la prima), con la cella di origine. */
+/** Chords in play order, each only once (the first), with their source cell. */
 function playedChords(model) {
   const { order, warnings } = unrollChart(model);
   const seen = new Set();
@@ -34,7 +34,7 @@ function playedChords(model) {
     const bar = model.sections[si].bars[bi];
     const source = bar.rep ? history.at(-bar.rep)?.chords ?? [] : bar.chords;
     history.push({ chords: source });
-    if (bar.rep) return; // un % ripete: si legge una sola volta, nell'originale
+    if (bar.rep) return; // a % repeats: read only once, in the original
     source.forEach((chord, ci) => {
       const key = `${si}:${bi}:${ci}`;
       all.push({ key, si, bi, ci, sym: chord.sym, nc: Boolean(chord.nc) });
@@ -46,7 +46,7 @@ function playedChords(model) {
   return { list, all, warnings };
 }
 
-/** "G", "Gm", "Bb minor" → "G major" / "G minor" (il formato di tonal). */
+/** "G", "Gm", "Bb minor" → "G major" / "G minor" (tonal's format). */
 export function normalizeKey(text) {
   const match = String(text || "").trim().match(/^([A-G][b#]?)\s*(m|min|minor|-)?(?:\s*major)?$/i);
   return match ? `${match[1][0].toUpperCase()}${match[1].slice(1)} ${match[2] ? "minor" : "major"}` : "";
@@ -56,7 +56,7 @@ const RESOLVING = new Set(["secondary dominant", "tritone substitute"]);
 
 const rootPc = (symbol) => NOTE_TO_SEMITONE[parseChord(symbol).root];
 
-/** ii–V(–I): minore settima → dominante una quarta sopra → (accordo una quarta sopra). */
+/** ii–V(–I): minor seventh → dominant a fourth up → (chord a fourth up). */
 function findBrackets(items) {
   const brackets = [];
   for (let i = 0; i + 1 < items.length; i += 1) {
@@ -96,9 +96,9 @@ function findCadences(readings) {
 }
 
 /**
- * @returns {songKey, areas: [{key, from, to}], sectionKeys: [key per sezione], chords: Map(cella → lettura),
+ * @returns {songKey, areas: [{key, from, to}], sectionKeys: [key per section], chords: Map(cell → reading),
  *   brackets, cadences, counts, warnings}
- *   lettura = {numeral, source, function, target, key, symbol}
+ *   reading = {numeral, source, function, target, key, symbol}
  */
 export function analyzeChart(model, { key: forcedKey = "" } = {}) {
   const { list, all, warnings } = playedChords(model);
@@ -118,14 +118,14 @@ export function analyzeChart(model, { key: forcedKey = "" } = {}) {
   const chordNames = tonal.filter(Boolean);
   const keys = Progression.keys(chordNames);
 
-  // una tonalità isolata di un solo accordo è rumore: prende quella del vicino
+  // a key held by a single chord is noise: it takes the neighbour's
   const smooth = keys.map((key, i) => (i > 0 && i < keys.length - 1 && keys[i - 1] === keys[i + 1] && key !== keys[i - 1] ? keys[i - 1] : key));
 
-  // tonalità imposta: dal menu per tutto il brano, o da `key=` della sezione
+  // forced key: from the menu for the whole song, or from the section's `key=`
   const forced = usable.map((item) => normalizeKey(forcedKey) || normalizeKey(model.sections[item.si]?.opts.key));
   forced.forEach((key, i) => { if (key) smooth[i] = key; });
 
-  // brani modali: tonalità che oscillano senza dominanti, o due accordi che girano a lungo
+  // modal songs: keys swinging without dominants, or two chords going round for long
   const kinds = usable.map((item) => getChordQuality(parseChord(item.sym)));
   const modal = usable.map(() => false);
   const markModal = (from, to) => { for (let i = from; i < to; i += 1) if (!forced[i]) modal[i] = true; };
@@ -152,7 +152,7 @@ export function analyzeChart(model, { key: forcedKey = "" } = {}) {
       target: read.target || "", key, symbol: item.sym, chordScale: read.chordScale || "",
     };
     if (modal[i]) {
-      // niente numeri romani dove non c'è tonalità: si legge il modo ("D dorian")
+      // no roman numerals where there is no key: the mode is read instead ("D dorian")
       const own = parseChord(item.sym);
       Object.assign(reading, { numeral: `${own.root} ${getSuggestedScales(own)[0].toLowerCase()}`, source: "modal", function: "", target: "", modal: true });
     } else if (RESOLVING.has(read.source) && usable[i + 1]) reading.resolvesTo = usable[i + 1].key;
@@ -164,7 +164,7 @@ export function analyzeChart(model, { key: forcedKey = "" } = {}) {
     else if (read.source === "borrowed") result.counts.borrowed += 1;
   });
 
-  // la stessa cella raggiunta con vicini diversi (prima e seconda volta) può leggersi in un altro modo
+  // the same cell reached with different neighbours (first and second time) may read differently
   const names = new Map(real.map((item, i) => [item.key, tonal[i]]));
   const sequence = all.filter((item) => !item.nc && names.get(item.key));
   const visited = new Set();
@@ -181,14 +181,14 @@ export function analyzeChart(model, { key: forcedKey = "" } = {}) {
     if (other && other.numeral !== reading.numeral) reading.alt = other.numeral;
   });
 
-  // N.C. prende la lettura dell'accordo prima
+  // N.C. takes the reading of the previous chord
   let previous = null;
   list.forEach((item) => {
     if (item.nc && previous) result.chords.set(item.key, { ...previous, numeral: "N.C.", function: "", source: "none", target: "" });
     else if (result.chords.has(item.key)) previous = result.chords.get(item.key);
   });
 
-  // aree di tonalità
+  // key areas
   readings.forEach((item) => {
     const key = item.reading?.key;
     if (!key) return;
@@ -197,7 +197,7 @@ export function analyzeChart(model, { key: forcedKey = "" } = {}) {
     else result.areas.push({ key, from: item.key, to: item.key });
   });
 
-  // tonalità del brano: la più frequente (a pari merito, l'ultima)
+  // song key: the most frequent (on a tie, the last)
   const weight = new Map();
   result.areas.forEach((area) => {
     const count = readings.filter((item) => item.reading?.key === area.key).length;
@@ -206,7 +206,7 @@ export function analyzeChart(model, { key: forcedKey = "" } = {}) {
   result.songKey = [...weight.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   result.areas = result.areas.filter((area, i, all) => i === 0 || area.key !== all[i - 1].key);
 
-  // tonalità di ogni sezione: quella del suo primo accordo letto
+  // key of each section: that of its first chord read
   model.sections.forEach((_section, si) => {
     const first = readings.find((item) => item.si === si && item.reading);
     result.sectionKeys[si] = first?.reading.key ?? null;

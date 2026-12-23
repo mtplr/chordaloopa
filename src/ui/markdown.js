@@ -1,8 +1,8 @@
-// Markdown → HTML, quanto basta per il README (puro). Il testo è sempre escapato.
+// Markdown → HTML, just enough for the README (pure). Text is always escaped.
 const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const isRemote = (url) => /^[a-z][a-z0-9+.-]*:/i.test(url);
 
-// si mostrano solo le immagini del progetto: i badge remoti offline non si vedrebbero
+// only project images are shown: remote badges would not show offline
 const image = (src, alt, width) =>
   (isRemote(src) ? "" : `<img src="${src}" alt="${alt}"${width ? ` width="${width}"` : ""} loading="lazy" />`);
 
@@ -19,7 +19,7 @@ function inline(text) {
     .replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${code[i]}</code>`);
 }
 
-/** Dal blocco HTML del README si tengono solo immagini e testo. */
+/** Of the README HTML block only images and text are kept. */
 function htmlBlock(lines) {
   const source = lines.join(" ");
   const images = [...source.matchAll(/<img\b[^>]*>/g)].map(([tag]) => {
@@ -31,7 +31,7 @@ function htmlBlock(lines) {
   return content ? `<p>${content}</p>` : "";
 }
 
-// `\|` dentro una cella è una barra verticale, come su GitHub
+// `\|` inside a cell is a vertical bar, as on GitHub
 const cells = (line) => line.trim().replace(/^\||(?<!\\)\|$/g, "").split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, "|"));
 
 export function renderMarkdown(markdown) {

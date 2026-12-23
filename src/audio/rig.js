@@ -1,4 +1,4 @@
-// Catena audio (bus, riverbero, compressore, limiter) condivisa da play e render.
+// Audio chain (buses, reverb, compressor, limiter) shared by playback and render.
 import { DRUMS, pickDrumSample } from "../engine/drums.js";
 import { createVoicePool } from "../engine/voices.js";
 import { BANKS, loadBank } from "./banks.js";
@@ -8,16 +8,16 @@ const TRACKS = ["drums", "bass", "comp", "pad"];
 const SEND = { drums: 0.3, bass: 0.08, comp: 1, pad: 1.3 };
 const TRIM_DB = { drums: -3, bass: 0, comp: 1, pad: 0 };
 const VELOCITY = { piano: 0.82, epiano: 0.85, organ: 0.75, guitar: 0.8 };
-const TAIL_SECONDS = 1.5; // margine per il rilascio prima di riusare una voce nel render
-const ROLL_SECONDS = { piano: 0.007, epiano: 0.005 }; // le note di un accordo non attaccano insieme
+const TAIL_SECONDS = 1.5; // release margin before a voice is reused in the render
+const ROLL_SECONDS = { piano: 0.007, epiano: 0.005 }; // the notes of a chord do not attack together
 
 export const sliderValueToDb = (value) => -36 + (Number(value) / 100) * 42;
 const noteName = (midi) => Tone.Frequency(midi, "midi").toNote();
 
 /**
- * @param oneShot true nel render offline: ogni evento prende un synth libero da un pool, così
- *                gli inviluppi non si sovrappongono (decisione 2026-06-28). I sampler sono
- *                polifonici e condivisi.
+ * @param oneShot true in the offline render: each event takes a free synth from a pool, so
+ *                envelopes do not overlap (decision 2026-06-28). Samplers are
+ *                polyphonic and shared.
  */
 export function createRig({ oneShot = false } = {}) {
   const limiter = new Tone.Limiter(-1).toDestination();
@@ -40,7 +40,7 @@ export function createRig({ oneShot = false } = {}) {
   new Tone.LFO(0.08, 900, 2400).connect(padFilter.frequency).start();
   const vibrato = new Tone.Vibrato(6, 0.06).connect(leslie);
 
-  // bus batteria: un filo di saturazione, compressione "glue" e una stanza corta
+  // drum bus: a touch of saturation, "glue" compression and a short room
   const drumGlue = new Tone.Compressor({ threshold: -16, ratio: 3, attack: 0.01, release: 0.14 }).connect(buses.drums);
   const room = new Tone.Reverb({ decay: 0.45, preDelay: 0.006, wet: 1 }).connect(buses.drums);
   const roomSend = new Tone.Gain(0.16).connect(room);
@@ -54,9 +54,9 @@ export function createRig({ oneShot = false } = {}) {
   };
 
   const samplers = {};
-  const synths = new Map(); // dal vivo un synth per chiave, nel render un pool per chiave
+  const synths = new Map(); // live: one synth per key, render: one pool per key
   const lastHit = new Map();
-  const takes = new Map(); // contatore per il round-robin
+  const takes = new Map(); // round-robin counter
   let kitBuffers = null;
   let openHat = null;
 
@@ -94,10 +94,10 @@ export function createRig({ oneShot = false } = {}) {
     return oneShot ? entry.acquire(time, time + seconds + TAIL_SECONDS) : entry;
   }
 
-  /** Un colpo campionato: sorgente usa e getta su un buffer condiviso. */
+  /** A sampled hit: throwaway source on a shared buffer. */
   function playSample(buffer, time, gain) {
     const output = new Tone.Gain(gain).connect(drumInput);
-    // minima variazione di intonazione: due colpi non sono mai identici
+    // tiny pitch variation: two hits are never identical
     const source = new Tone.ToneBufferSource({ url: buffer, playbackRate: 1 + (Math.random() - 0.5) * 0.018, fadeOut: 0.04 })
       .connect(output);
     if (!oneShot) source.onended = () => { source.dispose(); output.dispose(); };
@@ -110,7 +110,7 @@ export function createRig({ oneShot = false } = {}) {
     const sample = kit === "acoustic" && kitBuffers && pickDrumSample(midi, event.vel, takes.get(midi) ?? 0);
     if (sample) {
       takes.set(midi, (takes.get(midi) ?? 0) + 1);
-      // il charleston chiuso (a bacchetta o a pedale) smorza quello aperto
+      // the closed hi-hat (stick or pedal) chokes the open one
       if (midi === 42 || midi === 44) {
         if (openHat && !openHat.disposed) openHat.stop(time);
         openHat = null;
@@ -122,7 +122,7 @@ export function createRig({ oneShot = false } = {}) {
     const factory = DRUM_SYNTHS[event.inst];
     if (!factory) return;
     if (!oneShot) {
-      // i synth a una voce non accettano due colpi allo stesso istante
+      // monophonic synths do not accept two hits at the same instant
       if (time <= (lastHit.get(event.inst) ?? -1)) return;
       lastHit.set(event.inst, time);
     }
@@ -130,7 +130,7 @@ export function createRig({ oneShot = false } = {}) {
   }
 
   return {
-    /** Carica i campioni richiesti; risolve con i banchi non disponibili. */
+    /** Loads the samples required; resolves with the banks that are not available. */
     async load({ comp, bass, kit }) {
       const wanted = [comp, bass, ...(kit === "acoustic" ? ["kit"] : [])].filter((n) => BANKS[n]);
       const results = await Promise.all(wanted.map(loadSampler));
@@ -138,7 +138,7 @@ export function createRig({ oneShot = false } = {}) {
       return wanted.filter((_, i) => !results[i]);
     },
 
-    /** mix = { drums: {volume, mute}, bass, comp, pad, reverb } con valori 0-100. */
+    /** mix = { drums: {volume, mute}, bass, comp, pad, reverb } with values 0-100. */
     setMix(mix) {
       TRACKS.forEach((track) => {
         buses[track].volume.value = mix[track].mute ? -Infinity : sliderValueToDb(mix[track].volume) + TRIM_DB[track];
@@ -146,7 +146,7 @@ export function createRig({ oneShot = false } = {}) {
       });
     },
 
-    /** Suona un evento del motore; `duration` e `time` in secondi (o notazione Tone). */
+    /** Plays one engine event; `duration` and `time` in seconds (or Tone notation). */
     play(event, time, duration, instruments) {
       if (event.track === "drums") {
         hitDrum(event, time, instruments.kit);
@@ -158,7 +158,7 @@ export function createRig({ oneShot = false } = {}) {
         `${event.track}-${synthName}`, SYNTHS[synthName] ?? SYNTHS.piano, inputs[synthName] ?? buses.comp,
         time, oneShot ? Tone.Time(duration).toSeconds() : 0,
       );
-      // l'accento arriva dal motore (0.8 = normale)
+      // the accent comes from the engine (0.8 = normal)
       const velocity = event.track === "comp" ? Math.min(1, (VELOCITY[name] ?? 0.65) * (event.vel / 0.8)) : event.vel;
       const frequencies = event.notes.map((midi) => Tone.Frequency(midi, "midi").toFrequency());
 

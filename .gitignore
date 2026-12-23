@@ -6,12 +6,12 @@ coverage/
 node_modules/
 .playwright-mcp/
 
-# note di lavoro, non pubblicate
+# working notes, not published
 /AGENTS.md
 /architecture.md
 /backlog.md
 /tree.txt
 /opencode.json
 
-# file temporanei di lavoro
+# temporary working files
 /tmp/

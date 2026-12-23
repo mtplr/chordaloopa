@@ -1,4 +1,4 @@
-// Metronomo: valori ammessi e sequenza dei click. Puro.
+// Metronome: allowed values and click sequence. Pure.
 export const METRONOME_LIMITS = { bpm: [30, 300], beats: [1, 12] };
 export const SUBDIVISIONS = [1, 2, 3, 4];
 
@@ -16,10 +16,10 @@ export function normalizeMetronome(value = {}) {
   };
 }
 
-/** Secondi tra un click e il successivo. */
+/** Seconds between one click and the next. */
 export const clickInterval = ({ bpm, subdivision }) => 60 / bpm / subdivision;
 
-/** L'n-esimo click: movimento della battuta e tipo (accent, beat, sub). */
+/** The n-th click: beat of the bar and type (accent, beat, sub). */
 export function clickAt(index, { beats, subdivision, accent }) {
   const beat = Math.floor(index / subdivision) % beats;
   if (index % subdivision) return { beat, kind: "sub" };
@@ -27,9 +27,9 @@ export function clickAt(index, { beats, subdivision, accent }) {
 }
 
 /**
- * Il BPM del brano è riferito al quarto. Nei tempi composti (6/8, 9/8, 12/8) si batte il quarto puntato
- * diviso in tre; negli altri si batte il valore del denominatore.
- * @returns `clamped` se il tempo del brano è fuori dai limiti del metronomo.
+ * The song BPM refers to the quarter. In compound meters (6/8, 9/8, 12/8) the beat is the dotted quarter
+ * split in three; otherwise the beat is the denominator's note value.
+ * @returns `clamped` if the song tempo is outside the metronome limits.
  */
 export function fromSongTempo(bpm, [beats, denominator]) {
   const compound = denominator === 8 && beats >= 6 && beats % 3 === 0;

@@ -1,10 +1,10 @@
-// Libreria degli stili (solo dati).
+// Style library (data only).
 //
-// Ogni stringa descrive una battuta nel metro dello stile, divisa in `grid` passi uguali.
-//   batteria:  x = forte, o = medio, g = ghost, . = pausa
-//   basso:     R fondamentale, 3 terza, 5 quinta, 7 settima, 8 ottava, - prolunga, . pausa
-//   comping:   x = accordo, D/U = pennata giù/su, - prolunga, . pausa
-// swing: "triplet" sposta la terzina, "8n"/"16n" ritarda gli ottavi/sedicesimi in levare.
+// Each string describes one bar in the style's meter, split into `grid` equal steps.
+//   drums:    x = hard, o = medium, g = ghost, . = rest
+//   bass:     R root, 3 third, 5 fifth, 7 seventh, 8 octave, - hold, . rest
+//   comping:  x = chord, D/U = strum down/up, - hold, . rest
+// swing: "triplet" moves the triplet, "8n"/"16n" delays offbeat eighths/sixteenths.
 
 export const STYLES = [
   {
@@ -242,7 +242,7 @@ export function registerCustomStyles(styles) {
   customStyles = styles;
 }
 
-/** Gruppi per il menu degli stili. */
+/** Groups for the style menu. */
 export const STYLE_GROUPS = [
   ["Pop / Rock", ["rock", "pop", "even8", "even16", "rnb", "rock128", "country"]],
   ["Funk / Dance", ["funk", "disco", "hiphop"]],
@@ -254,7 +254,7 @@ export const STYLE_GROUPS = [
 export const allStyles = () => [...STYLES, ...customStyles];
 export const getStyle = (id) => allStyles().find((style) => style.id === id) || STYLES[0];
 
-/** "auto" = il suono previsto dallo stile. */
+/** "auto" = the sound the style asks for. */
 export function resolveInstruments(styleId, { instrument = "auto", bassSound = "auto", kit = "auto" } = {}) {
   const style = getStyle(styleId);
   return {

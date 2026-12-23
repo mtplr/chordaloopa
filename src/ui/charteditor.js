@@ -1,5 +1,5 @@
-// Editor della chart in griglia: selezione, trascinamento di battute e sezioni, tavolozza, annulla/ripeti.
-// Il testo resta la fonte di verità: ogni azione rilegge il testo, modifica il modello e lo riscrive.
+// Grid chart editor: selection, dragging bars and sections, palette, undo/redo.
+// The text stays the source of truth: each action re-reads the text, edits the model and rewrites it.
 import { parseChart } from "../chart/parse.js";
 import { barText, serializeChart } from "../chart/serialize.js";
 import {
@@ -21,12 +21,12 @@ function create(tag, className = "", text = "") {
 }
 
 /**
- * @param options.grid contenitore della griglia
- * @param options.textarea il testo della chart
- * @param options.panel il pannello con tavolozza e pulsanti
- * @param options.onChange chiamata dopo ogni modifica scritta nel testo
- * @param options.getKey "C major" → accordi della tonalità nella tavolozza
- * @param options.onSelect chiamata quando cambia la selezione
+ * @param options.grid container of the grid
+ * @param options.textarea the chart text
+ * @param options.panel the panel with palette and buttons
+ * @param options.onChange called after every change written to the text
+ * @param options.getKey "C major" → chords of the key in the palette
+ * @param options.onSelect called when the selection changes
  */
 export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMeter, onSelect, onPick }) {
   const undoStack = [];
@@ -90,7 +90,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
     updateButtons();
   }
 
-  /** Esegue una modifica: `change(model)` ritorna la nuova selezione (o null se non ha fatto nulla). */
+  /** Runs an edit: `change(model)` returns the new selection (or null if it did nothing). */
   function commit(change) {
     const model = readModel();
     if (!model) return false;
@@ -155,7 +155,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
     }
   }
 
-  // ---- scrittura diretta in una battuta
+  // ---- typing straight into a bar
   function editInline(position, first = "") {
     const node = grid.querySelector(`.bar[data-si="${position.si}"][data-bi="${position.bi}"]`);
     const model = parseChart(textarea.value);
@@ -202,7 +202,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
     input.addEventListener("blur", () => finish(true));
   }
 
-  // ---- trascinamento con i Pointer Events (mouse e touch)
+  // ---- dragging with Pointer Events (mouse and touch)
   let drag = null;
   let mark = null;
 
@@ -229,7 +229,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
     mark = null;
   }
 
-  /** Dove cadrebbe un rilascio: una battuta (prima o dopo), o la fine di una sezione. */
+  /** Where a drop would land: a bar (before or after), or the end of a section. */
   function targetAt(event) {
     const under = document.elementFromPoint(event.clientX, event.clientY);
     const node = under?.closest?.(".bar");
@@ -349,7 +349,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
     else selection.forEach((position, index) => { if (index === 0 || payload.id === "nc" || payload.id === "rep") runPalette(payload.id, position); });
   }
 
-  // ---- fuori dalla modifica: un click sceglie dove partire, un trascinamento fa il loop delle battute
+  // ---- outside edit mode: a click picks where to start, a drag loops the bars
   grid.addEventListener("pointerdown", (event) => {
     if (editing || event.button > 0 || !onPick) return;
     const node = event.target.closest(".bar");
@@ -400,7 +400,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
     if (!node) return;
     const position = positionOf(node);
     const selected = selection.some((p) => same(p, position));
-    // al tocco si trascina solo ciò che è già selezionato: altrimenti il dito scorre la pagina
+    // on touch only what is already selected can be dragged: otherwise the finger scrolls the page
     if (event.pointerType === "touch" && !selected) {
       clickBar(node, event);
       return;
@@ -449,7 +449,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
     }
   });
 
-  // ---- pulsanti
+  // ---- buttons
   function duplicate() {
     if (!selection.length) return;
     const last = selection.at(-1);
@@ -460,7 +460,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
     });
   }
 
-  /** Allunga o accorcia di un tempo l'accordo scelto (o l'ultimo) della battuta selezionata. */
+  /** Lengthens or shortens by one beat the picked (or last) chord of the selected bar. */
   function changeBeats(delta) {
     const last = selection.at(-1);
     if (!last) {
@@ -521,7 +521,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
     updateButtons();
   });
 
-  // ---- tavolozza
+  // ---- palette
   PALETTE.forEach((item) => {
     const chip = create("button", "pal secondary small-btn", item.label);
     chip.type = "button";
@@ -562,7 +562,7 @@ export function initChartEditor({ grid, textarea, panel, onChange, getKey, getMe
     }));
   }
 
-  // un clic su una zona vuota non deve lasciare la selezione appesa
+  // a click on an empty area must not leave the selection hanging
   grid.addEventListener("click", (event) => {
     if (editing && !event.target.closest(".bar, .chart-head")) select([]);
   });

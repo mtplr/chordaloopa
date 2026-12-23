@@ -1,4 +1,4 @@
-// Etichetta della modalità sopra la griglia.
+// Mode label above the grid.
 import { MODE_DEFINITIONS } from "../theory/chords.js";
 import { describeScale } from "../theory/scales.js";
 

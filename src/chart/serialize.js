@@ -1,4 +1,4 @@
-// Dalla chart al testo canonico (puro): quattro battute per riga.
+// From the chart to canonical text (pure): four bars per line.
 import { END_MARKS, isShadow, MARK_TEXT, START_MARKS } from "./model.js";
 
 const PER_ROW = 4;
@@ -9,7 +9,7 @@ export function chordText(chord) {
   return `${chord.push ? ">" : ""}${chord.sym}${chord.hit ? "!" : ""}${chord.alt ? ` (${chord.alt})` : ""}${dots}`;
 }
 
-/** Il testo di una battuta senza barre. */
+/** The text of a bar without barlines. */
 export function barText(bar) {
   const parts = [];
   if (bar.meter) parts.push(`T${bar.meter}`);
@@ -51,7 +51,7 @@ export function serializeChart(model) {
     let previous = null;
     section.bars.forEach((bar) => {
       if (isShadow(bar)) {
-        previous = bar; // il %% sta tutto nella prima battuta; qui conta solo la barra di chiusura
+        previous = bar; // the %% sits entirely in the first bar; only the closing barline matters here
         return;
       }
       const volta = bar.voltaStart ? `${bar.volta}.` : "";

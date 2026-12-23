@@ -1,10 +1,10 @@
-// Pool di voci per il render offline (puro).
-// Creare un synth per ogni evento rende il render quadratico; riusarlo mentre sta ancora
-// suonando riaccavalla gli inviluppi. Si riusa quindi solo una voce già libera.
+// Voice pool for the offline render (pure).
+// Creating a synth per event makes the render quadratic; reusing one while it is still
+// sounding piles up envelopes. So only a voice that is already free is reused.
 
 /**
- * @param create costruisce una voce nuova
- * `acquire(start, end)` va chiamata in ordine di `start`; `end` è quando la voce torna libera.
+ * @param create builds a new voice
+ * `acquire(start, end)` must be called in order of `start`; `end` is when the voice is free again.
  */
 export function createVoicePool(create) {
   const voices = [];

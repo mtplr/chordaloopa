@@ -1,4 +1,4 @@
-// Writer Standard MIDI File (puro): restituisce un Uint8Array.
+// Standard MIDI File writer (pure): returns a Uint8Array.
 import { DRUMS } from "../engine/drums.js";
 
 export const MIDI_PPQ = 480;
@@ -89,7 +89,7 @@ export function createMidiFile({ events, bpm, timeSignature, instruments = {}, m
     { tick: 0, order: 0, bytes: createMetaEvent(0x03, bytesFromString("Chordaloopa")) },
     { tick: 0, order: 1, bytes: createMetaEvent(0x51, numberToBytes(tempo, 3)) },
     { tick: 0, order: 2, bytes: createMetaEvent(0x58, [timeSignature[0], Math.round(Math.log2(timeSignature[1])), 24, 8]) },
-    // cambi di metro a metà brano: [{time (quarti), timeSignature:[n, d]}]
+    // meter changes inside the song: [{time (quarters), timeSignature:[n, d]}]
     ...meters.filter((meter) => meter.time > 0).map((meter) => ({
       tick: Math.round(meter.time * MIDI_PPQ),
       order: 2,

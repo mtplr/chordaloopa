@@ -1,11 +1,11 @@
-// L'ordine di esecuzione di una chart: ritornelli, volte, ripetizioni di sezione, Segno/Coda/D.C./D.S. (puro).
+// The play order of a chart: repeats, endings, section repeats, Segno/Coda/D.C./D.S. (pure).
 
 const JUMP_MARKS = { dc: ["start", null], dcfine: ["start", "fine"], dccoda: ["start", "coda"],
   ds: ["segno", null], dsfine: ["segno", "fine"], dscoda: ["segno", "coda"] };
 
 /**
- * Dopo un D.C./D.S. i ritornelli non si rifanno e le volte suonano solo l'ultima.
- * @returns {order: [{si, bi, visit}], warnings}  `visit` cambia a ogni salto
+ * After a D.C./D.S. repeats are not played again and only the last ending plays.
+ * @returns {order: [{si, bi, visit}], warnings}  `visit` changes at every jump
  */
 export function unrollChart(model, { maxBars = 4096 } = {}) {
   const flat = [];
@@ -15,7 +15,7 @@ export function unrollChart(model, { maxBars = 4096 } = {}) {
   const segno = flat.findIndex((item) => item.bar.marks.includes("segno"));
   const coda = flat.findIndex((item) => item.bar.marks.includes("coda"));
 
-  // da dove riparte ogni ritornello
+  // where each repeat goes back to
   const startOf = new Map();
   let lastStart = null;
   flat.forEach((item, i) => {
@@ -27,7 +27,7 @@ export function unrollChart(model, { maxBars = 4096 } = {}) {
     }
   });
 
-  // a quale ritornello appartiene una volta
+  // which repeat an ending belongs to
   const blockOf = new Map();
   const maxVolta = new Map();
   flat.forEach((item, i) => {

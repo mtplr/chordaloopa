@@ -1,4 +1,4 @@
-// WAV PCM 16 bit (puro: accetta qualunque oggetto con la forma di un AudioBuffer).
+// 16-bit PCM WAV (pure: accepts any object shaped like an AudioBuffer).
 export function encodeWav(buffer) {
   const channels = Math.min(2, buffer.numberOfChannels);
   const { length, sampleRate } = buffer;

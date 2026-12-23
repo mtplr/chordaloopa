@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Scarica e prepara i campioni in vendor/samples/. Richiede ffmpeg.
+"""Downloads and prepares the samples in vendor/samples/. Needs ffmpeg.
 
-Uso: python3 -I scripts/fetch-samples.py <cartella-download-temporanea>
-Le licenze delle fonti sono elencate in vendor/LICENSES.md.
+Usage: python3 -I scripts/fetch-samples.py <temporary-download-folder>
+Source licenses are listed in vendor/LICENSES.md.
 """
 import re
 import subprocess
@@ -20,14 +20,14 @@ UPRIGHT = f"{RAW}/sfzinstruments/karoryfer.meatbass/master/Samples/pizz"
 GUITAR = f"{RAW}/sfzinstruments/karoryfer.black-and-green-guitars/main/Samples/green/ord"
 PIANO = "https://tonejs.github.io/audio/salamander"
 
-# pezzo: (secondi, picco dB del livello più forte, [file per livello di dinamica, dal più piano])
+# piece: (seconds, peak dB of the loudest layer, [files per dynamic layer, softest first])
 def takes(pattern, levels, round_robins=2):
-    """Livelli con round-robin reali: `pattern` contiene {v} e {r}."""
+    """Layers with real round-robin: `pattern` contains {v} and {r}."""
     return [[pattern.format(v=v, r=r) for r in range(1, round_robins + 1)] for v in levels]
 
 
 def neighbours(pattern, pairs):
-    """La fonte non ha round-robin: due dinamiche vicine fanno da doppione."""
+    """The source has no round-robin: two neighbouring dynamics stand in as the double."""
     return [[pattern.format(v=v) for v in pair] for pair in pairs]
 
 
@@ -48,7 +48,7 @@ SHAKER = {
     "shaker": (0.3, -12, [[f"perc/close/shaker/LShaker_Shake1{way}_rr{r}_Close" for r in (1, 2)] for way in "DU"]),
     "tambourine": (0.5, -11, [[f"perc/close/tambourine/Tamb1_Shake_rr{r}_Close" for r in pair] for pair in ((1, 2), (3, 4))]),
 }
-LAYER_STEP_DB = 4  # distanza di volume tra un livello e il successivo
+LAYER_STEP_DB = 4  # volume gap between one layer and the next
 
 
 def download(url, work):
@@ -95,7 +95,7 @@ def main():
                 convert(source, OUT / "drums-acoustic" / f"{name}-{layer}-{take}.wav",
                         seconds, target_peak - peak_db(source), WAV)
 
-    # basso elettrico: E1..D#2
+    # electric bass: E1..D#2
     for note in ["E", "F", "F#", "G", "G#", "A", "A#", "B", "C", "C#", "D", "D#"]:
         source = download(f"{FINGER}/{urllib.parse.quote(note)}.flac", work)
         octave = 1 if note in ("E", "F", "F#", "G", "G#", "A", "A#", "B") else 2

@@ -1,8 +1,8 @@
-// Dalla chart al formato del motore (puro): accordi con la loro durata relativa e la cella di origine.
+// From the chart to the engine's format (pure): chords with their relative length and source cell.
 import { parseChord } from "../theory/chords.js";
 import { unrollChart } from "./unroll.js";
 
-/** La chart suona come un loop semplice se è un'unica sezione senza ritornelli, salti, metri o opzioni. */
+/** The chart plays as a simple loop when it is a single section without repeats, jumps, meters or options. */
 function isPlain(model) {
   if (model.sections.length !== 1) return false;
   const [section] = model.sections;
@@ -37,11 +37,11 @@ function toEngine(entries) {
 
 /**
  * @returns {progression, sections, plain, order, warnings}
- *   plain: loop semplice (sections vuoto); altrimenti `sections` ha un segmento per ogni passaggio.
- *   Ogni accordo ha `cell: {si, bi, ci}` per l'evidenziazione nella griglia.
+ *   plain: simple loop (sections empty); otherwise `sections` has one segment per pass.
+ *   Every chord has `cell: {si, bi, ci}` to highlight it on the grid.
  */
 export function compileChart(model, { timeSignature = "4/4", order: given = null } = {}) {
-  // `order` esplicito: un loop di battute scelte (loop della selezione), sempre un loop semplice
+  // explicit `order`: a loop of chosen bars (selection loop), always a simple loop
   const { order, warnings } = given ? { order: given.map((item) => ({ visit: 0, ...item })), warnings: [] } : unrollChart(model);
   const segments = [];
   const history = [];

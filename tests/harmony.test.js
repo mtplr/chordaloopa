@@ -107,7 +107,7 @@ test("secondary dominants and tritone subs know the chord they resolve to", () =
 test("fretboardNotes finds every fret of the given pitch classes", () => {
   const strings = fretboardNotes([0]);
   assert.equal(strings.length, 6);
-  assert.deepEqual(strings[0].map((n) => n.fret), [8]); // C sulla 6ª corda
-  assert.deepEqual(strings[4].map((n) => n.fret), [1]); // C sulla 2ª corda
+  assert.deepEqual(strings[0].map((n) => n.fret), [8]); // C on the 6th string
+  assert.deepEqual(strings[4].map((n) => n.fret), [1]); // C on the 2nd string
   assert.ok(strings.every((list) => list.every((n) => n.pc === 0 && n.fret <= 12)));
 });

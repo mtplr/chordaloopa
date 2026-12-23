@@ -1,10 +1,10 @@
-// Modello della chart (puro): sezioni → battute → accordi.
+// Chart model (pure): sections → bars → chords.
 //
 // bar = {
-//   chords: [{ sym, nc, beats, hit, push, alt }],   sym "" quando è N.C.
-//   rep: 0 | 1 | 2, repFirst,                       % e %% (la seconda battuta di %% è un'ombra)
+//   chords: [{ sym, nc, beats, hit, push, alt }],   sym "" when it is N.C.
+//   rep: 0 | 1 | 2, repFirst,                       % and %% (the second bar of %% is a shadow)
 //   repeatStart, close: "|" | "||" | "|]" | ":|", times,
-//   volta (risolta, anche ereditata), voltaStart (scritta sulla battuta),
+//   volta (resolved, inherited too), voltaStart (written on the bar),
 //   marks: ["segno","coda","tocoda","fine","dc","dcfine","dccoda","ds","dsfine","dscoda"],
 //   meter: "3/4" | null, note
 // }
@@ -50,7 +50,7 @@ export function cloneModel(model) {
   };
 }
 
-/** Tutte le sigle degli accordi veri, nell'ordine di scrittura. */
+/** Every real chord symbol, in written order. */
 export function chordSymbols(model) {
   return model.sections.flatMap((section) => section.bars.flatMap((bar) => bar.chords.filter((c) => !c.nc).map((c) => c.sym)));
 }

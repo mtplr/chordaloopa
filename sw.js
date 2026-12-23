@@ -1,5 +1,5 @@
-// Service worker: app in network-first (aggiornamenti subito), vendor in cache-first (file grossi e immutabili).
-// Incrementare CACHE_VERSION a ogni release.
+// Service worker: app network-first (updates right away), vendor cache-first (big immutable files).
+// Bump CACHE_VERSION on every release.
 const CACHE_VERSION = "v21";
 const CACHE = `chordaloopa-${CACHE_VERSION}`;
 
@@ -247,7 +247,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.includes("/vendor/")) {
     event.respondWith(cached().then((hit) => hit || fromNetwork(request)));
   } else {
-    // "no-cache" rivalida col server: senza, la cache HTTP può mescolare moduli vecchi e nuovi
+    // "no-cache" revalidates with the server: without it the HTTP cache can mix old and new modules
     event.respondWith(fromNetwork(request, { cache: "no-cache" }).catch(async () => (await cached()) || Response.error()));
   }
 });

@@ -5,7 +5,7 @@ import { parseChart } from "../src/chart/parse.js";
 import { unrollChart } from "../src/chart/unroll.js";
 import { parseChord } from "../src/theory/chords.js";
 
-// intervalli che ogni qualità iReal deve produrre (almeno questi, e nessun'altra terza o settima)
+// intervals each iReal quality must produce (at least these, and no other third or seventh)
 const EXPECTED = {
   "": [4, 7], 5: [7], 2: [2, 7], add9: [4, 7, 14], "+": [4, 8], o: [3, 6], h: [3, 6, 10], sus: [5, 7],
   "^": [4, 7, 11], "-": [3, 7], "^7": [4, 7, 11], "-7": [3, 7, 10], 7: [4, 7, 10], "7sus": [5, 7, 10],
@@ -24,7 +24,7 @@ const EXPECTED = {
   "maj(add4)": [4, 7, 17], "min(add4)": [3, 7, 17], "7(add13)": [4, 10, 21], "o^7": [3, 6, 11], "-add9": [3, 7, 14],
 };
 
-test("ogni qualità del protocollo iReal suona con le note giuste", () => {
+test("every quality of the iReal protocol sounds with the right notes", () => {
   assert.deepEqual(Object.keys(QUALITIES).sort(), Object.keys(EXPECTED).sort());
   Object.entries(QUALITIES).forEach(([quality, mapped]) => {
     const { intervals } = parseChord(`C${mapped}`);
@@ -38,7 +38,7 @@ const MUSIC_CHART = "[A] |: Cmaj7 | Dm7 G7 |1. Em7 | A7 :| |2. Fmaj7 | % ||\n[B]
 const link = (scheme, body) => `<a href="${scheme}://${encodeURIComponent(body)}">x</a>`;
 const MUSIC = "*A{T44C^7 |A-7 |D-7 G7|N1C^7 |A7b9 }N2C^6 | x |*B[F^7 |h|Bh7 E7alt]Z";
 
-/** Gli accordi di una chart nell'ordine in cui suonano, uno per battuta (con _ per le battute da più accordi). */
+/** The chords of a chart in play order, one per bar (with _ for bars holding several chords). */
 const played = (chart) => {
   const model = parseChart(chart);
   assert.deepEqual(model.errors, [], chart);
@@ -47,10 +47,10 @@ const played = (chart) => {
 };
 const first = (text, scheme = "irealbook") => parseIReal(link(scheme, text));
 
-test("ritornelli, volte e sezioni restano strutture e si svolgono nell'ordine giusto", () => {
+test("repeats, endings and sections stay structures and unroll in the right order", () => {
   const { bars, meter } = parseMusic(MUSIC.replace("|h|", "|F-6 |"));
   assert.equal(meter, "4/4");
-  assert.equal(bars.length, 5 + 1 + 1 + 3); // niente espansione: A (5 battute + 2ª volta + x) e B
+  assert.equal(bars.length, 5 + 1 + 1 + 3); // no expansion: A (5 bars + 2nd ending + x) and B
   assert.equal(bars[0].repeatStart, true);
   assert.deepEqual(bars.filter((b) => b.voltaStart).map((b) => b.volta), [1, 2]);
   const { songs } = first(`Mine=Rossi=Medium Swing=A-=n=${MUSIC.replace("|h|", "|F-6 |")}`);
@@ -58,13 +58,13 @@ test("ritornelli, volte e sezioni restano strutture e si svolgono nell'ordine gi
     ["Cmaj7", "Am7", "Dm7_G7", "Cmaj7", "A7b9", "Cmaj7", "Am7", "Dm7_G7", "C", "%", "Fmaj7", "Fm6", "Bm7b5_E7#9#5"]);
 });
 
-test("il riempimento dopo il ritornello non è una battuta", () => {
+test("the fill after a repeat is not a bar", () => {
   const { bars } = parseMusic("{C |N1D }XyQXyQ LZN2E Z");
   assert.deepEqual(bars.map((b) => b.chords[0]), ["C", "D", "E"]);
   assert.equal(bars[1].close, ":|");
 });
 
-test("irealbook in chiaro: brano completo", () => {
+test("plain irealbook: a complete song", () => {
   const { songs } = first(`Mine=Rossi Mario=Medium Swing=A-=n=${MUSIC.replace("|h|", "|F-6 |")}`);
   assert.equal(songs[0].name, "Mine (Rossi Mario)");
   const { settings } = songs[0];
@@ -77,8 +77,8 @@ test("irealbook in chiaro: brano completo", () => {
   assert.equal(played(settings.chart).length, 13);
 });
 
-// l'offuscamento a blocchi è l'inverso di sé stesso: serve per costruire un brano irealb di prova
-test("irealb offuscato, playlist e compositore sconosciuto", () => {
+// block obfuscation is its own inverse: used to build a sample irealb song
+test("obfuscated irealb, playlist and unknown composer", () => {
   const music = "{*AT34C^7 XyQ|F^7 XyQ|G7sus XyQ|C^7 XyQ|D-7 G7 |C6 XyQ|E-7 A7 |D-9 XyQ}";
   const scrambled = unscramble(music);
   assert.notEqual(scrambled, music);
@@ -93,7 +93,7 @@ test("irealb offuscato, playlist e compositore sconosciuto", () => {
   assert.equal(parseChord(parseChart(settings.chart).sections[0].bars[0].chords[0].sym).symbol, "Cmaj7");
 });
 
-test("W, ripetizione di due battute e testo non valido", () => {
+test("W, two-bar repeat and invalid text", () => {
   const { bars } = parseMusic("[C |W/E |D |r|XyQ|G Z");
   assert.deepEqual(bars.map((b) => b.chords[0] ?? "%"), ["C", "C/E", "D", "%", "%", "G"]);
   assert.deepEqual(played(first("X=Y=Swing=C=n=[T44C |W/E |D |r|XyQ|G Z").songs[0].settings.chart),
@@ -104,7 +104,7 @@ test("W, ripetizione di due battute e testo non valido", () => {
   assert.throws(() => parseIReal("<html>niente</html>"), /No iReal/);
 });
 
-test("Segno, Coda, D.S., N.C. e cambi di metro si importano e si svolgono", () => {
+test("Segno, Coda, D.S., N.C. and meter changes are imported and unrolled", () => {
   const { songs, warnings } = first("X=Y=Swing=C=n=*A[T44C |S F |G Q|A- <D.S. al Coda>|*BQC |n |T34D |E Z");
   const model = parseChart(songs[0].settings.chart);
   assert.deepEqual(model.errors, []);
@@ -113,12 +113,12 @@ test("Segno, Coda, D.S., N.C. e cambi di metro si importano e si svolgono", () =
   assert.deepEqual(warnings, []);
 });
 
-test("un salto che non si risolve lascia un avviso", () => {
+test("a jump that does not resolve leaves a warning", () => {
   const { warnings } = first("X=Y=Swing=C=n=[T44C |F <D.S. al Coda>|G Z");
   assert.ok(warnings.some((w) => /Segno/.test(w)));
 });
 
-test("export irealbook e ritorno", () => {
+test("irealbook export and back", () => {
   const settings = { chart: MUSIC_CHART, beatStyle: "swing", endChord: "C", timeSignature: "4/4" };
   const text = exportIReal({ name: "Giro", ...settings });
   assert.match(text, /^irealbook:\/\//);

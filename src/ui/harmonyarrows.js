@@ -1,4 +1,4 @@
-// Le frecce di risoluzione: dalla dominante secondaria (o dalla sostituzione di tritono) all'accordo che risolve.
+// Resolution arrows: from a secondary dominant (or tritone substitution) to the chord it resolves to.
 const NS = "http://www.w3.org/2000/svg";
 
 function svg(tag, attributes = {}, children = []) {
@@ -9,10 +9,10 @@ function svg(tag, attributes = {}, children = []) {
 }
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
-const LAND = (() => { const n = Math.hypot(1, 1.4); return [1 / n, 1.4 / n]; })(); // la punta arriva in diagonale dall'alto a sinistra
+const LAND = (() => { const n = Math.hypot(1, 1.4); return [1 / n, 1.4 / n]; })(); // the head arrives diagonally from the top left
 const HEAD = { length: 10, half: 4.5, notch: 7 };
 
-/** La punta piena (con incavo): il tratto finisce nell'incavo, così linea e punta combaciano. */
+/** The solid head (notched): the stroke ends in the notch, so line and head meet. */
 function solidHead(tip, [ux, uy]) {
   const [nx, ny] = [-uy, ux];
   const at = (back, side) => [tip[0] - ux * back + nx * side, tip[1] - uy * back + ny * side];
@@ -20,11 +20,11 @@ function solidHead(tip, [ux, uy]) {
 }
 
 /**
- * La geometria delle frecce, senza DOM. `from` e `to` sono i rettangoli del simbolo dell'accordo più `lane`,
- * la quota della corsia libera sopra la battuta (la fascia di `.bar-top`); `left`/`right` sono i bordi della griglia.
- * Le frecce corrono nella corsia, mai sopra il testo, e atterrano sull'angolo alto-sinistro del simbolo;
- * se il bersaglio è su un'altra riga la freccia esce a destra e rientra da sinistra, invece di attraversare la griglia.
- * @returns [{ head: "full" | "open", points: [[x, y] ×4] (curva cubica), headPoints }]
+ * Arrow geometry, without the DOM. `from` and `to` are the chord symbol rectangles plus `lane`,
+ * the height of the free lane above the bar (the `.bar-top` band); `left`/`right` are the grid edges.
+ * Arrows run in the lane, never over the text, and land on the top-left corner of the symbol;
+ * if the target is on another row the arrow exits right and re-enters from the left, instead of crossing the grid.
+ * @returns [{ head: "full" | "open", points: [[x, y] ×4] (cubic curve), headPoints }]
  */
 export function arrowPaths(from, to, { left, right }) {
   const sx = from.right + 2;
@@ -39,7 +39,7 @@ export function arrowPaths(from, to, { left, right }) {
   }
   const chevron = [[right - 6, from.lane - 4], [right, from.lane], [right - 6, from.lane + 4]];
   const enter = control(to.lane);
-  enter[0] = Math.max(enter[0], left); // vicino al bordo sinistro la curva non torna indietro
+  enter[0] = Math.max(enter[0], left); // near the left edge the curve does not double back
   return [
     { head: "open", points: [[sx, sy], [sx, from.lane], [Math.min(sx + 24, right), from.lane], [right, from.lane]], headPoints: chevron },
     { head: "full", points: [[left, to.lane], [left + (enter[0] - left) * 0.7, to.lane], enter, [ex, ey]], headPoints: landing.points },
@@ -54,7 +54,7 @@ const cellOf = (grid, key) => {
   return grid.querySelector(`.bar[data-si="${si}"][data-bi="${bi}"] .cell[data-ci="${ci}"]`);
 };
 
-/** L'ingombro del solo testo dell'accordo (l'elemento è a tutta larghezza), con la corsia e i bordi della sua riga. */
+/** The box of the chord text alone (the element is full width), with the lane and edges of its row. */
 function anchor(cell, place) {
   const main = cell.querySelector(".chord-main") ?? cell;
   const range = document.createRange();
@@ -66,7 +66,7 @@ function anchor(cell, place) {
   return { ...rect, lane: bar.top + 9, rowLeft: row.left + 4, rowRight: row.right - 4 };
 }
 
-/** Ridisegna lo strato SVG delle frecce sopra la griglia. Senza `harmony` (o con `visible` falso) lo toglie. */
+/** Redraws the SVG arrow layer over the grid. Without `harmony` (or with `visible` false) removes it. */
 export function drawArrows(grid, harmony, visible = true) {
   grid.querySelector(".harmony-arrows")?.remove();
   if (!harmony || !visible || !grid.isConnected || !grid.clientWidth) return;

@@ -1,10 +1,10 @@
-// Pannello metronomo: pendolo, movimenti, tempo proprio (indipendente dal loop).
+// Metronome panel: pendulum, beats, own tempo (independent from the loop).
 import * as click from "../audio/metronome.js";
 import { fromSongTempo, METRONOME_LIMITS, normalizeMetronome, SUBDIVISIONS } from "../engine/metronome.js";
 import { setKeepAwake } from "./pwa.js";
 import { toast } from "./toast.js";
 
-const SWING = 28; // gradi
+const SWING = 28; // degrees
 
 export function initMetronome({ settings, save, songTempo, beforeStart, onToggle }) {
   const el = (id) => document.getElementById(id);
@@ -39,7 +39,7 @@ export function initMetronome({ settings, save, songTempo, beforeStart, onToggle
     dots.firstElementChild?.classList.toggle("accented", values.accent);
   }
 
-  /** Applica e salva. */
+  /** Applies and saves. */
   function change(patch) {
     values = normalizeMetronome({ ...values, ...patch });
     settings.metronome = values;
@@ -51,7 +51,7 @@ export function initMetronome({ settings, save, songTempo, beforeStart, onToggle
   function animate() {
     const at = click.position();
     if (at) {
-      // da un estremo all'altro a ogni movimento, in fase col click
+      // from one end to the other at every beat, in phase with the click
       arm.style.transform = `rotate(${(at.count % 2 ? -1 : 1) * SWING * Math.cos(Math.PI * at.progress)}deg)`;
       if (at.count !== shown) {
         shown = at.count;
@@ -95,7 +95,7 @@ export function initMetronome({ settings, save, songTempo, beforeStart, onToggle
   el("metroFromSong").addEventListener("click", () => {
     const song = songTempo();
     change(song);
-    // l'unico avviso che serve: il valore mostrato non è quello del brano
+    // the only notice needed: the value shown is not the song's
     if (song.clamped) toast(`The song tempo is out of range: set to ${song.bpm} BPM.`, { error: true });
   });
   tap.addEventListener("click", () => {
@@ -105,7 +105,7 @@ export function initMetronome({ settings, save, songTempo, beforeStart, onToggle
     if (taps.length > 1) change({ bpm: (60000 * (taps.length - 1)) / (now - taps[0]) });
   });
 
-  /** Finché non è stato toccato, segue il tempo del brano. */
+  /** Until it has been touched, it follows the song tempo. */
   function refresh() {
     if (!settings.metronome && !click.isRunning()) values = normalizeMetronome(songTempo());
     render();

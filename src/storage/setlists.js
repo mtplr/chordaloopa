@@ -1,5 +1,5 @@
-// Setlist: elenchi ordinati di brani (puro: lo store è passato come argomento, come per le sessioni).
-// Un elemento è l'id di una sessione o di un brano incluso.
+// Setlists: ordered lists of songs (pure: the store is passed in, as for sessions).
+// An item is the id of a session or of a built-in song.
 
 export const SETLISTS_KEY = "chordaloopaSetlists";
 
@@ -23,7 +23,7 @@ export const renameSetlist = (store, id, name) =>
 
 export const deleteSetlist = (store, id) => write(store, (current) => current.filter((s) => s.id !== id));
 
-/** @returns true se il brano è stato aggiunto (false se era già nell'elenco) */
+/** @returns true if the song was added (false if it was already in the list) */
 export async function addToSetlist(store, id, itemId) {
   let added = false;
   await write(store, (current) => current.map((s) => {

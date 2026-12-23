@@ -1,7 +1,7 @@
-// Struttura del brano: concatena le sezioni (puro). Senza sezioni è il normale loop.
+// Song structure: concatenates the sections (pure). Without sections it is the plain loop.
 import { barQuarters, buildEvents, cycleQuarters, loopQuarters } from "./arrangement.js";
 
-/** Un finale: accordo tenuto, cassa e crash. `song.endChord` vince sul primo accordo del brano. */
+/** An ending: held chord, kick and crash. `song.endChord` wins over the first chord of the song. */
 function endingEvents(song, firstSection, start) {
   const bar = barQuarters(song.timeSignature);
   const events = buildEvents(
@@ -19,9 +19,9 @@ function endingEvents(song, firstSection, start) {
 }
 
 /**
- * @param song come per buildEvents, più `sections`: [{name, progression, repeat, intensity, fill}]
- * @param options.cycles ripetizioni dell'intero brano (default: il loop di riproduzione)
- * @param options.ending aggiunge il finale (export)
+ * @param song as for buildEvents, plus `sections`: [{name, progression, repeat, intensity, fill}]
+ * @param options.cycles repeats of the whole song (default: the playback loop)
+ * @param options.ending adds the ending (exports)
  * @returns {events, length, sections: [{name, progression, start, end}], meters: [{time, timeSignature}]}
  */
 export function buildTimeline(song, { cycles, ending = false } = {}) {
@@ -46,12 +46,12 @@ export function buildTimeline(song, { cycles, ending = false } = {}) {
           seed: song.seed + index * 101,
           timeSignature: part.timeSignature ?? song.timeSignature,
           style: part.style ?? song.style,
-          // la bozza del sequencer vale solo per lo stile che si sta modificando
+          // the sequencer draft only applies to the style being edited
           styleDef: ownStyle ? undefined : song.styleDef,
         };
         const repeat = Math.max(1, Number(part.repeat) || 1);
         const raw = cycleQuarters(partSong) * repeat;
-        // le sezioni finiscono sempre sulla battuta
+        // sections always end on the barline
         const bar = barQuarters(partSong.timeSignature);
         const partLength = Math.ceil(raw / bar - 1e-9) * bar;
         const offset = length;
@@ -65,7 +65,7 @@ export function buildTimeline(song, { cycles, ending = false } = {}) {
   }
 
   if (ending) {
-    // il finale cade sempre sul primo quarto di una battuta
+    // the ending always falls on the first quarter of a bar
     const bar = barQuarters(song.timeSignature);
     length = Math.ceil(length / bar - 1e-9) * bar;
     const first = parts ? parts[0] : song;
@@ -75,13 +75,13 @@ export function buildTimeline(song, { cycles, ending = false } = {}) {
   return { events, length, sections, meters };
 }
 
-/** Opzioni per gli export: un brano suona una volta, il loop `repeats` volte; finale se previsto. */
+/** Export options: a song plays once, a loop `repeats` times; ending if needed. */
 export function exportOptions(song, repeats) {
   const isSong = Boolean(song.sections?.length);
   return { cycles: isSong ? Math.max(1, Number(song.formRepeats) || 1) : repeats, ending: isSong || Boolean(song.endChord) };
 }
 
-/** Una battuta di click prima dell'attacco. */
+/** One bar of clicks before the downbeat. */
 export function countInEvents(timeSignature) {
   const [beats, denominator] = timeSignature;
   return Array.from({ length: beats }, (_, beat) => ({

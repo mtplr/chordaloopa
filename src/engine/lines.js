@@ -1,6 +1,6 @@
-// Linee di basso e ritmiche di accompagnamento (puro). Tempi in quarti.
+// Bass lines and accompaniment rhythms (pure). Times in quarters.
 
-/** Note di una griglia di una battuta: [{at, len, token}] in frazioni di battuta; "-" prolunga. */
+/** Notes of a one-bar grid: [{at, len, token}] in bar fractions; "-" holds. */
 export function parseLine(line) {
   const notes = [];
   let open = null;
@@ -16,7 +16,7 @@ export function parseLine(line) {
   return notes;
 }
 
-/** Ripete una battuta di griglia fino a coprire `length` quarti. */
+/** Repeats a grid bar until it covers `length` quarters. */
 function repeatLine(line, bar, length) {
   const notes = parseLine(line);
   const result = [];
@@ -29,7 +29,7 @@ function repeatLine(line, bar, length) {
   return result;
 }
 
-/** Fondamentale (o basso del rivolto) nel registro E1..D#2. */
+/** Root (or bass of the inversion) in the E1..D#2 register. */
 export function bassRoot(chord, transpose = 0) {
   const pitchClass = (((chord.bassPc ?? chord.rootMidi % 12) + transpose) % 12 + 12) % 12;
   return 28 + ((pitchClass - 4 + 12) % 12);
@@ -48,14 +48,14 @@ function degree(chord, token) {
 function bassNote(chord, token, transpose) {
   const root = bassRoot(chord, transpose);
   if (token === "R") return root;
-  // gradi riferiti alla fondamentale dell'accordo, anche quando il basso è un rivolto
+  // degrees refer to the chord root, even when the bass is an inversion
   const chordRoot = bassRoot({ rootMidi: chord.rootMidi }, transpose);
   return chordRoot + degree(chord, token);
 }
 
 /**
- * Basso da pattern. `slots` = [{time, dur, chord, chordIndex}].
- * La prima nota di ogni accordo è la fondamentale; ogni accordo suona almeno una volta.
+ * Bass from a pattern. `slots` = [{time, dur, chord, chordIndex}].
+ * The first note of each chord is the root; each chord sounds at least once.
  */
 export function patternBass(line, slots, bar, length, transpose) {
   const hits = repeatLine(line, bar, length);
@@ -74,7 +74,7 @@ export function patternBass(line, slots, bar, length, transpose) {
   });
 }
 
-/** Walking bass: fondamentale, note dell'accordo e avvicinamento cromatico al prossimo accordo. */
+/** Walking bass: root, chord notes and chromatic approach to the next chord. */
 export function walkingBass(slots, transpose, random) {
   return slots.flatMap((slot, slotIndex) => {
     const next = slots[(slotIndex + 1) % slots.length].chord;
@@ -109,7 +109,7 @@ export function walkingBass(slots, transpose, random) {
   });
 }
 
-/** Ritmica dell'accompagnamento: ogni accordo suona almeno una volta. */
+/** Comping rhythm: each chord sounds at least once. */
 export function compHits(line, slots, bar, length) {
   const hits = line ? repeatLine(line, bar, length) : [];
   return slots.flatMap((slot) => {

@@ -1,4 +1,4 @@
-// Riproduzione live: consuma gli eventi del motore con Tone.Part.
+// Live playback: consumes the engine events with Tone.Part.
 import { barQuarters } from "../engine/arrangement.js";
 import { practiceEvent } from "../engine/practice.js";
 import { buildTimeline, countInEvents } from "../engine/song.js";
@@ -11,12 +11,12 @@ let currentMix = null;
 
 export const isPlaying = () => Boolean(part);
 
-let current = null; // accordo che sta suonando: { start, length } in tick
+let current = null; // chord now playing: { start, length } in ticks
 
-/** Frazione (0..1) già suonata dell'accordo in corso. */
+/** Fraction (0..1) of the current chord already played. */
 export function progress() {
   if (!current) return 0;
-  // tempo audio senza look-ahead, altrimenti la barra corre in anticipo
+  // audio time without look-ahead, otherwise the bar runs early
   const ticks = Tone.Transport.getTicksAtTime(Tone.context.currentTime);
   return Math.min(1, Math.max(0, (ticks - current.start) / current.length));
 }
@@ -34,18 +34,18 @@ export function setMix(mix) {
   rig?.setMix(mix);
 }
 
-/** Sblocca l'audio (richiede un gesto utente) e carica i campioni necessari. */
+/** Unlocks audio (needs a user gesture) and loads the samples required. */
 export async function prepare(instruments) {
   await Tone.start();
   return ensureRig().load(instruments);
 }
 
 const toTicks = (quarters) => `${Math.round(quarters * PPQ)}i`;
-let offset = 0; // ritardo del loop dovuto al conteggio iniziale
-let pass = -1; // giro in corso, per le modalità di pratica
-let startAt = 0; // da dove parte il primo giro (quarti nel loop); vale una sola volta
+let offset = 0; // loop delay caused by the count-in
+let pass = -1; // current chorus, for the practice modes
+let startAt = 0; // where the first pass starts (quarters in the loop); used only once
 
-/** (Ri)programma il loop. Si può chiamare anche durante la riproduzione. */
+/** (Re)schedules the loop. Can also be called during playback. */
 export function schedule(song, { onChord, onCycle, getPractice }) {
   part?.dispose();
   const { events, length } = buildTimeline(song);
@@ -57,7 +57,7 @@ export function schedule(song, { onChord, onCycle, getPractice }) {
     if (event.track === "chord") {
       if (event.time === 0) pass += 1;
       const lap = Math.max(0, pass);
-      // un giro = tutto il loop (o il brano): il tempo cambia sull'ultimo accordo
+      // one pass = the whole loop (or song): tempo changes on the last chord
       if (event === lastChord) onCycle?.({ endsAt: time + Tone.Time(`${Math.round(event.dur * PPQ)}i`).toSeconds() });
       const span = { start: Tone.Transport.getTicksAtTime(time), length: Math.round(event.dur * PPQ) };
       Tone.Draw.schedule(() => {

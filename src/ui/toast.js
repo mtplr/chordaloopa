@@ -1,4 +1,4 @@
-// Messaggio di conferma per ogni azione che cambia qualcosa.
+// Confirmation message for every action that changes something.
 let container = null;
 
 export function toast(message, { error = false, duration = 2600, action } = {}) {
@@ -8,7 +8,7 @@ export function toast(message, { error = false, duration = 2600, action } = {}) 
     container.setAttribute("role", "status");
     container.setAttribute("aria-live", "polite");
   }
-  // un dialog modale copre il body: il messaggio va dentro quello aperto
+  // a modal dialog covers the body: the message goes inside the open one
   const host = document.querySelector("dialog[open]") || document.body;
   if (container.parentNode !== host) host.appendChild(container);
   const item = document.createElement("div");

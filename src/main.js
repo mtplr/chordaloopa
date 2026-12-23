@@ -1,4 +1,4 @@
-// Bootstrap e binding della UI.
+// Bootstrap and UI bindings.
 import { FLAT_NOTES, INSTRUMENT_KEYS, parseChord, parseProgression, parseTimeSignature, tokenizeProgression, transposeChordToken, writtenChord } from "./theory/chords.js";
 import { buildTimeline, exportOptions } from "./engine/song.js";
 import { generateProgression, GENRES, reharmonize } from "./generator/progressions.js";
@@ -60,17 +60,17 @@ const state = {
   cell: null,
   activeSymbol: null,
   loopOrder: null,
-  startFrom: null, // cella da cui parte il prossimo Play (si sceglie con un click sulla griglia)
+  startFrom: null, // cell the next Play starts from (picked with a click on the grid)
   chordStyle: "text",
   roman: false,
   diagram: false,
   harmony: false,
   arrows: true,
-  harmonyKey: "", // tonalità imposta all'analisi ("" = automatica)
+  harmonyKey: "", // key forced on the analysis ("" = automatic)
   selection: [],
   seed: 0,
   showScales: false,
-  scaleChoices: {}, // accordo come scritto → scala scelta
+  scaleChoices: {}, // chord as written → chosen scale
   showNotes: true,
   viewKey: "C",
   midiUrl: null,
@@ -94,7 +94,7 @@ function setStatus(text, isError = false) {
   ui.status.style.color = isError ? "#ff8f8f" : "";
 }
 
-/** Esegue un'azione mostrando eventuali errori nella barra di stato. */
+/** Runs an action, showing any error in the status bar. */
 function attempt(action, fallbackMessage) {
   try {
     action();
@@ -134,7 +134,7 @@ function applySettings(raw) {
   const settings = normalizeSettings(raw);
   SETTING_FIELDS.forEach((key) => { ui[key].value = settings[key]; });
   SETTING_TOGGLES.forEach((key) => { ui[key].checked = settings[key]; });
-  if (ui.beatStyle.selectedIndex < 0) ui.beatStyle.value = "rock"; // stile personale non presente qui
+  if (ui.beatStyle.selectedIndex < 0) ui.beatStyle.value = "rock"; // custom style that does not exist here
   sequencer.load();
   state.loopOrder = null;
   state.chordStyle = settings.chordStyle;
@@ -159,8 +159,8 @@ function currentMix() {
 const currentInstruments = () => resolveInstruments(ui.beatStyle.value, collectSettings());
 
 /**
- * La chart letta e compilata per il motore. Con "loop selection" suona solo le battute scelte.
- * Lancia un errore con riga e colonna se il testo non è valido.
+ * The chart, parsed and compiled for the engine. With "loop selection" only the chosen bars play.
+ * Throws an error with line and column if the text is not valid.
  */
 let chartCache = null;
 function readChart({ live = true } = {}) {
@@ -186,7 +186,7 @@ function showChartErrors(errors) {
   ui.chart.classList.toggle("invalid", errors.length > 0);
 }
 
-/** La "song" corrente nel formato del motore. */
+/** The current "song" in the engine's format. */
 function currentSong({ live = true } = {}) {
   const chart = readChart({ live });
   return sequencer.apply({
@@ -223,16 +223,16 @@ function render() {
   try {
     chart = readChart();
   } catch (_error) {
-    return; // il testo ha errori: la griglia resta com'era e gli errori sono già mostrati
+    return; // the text has errors: the grid stays as it was and the errors are already shown
   }
   const { model } = chart;
   const playing = player.isPlaying();
   const sectionName = playing && state.cell ? model.sections[state.cell.si]?.label : "";
   ui.monitorTitle.textContent = sectionName || (chart.plain ? "Looped Chords" : "Song");
   ui.exportBtn.textContent = chart.plain ? "Export MP3 (4 loops)" : `Export MP3 (song ×${ui.formRepeats.value})`;
-  // pratica: tonalità del giro in corso e accordi nascosti nei giri pari
+  // practice: key of the current chorus, chords hidden on even choruses
   const shift = playing && ui.keyCycle.checked ? keyCycleShift(state.pass) : 0;
-  // la vista per strumenti traspositori cambia solo le scritte, l'audio resta in suoni reali
+  // the view for transposing instruments only changes what is written, audio stays in concert pitch
   const mapSymbol = (symbol) => {
     const sounding = shift ? transposeChordToken(symbol, shift > 0 ? shift - 12 : shift) : symbol;
     return state.viewKey === "C" ? sounding : writtenChord(sounding, state.viewKey);
@@ -275,7 +275,7 @@ function render() {
   renderHarmonyPanel(mapSymbol);
 }
 
-// l'analisi armonica porta con sé tonal: si carica solo la prima volta che serve
+// harmony analysis brings tonal with it: loaded only the first time it is needed
 let harmonyModule = null;
 let harmonyCache = null;
 
@@ -365,7 +365,7 @@ async function toggleHarmony() {
   render();
 }
 
-/** L'accordo (come scritto nella chart) a cui si riferisce il pannello delle scale. */
+/** The chord (as written in the chart) the scale panel refers to. */
 function focusSymbol(model) {
   const symbolAt = ({ si, bi, ci = 0 }) => {
     const bars = model.sections[si]?.bars;
@@ -383,7 +383,7 @@ function focusSymbol(model) {
   return (picked && symbolAt(picked)) ?? chordSymbols(model)[0] ?? null;
 }
 
-/** Le scale da leggere per l'accordo: consigliate prima, poi tutte le altre. */
+/** Scales to read for the chord: suggested ones first, then all the others. */
 const scaleChoicesFor = (chord) => {
   const suggested = suggestedScaleList(chord);
   return [...suggested, ...SCALE_NAMES.filter((name) => !suggested.includes(name))];
@@ -467,7 +467,7 @@ function renderScalePanel(model, mapSymbol, hidden) {
 
 let progressFrame = 0;
 
-/** Riempie la barra dell'accordo in corso, un fotogramma alla volta. */
+/** Fills the bar of the current chord, one frame at a time. */
 function animateProgress() {
   if (!player.isPlaying()) {
     progressFrame = 0;
@@ -511,7 +511,7 @@ function updateControls() {
 }
 
 function refreshProgression(statusMessage = "") {
-  readChart(); // lancia se il testo non è valido
+  readChart(); // throws if the text is not valid
   showChartErrors([]);
   state.cell = null;
   render();
@@ -551,13 +551,13 @@ function applyTempoChange() {
   showPlayingStatus();
 }
 
-/** Setlist: dopo i giri previsti passa al brano seguente, senza interrompere il flusso. */
+/** Setlist: after the planned choruses moves to the next song without breaking the flow. */
 function setlistLap(info) {
   const list = state.setlist;
   if (!list) return;
   list.laps += 1;
   if (list.laps < (Number(ui.formRepeats.value) || 1)) return;
-  list.laps = -Infinity; // un solo passaggio al brano seguente
+  list.laps = -Infinity; // move to the next song only once
   Tone.Draw.schedule(() => void advanceSetlist(), info?.endsAt ?? Tone.now());
 }
 
@@ -579,7 +579,7 @@ async function advanceSetlist() {
   await start();
 }
 
-/** Suona i brani di una setlist uno dopo l'altro. */
+/** Plays the songs of a setlist one after the other. */
 function playSetlist(name, queue) {
   state.setlist = { name, queue, index: 0, laps: 0 };
   stop({ keepSetlist: true });
@@ -609,13 +609,13 @@ async function loadSounds() {
   if (missing.length) toast(`Samples unavailable (${missing.join(", ")}), using synth.`, { error: true });
 }
 
-let starting = false; // evita due avvii mentre i campioni si caricano
-let stopCount = 0; // uno stop arrivato durante il caricamento annulla l'avvio
+let starting = false; // avoids two starts while the samples are loading
+let stopCount = 0; // a stop arriving during loading cancels the start
 let stopsAtStart = 0;
-let restartWanted = false; // Play premuto di nuovo mentre l'avvio annullato stava ancora caricando
+let restartWanted = false; // Play pressed again while the cancelled start was still loading
 let tools = null;
 
-/** Dove cade (in quarti nel loop) il primo accordo della cella scelta. */
+/** Where (in quarters inside the loop) the first chord of the chosen cell falls. */
 function offsetOfCell(song, cell) {
   const chart = readChart();
   const { events } = buildTimeline(song);
@@ -686,7 +686,7 @@ function stop({ keepSetlist = false } = {}) {
   setStatus("Stopped.");
 }
 
-/** Riprogramma il loop dopo una modifica, senza fermare la riproduzione. */
+/** Reschedules the loop after a change, without stopping playback. */
 function reschedule({ reseed = false } = {}) {
   if (!player.isPlaying()) return false;
   return attempt(() => {
@@ -736,7 +736,7 @@ async function copyIReal() {
   }
 }
 
-/** Rimpiazza la chart, con possibilità di annullare e di tornare indietro dal pulsante Undo ⟲. */
+/** Replaces the chart, with undo and a way back from the Undo ⟲ button. */
 function replaceChart(text, message, { remember = true } = {}) {
   if (remember) {
     state.history.push({ chart: ui.chart.value, endChord: ui.endChord.value });
@@ -880,14 +880,14 @@ function downloadBlob(blob, filename) {
 
 const timestamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
 
-/** Render offline e download: `encode` trasforma l'AudioBuffer in un Blob. */
+/** Offline render and download: `encode` turns the AudioBuffer into a Blob. */
 async function exportAudio(extension, encode) {
   const label = extension.toUpperCase();
   ui.exportBtn.disabled = true;
   ui.exportWavBtn.disabled = true;
   ui.playBtn.disabled = true;
   setStatus(`Rendering ${label}...`);
-  ui.exportProgress.removeAttribute("value"); // indeterminata durante il render
+  ui.exportProgress.removeAttribute("value"); // indeterminate while rendering
   ui.exportProgress.hidden = false;
   try {
     const bpm = readBpm();
@@ -1017,7 +1017,7 @@ onChange(ui.bpm, () => {
 });
 MIX_FIELDS.forEach((key) => ui[key].addEventListener("input", () => player.setMix(currentMix())));
 
-/** Cambio di suono: carica i campioni prima di riprogrammare il loop. */
+/** Sound change: load the samples before rescheduling the loop. */
 async function changeSound(options) {
   if (!player.isPlaying()) return false;
   await loadSounds();
@@ -1085,7 +1085,7 @@ let valueOnFocus = "";
 let typing = 0;
 ui.chart.addEventListener("focus", () => { valueOnFocus = ui.chart.value; });
 ui.chart.addEventListener("input", () => {
-  // mentre si scrive: errori in linea, e la griglia segue appena il testo è valido
+  // while typing: inline errors, and the grid follows as soon as the text is valid
   clearTimeout(typing);
   typing = setTimeout(() => {
     const model = parseChart(ui.chart.value);
@@ -1130,7 +1130,7 @@ onClick(ui.viewKeyBtn, cycleViewKey);
 
 const isTypingContext = (target) => {
   const field = target?.closest?.("input, textarea, select");
-  // slider, spunte e bottoni non sono campi di testo: lì le scorciatoie valgono
+  // sliders, checkboxes and buttons are not text fields: shortcuts apply there
   return Boolean(field && !["range", "checkbox", "button", "submit"].includes(field.type)) || Boolean(target?.isContentEditable);
 };
 
@@ -1155,7 +1155,7 @@ const SHORTCUTS = {
   s: saveSettings,
 };
 
-// chi naviga con Tab deve poter attivare i controlli con Space e Invio; dopo un click valgono le scorciatoie
+// Tab users must be able to activate controls with Space and Enter; after a click the shortcuts apply
 let tabbing = false;
 window.addEventListener("pointerdown", () => { tabbing = false; }, true);
 window.addEventListener("keydown", (event) => { if (event.key === "Tab") tabbing = true; }, true);
@@ -1165,12 +1165,12 @@ const activatesFocused = (event) => tabbing && (event.key === " " || event.key =
 const shortcutFor = (event) => {
   if (document.querySelector("dialog[open]") || activatesFocused(event)) return null;
   if (event.ctrlKey || event.metaKey || event.altKey || isTypingContext(event.target)) return null;
-  // sulla griglia in modifica le lettere sono accordi: restano solo Space e Invio
+  // on the grid in edit mode letters are chords: only Space and Enter remain
   if (event.target.closest?.(".chart-grid.editing") && event.key !== " ") return null;
   return SHORTCUTS[event.key.toLowerCase()];
 };
 
-// alcuni browser attivano il bottone a fuoco al rilascio di Space
+// some browsers activate the focused button when Space is released
 window.addEventListener("keyup", (event) => {
   if (shortcutFor(event)) event.preventDefault();
 });
@@ -1178,7 +1178,7 @@ window.addEventListener("keyup", (event) => {
 window.addEventListener("keydown", (event) => {
   const action = shortcutFor(event);
   if (!action) return;
-  // blocca anche il click nativo sul bottone a fuoco, che raddoppierebbe l'azione
+  // also blocks the native click on the focused button, which would run the action twice
   event.preventDefault();
   if (!event.repeat) action();
 });
@@ -1244,7 +1244,7 @@ function updateLoopButton() {
   loopButton.disabled = !state.loopOrder && state.selection.length === 0;
 }
 
-/** Imposta il loop sulle battute date (con l'ombra di un %%), senza ritornelli né salti. */
+/** Sets the loop on the given bars (with the shadow of a %%), without repeats or jumps. */
 function setLoop(positions) {
   const model = currentModel();
   const wanted = new Map();
@@ -1257,7 +1257,7 @@ function setLoop(positions) {
   state.loopOrder = [...wanted.values()].sort((a, b) => a.si - b.si || a.bi - b.bi);
 }
 
-/** Suona in loop solo le battute selezionate, senza ritornelli né salti. */
+/** Loops only the selected bars, without repeats or jumps. */
 function toggleLoop() {
   attempt(() => {
     if (state.loopOrder) {
@@ -1316,10 +1316,10 @@ tools = initTools({
     try {
       return fromSongTempo(readBpm(), parseTimeSignature(ui.timeSignature.value));
     } catch (_error) {
-      return fromSongTempo(90, [4, 4]); // campo BPM o metro a metà scrittura
+      return fromSongTempo(90, [4, 4]); // BPM or meter field half typed
     }
   },
-  /** @returns true se c'era un loop (o un avvio in corso) da fermare. */
+  /** @returns true if there was a loop (or a pending start) to stop. */
   stopLoop: () => {
     if (!player.isPlaying() && !starting) return false;
     stop();

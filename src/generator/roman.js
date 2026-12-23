@@ -1,4 +1,4 @@
-// Numeri romani → simboli degli accordi (puro). Es. "ii V7 Imaj7 @Bb".
+// Roman numerals → chord symbols (pure). E.g. "ii V7 Imaj7 @Bb".
 import { FLAT_NOTES, NOTE_TO_SEMITONE, SHARP_NOTES } from "../theory/chords.js";
 
 const DEGREES = { i: 0, ii: 2, iii: 4, iv: 5, v: 7, vi: 9, vii: 11 };
@@ -9,7 +9,7 @@ export function usesFlats(tonic, minor) {
   return tonic.includes("b") || FLAT_KEYS.has(tonic + (minor ? "m" : ""));
 }
 
-/** Un numero romano nella tonalità data: maiuscolo = maggiore, minuscolo = minore. */
+/** A roman numeral in the given key: upper case = major, lower case = minor. */
 export function romanToChord(roman, tonic, flats = usesFlats(tonic, false)) {
   const match = roman.match(TOKEN);
   if (!match) throw new Error(`Invalid roman numeral: ${roman}`);
@@ -27,7 +27,7 @@ export function romanToChord(roman, tonic, flats = usesFlats(tonic, false)) {
   else if (mark === "°") quality = suffix === "7" ? "dim7" : "dim";
   else if (!minor) quality = suffix;
   else if (suffix.startsWith("maj")) quality = `mmaj${suffix.slice(3)}`;
-  else quality = suffix.startsWith("m") ? suffix : `m${suffix}`; // "ii" e "iim7" valgono entrambi
+  else quality = suffix.startsWith("m") ? suffix : `m${suffix}`; // "ii" and "iim7" are both valid
 
   const bass = bassNumeral ? `/${noteName(bassAccidental, bassNumeral)}` : "";
   return noteName(accidental, numeral) + quality + bass;
@@ -35,7 +35,7 @@ export function romanToChord(roman, tonic, flats = usesFlats(tonic, false)) {
 
 const KEY = /@\s*([A-G](?:#|b)?)(m)?\s*$/i;
 
-/** "ii V I @Bb" → "| Cm | F | Bb |". Restituisce null se il testo non usa la sintassi con @. */
+/** "ii V I @Bb" → "| Cm | F | Bb |". Returns null if the text does not use the @ syntax. */
 export function expandRoman(text) {
   const match = String(text).match(KEY);
   if (!match) return null;
@@ -48,7 +48,7 @@ export function expandRoman(text) {
 
 const NUMERALS = ["I", "bII", "II", "bIII", "III", "IV", "#IV", "V", "bVI", "VI", "bVII", "VII"];
 
-/** Un accordo come numero romano nella tonalità data (solo per la visualizzazione). "Dm7" in C → "iim7". */
+/** A chord as a roman numeral in the given key (display only). "Dm7" in C → "iim7". */
 export function chordToRoman(symbol, tonic) {
   const match = String(symbol).match(/^([A-G][b#]?)(.*?)(?:\/([A-G][b#]?))?$/);
   if (!match || NOTE_TO_SEMITONE[tonic] === undefined || NOTE_TO_SEMITONE[match[1]] === undefined) return symbol;

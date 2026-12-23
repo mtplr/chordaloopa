@@ -1,9 +1,9 @@
-// Tuner: rilevamento dell'altezza (YIN) e lettura per strumento. Puro.
+// Tuner: pitch detection (YIN) and per-instrument reading. Pure.
 
 const NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
 
-// low/high: estensione in suono reale (MIDI). transpose: semitoni da aggiungere per la nota scritta.
-// Sax: estensione scritta Si♭3–Fa♯6 (baritono dal La3).
+// low/high: range in concert pitch (MIDI). transpose: semitones to add for the written note.
+// Sax: written range B♭3–F♯6 (baritone from A3).
 export const TUNER_INSTRUMENTS = Object.freeze({
   chromatic: { label: "Chromatic", low: 23, high: 96, transpose: 0 },
   voice: { label: "Voice", low: 36, high: 84, transpose: 0 },
@@ -16,21 +16,21 @@ export const TUNER_INSTRUMENTS = Object.freeze({
   bass: { label: "Bass", low: 23, high: 67, transpose: 0, strings: [28, 33, 38, 43] },
 });
 
-const MARGIN = 3; // semitoni oltre l'estensione: strumenti scordati, sovracuti
-const STRING_REACH = 2.5; // oltre questa distanza (semitoni) la corda non è più il bersaglio
+const MARGIN = 3; // semitones beyond the range: detuned instruments, altissimo
+const STRING_REACH = 2.5; // beyond this distance (semitones) the string is no longer the target
 
 export const noteName = (midi) => `${NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
 export const midiToFrequency = (midi, a4 = 440) => a4 * 2 ** ((midi - 69) / 12);
 
 const range = ({ low, high }) => [midiToFrequency(low - MARGIN), midiToFrequency(high + MARGIN)];
 
-/** Campioni da analizzare (potenza di 2): almeno due periodi e mezzo della nota più grave. */
+/** Samples to analyse (power of 2): at least two and a half periods of the lowest note. */
 export function tunerWindowSize(instrument, sampleRate) {
   const needed = (2.5 * sampleRate) / range(instrument)[0];
   return Math.min(32768, Math.max(2048, 2 ** Math.ceil(Math.log2(needed))));
 }
 
-/** @returns {{frequency: number, clarity: number} | null} null se silenzio, rumore o fuori estensione. */
+/** @returns {{frequency: number, clarity: number} | null} null for silence, noise or out of range. */
 export function detectPitch(samples, sampleRate, instrument, { minRms = 0.002 } = {}) {
   let energy = 0;
   for (let i = 0; i < samples.length; i += 1) energy += samples[i] * samples[i];
@@ -39,11 +39,11 @@ export function detectPitch(samples, sampleRate, instrument, { minRms = 0.002 } 
   const [min, max] = range(instrument);
   const tauMin = Math.max(2, Math.floor(sampleRate / max));
   const tauMax = Math.min(Math.ceil(sampleRate / min), Math.floor(samples.length / 2));
-  // basta un periodo della nota più grave: di più costa soltanto (telefoni lenti). Si usano i campioni recenti.
+  // one period of the lowest note is enough: more only costs time (slow phones). The latest samples are used.
   const window = Math.min(samples.length - tauMax, Math.max(2048, tauMax));
   const first = samples.length - tauMax - window;
 
-  // differenza normalizzata sulla media cumulata
+  // cumulative mean normalised difference
   const diff = new Float32Array(tauMax + 1);
   diff[0] = 1;
   let sum = 0;
@@ -57,7 +57,7 @@ export function detectPitch(samples, sampleRate, instrument, { minRms = 0.002 } 
     diff[tau] = sum ? (d * tau) / sum : 1;
   }
 
-  // il primo avvallamento sotto soglia evita di prendere un multiplo del periodo (ottava sotto)
+  // the first dip under the threshold avoids picking a multiple of the period (octave below)
   let tau = -1;
   for (let t = tauMin; t <= tauMax; t += 1) {
     if (diff[t] < 0.12) {
@@ -71,7 +71,7 @@ export function detectPitch(samples, sampleRate, instrument, { minRms = 0.002 } 
     if (diff[tau] > 0.25) return null;
   }
 
-  // interpolazione parabolica per la precisione sotto il campione
+  // parabolic interpolation for sub-sample accuracy
   const a = diff[tau - 1];
   const b = diff[tau];
   const c = diff[Math.min(tauMax, tau + 1)];
@@ -81,8 +81,8 @@ export function detectPitch(samples, sampleRate, instrument, { minRms = 0.002 } 
 }
 
 /**
- * Cosa mostrare per una frequenza.
- * @returns midi = nota scritta, concert = nota reale, cents = scarto dal bersaglio, string = indice corda o null.
+ * What to show for a frequency.
+ * @returns midi = written note, concert = real note, cents = offset from the target, string = string index or null.
  */
 export function readPitch(frequency, instrumentId, { a4 = 440, string = null } = {}) {
   const instrument = TUNER_INSTRUMENTS[instrumentId] ?? TUNER_INSTRUMENTS.chromatic;

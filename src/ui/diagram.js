@@ -1,10 +1,10 @@
-// Pianoforte e chitarra per l'accordo in corso.
+// Piano and guitar for the current chord.
 import { getChordTones, parseChord } from "../theory/chords.js";
 import { fretboardNotes, guitarShape, NECK_FRETS } from "../theory/fretboard.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
-const BLACK = { 1: 0.65, 3: 1.65, 6: 3.65, 8: 4.65, 10: 5.65 }; // semitono → posizione in tasti bianchi
+const BLACK = { 1: 0.65, 3: 1.65, 6: 3.65, 8: 4.65, 10: 5.65 }; // semitone → position in white keys
 
 function svg(tag, attributes = {}, children = []) {
   const node = document.createElementNS(NS, tag);
@@ -18,7 +18,7 @@ const color = (degree) => (/^b?3$/.test(degree) ? "var(--third)" : /^[b#]?5$/.te
 function piano(chord, degrees, scaleNotes = []) {
   const scale = scaleNotes.map((note) => note.pc);
   const first = 48; // C3
-  const whites = 15; // fino a C5
+  const whites = 15; // up to C5
   const width = 22;
   const picture = svg("svg", { viewBox: `0 0 ${whites * width} 92`, class: "piano", role: "img", "aria-label": "Piano" });
   const byPitch = new Map();
@@ -41,13 +41,13 @@ function piano(chord, degrees, scaleNotes = []) {
   return picture;
 }
 
-/** Il manico intero (12 tasti): note dell'accordo piene, note della scala più tenui. */
+/** The whole neck (12 frets): chord notes solid, scale notes fainter. */
 function neck(chord, tones, scaleNotes) {
   const width = 640;
   const height = 150;
   const left = 26;
   const top = 14;
-  const gap = 20; // tra le corde
+  const gap = 20; // between strings
   const span = (width - left - 8) / NECK_FRETS;
   const picture = svg("svg", { viewBox: `0 0 ${width} ${height}`, class: "neck", role: "img", "aria-label": "Guitar neck" });
   for (let fret = 0; fret <= NECK_FRETS; fret += 1) {
@@ -61,7 +61,7 @@ function neck(chord, tones, scaleNotes) {
   const scaleByPc = new Map(scaleNotes.map((note) => [note.pc, note.name]));
   const pcs = new Set([...chordByPc.keys(), ...scaleByPc.keys()]);
   fretboardNotes([...pcs]).forEach((string, index) => {
-    const y = top + (5 - index) * gap; // la 1ª corda in alto
+    const y = top + (5 - index) * gap; // 1st string at the top
     string.forEach(({ fret, pc }) => {
       const x = fret === 0 ? left - 10 : left + (fret - 0.5) * span;
       const tone = chordByPc.get(pc);
@@ -97,7 +97,7 @@ function guitar(shape) {
 export function initDiagram(container) {
   let last = "";
   return {
-    /** Mostra l'accordo; senza accordo spiega cosa fare. */
+    /** Shows the chord; without one it explains what to do. */
     update(symbol, scale = []) {
       if (container.hidden) return;
       const signature = `${symbol ?? ""}|${scale.map((note) => note.name).join(",")}`;
@@ -127,7 +127,7 @@ export function initDiagram(container) {
     },
     show(visible) {
       container.hidden = !visible;
-      last = "\u0000"; // forza il ridisegno alla prossima chiamata
+      last = "\u0000"; // forces a redraw on the next call
     },
   };
 }

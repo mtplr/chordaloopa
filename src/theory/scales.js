@@ -1,7 +1,7 @@
-// Le note delle scale, scritte sulla lettera giusta (puro: niente DOM, niente Tone).
+// Scale notes, spelled on the right letter (pure: no DOM, no Tone).
 import { NOTE_TO_SEMITONE, getSuggestedScales, parseChord, spell } from "./chords.js";
 
-/** Catalogo: ogni scala è un elenco di gradi (non di semitoni), così le note cadono sulle lettere giuste. */
+/** Catalogue: each scale is a list of degrees (not semitones), so notes land on the right letters. */
 export const SCALES = {
   Ionian: "1 2 3 4 5 6 7",
   Dorian: "1 2 b3 4 5 6 b7",
@@ -32,7 +32,7 @@ export const SCALE_NAMES = Object.keys(SCALES);
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const FLAT_OF = { "C#": "Db", "D#": "Eb", "F#": "Gb", "G#": "Ab", "A#": "Bb", Db: "C#", Eb: "D#", Gb: "F#", Ab: "G#", Bb: "A#" };
 
-/** "b3" → { steps: 2, semitones: 3 } (passi di lettera dalla radice e semitoni). */
+/** "b3" → { steps: 2, semitones: 3 } (letter steps from the root and semitones). */
 function parseDegree(label) {
   const [, flats, sharps, digits] = label.match(/^(b*)(#*)(\d+)$/);
   const number = Number(digits);
@@ -49,7 +49,7 @@ function spellScale(root, labels) {
   });
 }
 
-/** Ruolo di una nota rispetto all'accordo: root | third | fifth | seventh | chord (estensione) | avoid | "". */
+/** Role of a note against the chord: root | third | fifth | seventh | chord (extension) | avoid | "". */
 function roleOf(pc, chord) {
   const rootPc = NOTE_TO_SEMITONE[chord.root];
   const byInterval = new Map();
@@ -62,15 +62,15 @@ function roleOf(pc, chord) {
     byInterval.set((rootPc + interval) % 12, role);
   });
   if (byInterval.has(pc)) return byInterval.get(pc);
-  // avoid note: mezzo tono sopra una nota dell'accordo (la 1, la 3, la 5 o la 7)
+  // avoid note: a half step above a chord tone (the 1, 3, 5 or 7)
   const core = chord.intervals.filter((interval) => interval < 12 || interval === 9);
   return core.some((interval) => (rootPc + interval + 1) % 12 === pc) ? "avoid" : "";
 }
 
 /**
- * Le note di una scala sull'accordo dato.
- * @returns {name, notes: [{name, degree, pc, role}], as} dove `as` è la radice alternativa quando
- *   la scrittura normale avrebbe più doppi accidenti (Solb Locrio si scrive come Fa#).
+ * The notes of a scale over the given chord.
+ * @returns {name, notes: [{name, degree, pc, role}], as} where `as` is the alternative root when
+ *   the normal spelling would have more double accidentals (Gb Locrian is written as F#).
  */
 export function describeScale(chordOrSymbol, scaleName) {
   const chord = typeof chordOrSymbol === "string" ? parseChord(chordOrSymbol) : chordOrSymbol;
@@ -96,13 +96,13 @@ export function describeScale(chordOrSymbol, scaleName) {
   };
 }
 
-/** Le scale consigliate per l'accordo, già descritte. */
+/** The suggested scales for the chord, already described. */
 export function suggestedScaleList(chordOrSymbol) {
   const chord = typeof chordOrSymbol === "string" ? parseChord(chordOrSymbol) : chordOrSymbol;
   return getSuggestedScales(chord);
 }
 
-/** Scala da leggere: la scelta dell'utente se esiste ed è nel catalogo, altrimenti la prima consigliata. */
+/** Scale to read: the user's choice if it is in the catalogue, otherwise the first suggested one. */
 export function pickScale(chord, choice) {
   return choice && SCALES[choice] ? choice : suggestedScaleList(chord)[0];
 }

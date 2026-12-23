@@ -1,4 +1,4 @@
-// Il riepilogo dell'analisi armonica: tonalità, aree, conteggi e cadenze (pannello e stampa).
+// The harmony analysis recap: keys, areas, counts and cadences (panel and print).
 function create(tag, className = "", text = "") {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -6,7 +6,7 @@ function create(tag, className = "", text = "") {
   return element;
 }
 
-/** "G minor" → "E minor" per uno strumento traspositore; `mapSymbol` è quello della griglia. */
+/** "G minor" → "E minor" for a transposing instrument; `mapSymbol` is the grid's. */
 export function keyLabel(key, mapSymbol = (symbol) => symbol) {
   const [root, ...rest] = String(key).split(" ");
   let shown = root;
@@ -18,10 +18,10 @@ export function keyLabel(key, mapSymbol = (symbol) => symbol) {
   return [shown, ...rest].join(" ");
 }
 
-/** Pastelli per le aree di tonalità: la tonalità del brano prende il primo, le altre seguono nell'ordine in cui compaiono. */
+/** Pastels for the key areas: the song key takes the first, the others follow in order of appearance. */
 export const KEY_PALETTE = ["#a8e6cf", "#ffd3b6", "#b5c7ff", "#ffaaa5", "#e0bbff", "#fff1a8", "#a0e7e5", "#ffc6e8"];
 
-/** @returns Map(tonalità → colore); dalla nona tonalità i colori ricominciano */
+/** @returns Map(key → colour); from the ninth key the colours start over */
 export function keyColors(result) {
   const colors = new Map();
   [result?.songKey, ...(result?.areas ?? []).map((area) => area.key)].filter(Boolean).forEach((key) => {
@@ -32,7 +32,7 @@ export function keyColors(result) {
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-/** @param result l'analisi di analyzeChart */
+/** @param result the analysis from analyzeChart */
 export function buildHarmonySummary(result, { mapSymbol } = {}) {
   const box = create("div", "harmony-summary");
   if (!result.songKey) {

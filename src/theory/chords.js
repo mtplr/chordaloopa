@@ -1,4 +1,4 @@
-// Parsing, trasposizione e teoria degli accordi (puro: niente DOM, niente Tone).
+// Chord parsing, transposition and theory (pure: no DOM, no Tone).
 export const NOTE_TO_SEMITONE = {
   C: 0,
   "C#": 1,
@@ -56,7 +56,7 @@ export function removeInterval(intervals, value) {
 export function normalizeDescriptor(descriptorRaw) {
   let descriptor = String(descriptorRaw || "")
     .replace(/\s+/g, "")
-    // notazione da lead sheet: Δ ^ (maj7), ø h (m7b5), ° o (dim), M7 (maj7)
+    // lead-sheet notation: Δ ^ (maj7), ø h (m7b5), ° o (dim), M7 (maj7)
     .replace(/^[°o](?:Δ|\^|M)7?/, "dimmaj7")
     .replace(/^[°o](?=7|$)/, "dim")
     .replace(/^[ø]7?|^h7?(?![a-z])/, "m7b5")
@@ -77,7 +77,7 @@ export function normalizeDescriptor(descriptorRaw) {
 }
 
 export function getBaseIntervals(descriptor) {
-  // "add9" aggiunge solo la nona: non implica la settima
+  // "add9" adds only the ninth: it does not imply the seventh
   const hasExtensions = /(?:^|[^0-9])(9|11|13)/.test(descriptor.replace(/add\d+/g, ""));
   if (!descriptor) {
     return [0, 4, 7];
@@ -243,7 +243,7 @@ export function parseProgression(raw) {
   if (tokens.length === 0) {
     throw new Error("Please enter at least one chord.");
   }
-  // "Cmaj7_C7": gli accordi uniti si dividono la durata di uno
+  // "Cmaj7_C7": joined chords split the length of one
   return tokens.flatMap((token) => {
     const group = token.split("_").filter(Boolean);
     return group.map((symbol) => (group.length > 1 ? { ...parseChord(symbol), share: 1 / group.length } : parseChord(symbol)));
@@ -290,13 +290,13 @@ export function getChordQuality(chord) {
     return "sus";
   }
   if (/^m(?!aj)/.test(descriptor)) {
-    // m(maj7): la settima maggiore esclude Dorian
+    // m(maj7): the major seventh rules out Dorian
     return descriptor.includes("maj") ? "minmaj" : "minor";
   }
   if (descriptor.includes("maj") || descriptor === "" || descriptor.includes("6")) {
     return "major";
   }
-  // "add9" aggiunge solo la nona: l'accordo resta una triade
+  // "add9" adds only the ninth: the chord is still a triad
   const body = descriptor.replace(/add\d+/g, "");
   if (/\d*7/.test(body) || /(?:^|[^0-9])(9|11|13)/.test(body) || body.includes("alt")) {
     return "dominant";
@@ -304,7 +304,7 @@ export function getChordQuality(chord) {
   return "major";
 }
 
-/** Scale consigliate per l'accordo (nomi del catalogo di scales.js), la prima è quella di default. */
+/** Suggested scales for the chord (names from the scales.js catalogue), the first is the default. */
 export function getSuggestedScales(chord) {
   const quality = getChordQuality(chord);
   const descriptor = chord.descriptor;
@@ -353,7 +353,7 @@ export function getSuggestedScales(chord) {
   return ["Ionian"];
 }
 
-// intervallo in semitoni → [passi di lettera dalla radice, grado]
+// interval in semitones → [letter steps from the root, degree]
 const DEGREES = {
   0: [0, "1"], 2: [1, "2"], 3: [2, "b3"], 4: [2, "3"], 5: [3, "4"], 6: [4, "b5"], 7: [4, "5"], 8: [4, "#5"],
   9: [5, "6"], 10: [6, "b7"], 11: [6, "7"], 13: [1, "b9"], 14: [1, "9"], 15: [1, "#9"],
@@ -362,7 +362,7 @@ const DEGREES = {
 const LETTERS = "CDEFGAB";
 const ACCIDENTALS = { "-2": "bb", "-1": "b", 0: "", 1: "#", 2: "##" };
 
-/** Nome di una nota scritto sulla lettera giusta: la 3ª di C è sempre una specie di E. */
+/** Note name spelled on the right letter: the 3rd of C is always some kind of E. */
 export function spell(root, interval, steps) {
   const letter = LETTERS[(LETTERS.indexOf(root[0]) + steps) % 7];
   const target = NOTE_TO_SEMITONE[root] + interval;
@@ -370,10 +370,10 @@ export function spell(root, interval, steps) {
   return `${letter}${ACCIDENTALS[offset] ?? ""}`;
 }
 
-/** Note dell'accordo con il loro grado, es. Cm7 → C(1) Eb(b3) G(5) Bb(b7). */
+/** Chord notes with their degree, e.g. Cm7 → C(1) Eb(b3) G(5) Bb(b7). */
 export function getChordTones(chord) {
   return chord.intervals.map((interval) => {
-    // in un accordo diminuito di settima, 9 semitoni sono la settima doppio bemolle, non la sesta
+    // in a diminished seventh chord, 9 semitones are the double-flat seventh, not the sixth
     const diminished = interval === 9 && chord.descriptor.includes("dim7");
     const [steps, degree] = diminished ? [6, "bb7"] : DEGREES[interval];
     return { name: spell(chord.root, interval, steps), degree };
@@ -410,24 +410,24 @@ export function transposeChordToken(token, semitones) {
   }
 }
 
-// strumenti traspositori: [lettere, semitoni] dal suono reale alla parte scritta
+// transposing instruments: [letters, semitones] from concert pitch to written part
 export const INSTRUMENT_KEYS = { C: [0, 0], Bb: [1, 2], Eb: [5, 9], A: [2, 3] };
 
-/** La sigla come la legge uno strumento in quella tonalità. Solo per la visualizzazione. */
+/** The symbol as an instrument in that key reads it. Display only. */
 export function writtenChord(symbol, instrumentKey) {
   const [steps, semitones] = INSTRUMENT_KEYS[instrumentKey] ?? INSTRUMENT_KEYS.C;
   if (!semitones) return symbol;
   const { root, descriptor, bass } = parseChordSymbolParts(symbol);
   const move = (note) => {
     const spelled = spell(note, semitones, steps);
-    // niente E#, Cb o doppie alterazioni: si passa al suono equivalente
+    // no E#, Cb or double accidentals: use the enharmonic equivalent
     if (NOTE_TO_SEMITONE[spelled] !== undefined) return spelled;
     return semitoneToNoteName(NOTE_TO_SEMITONE[note] + semitones, spelled.includes("b"));
   };
   return `${move(root)}${descriptor}${bass ? `/${move(bass)}` : ""}`;
 }
 
-/** Riscrive tutti gli accordi di un testo, conservando barre e spaziatura. */
+/** Rewrites every chord of a text, keeping barlines and spacing. */
 export function rewriteProgression(text, semitones) {
   let changed = false;
   const rewritten = text.split(/(\||[\s,;_]+)/).map((part) => {

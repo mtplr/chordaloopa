@@ -1,4 +1,4 @@
-// Pannello tuner: arco con lancetta, nota scritta per lo strumento, corde per gli strumenti a corda.
+// Tuner panel: arc with needle, written note for the instrument, strings for string instruments.
 import { openMic } from "../audio/mic.js";
 import { detectPitch, noteName, readPitch, TUNER_INSTRUMENTS, tunerWindowSize } from "../theory/pitch.js";
 import { A4_RANGE } from "../storage/tools.js";
@@ -6,10 +6,10 @@ import { toast } from "./toast.js";
 
 const FRAME_MS = 45;
 const HOLD_MS = 1200;
-const IN_TUNE = 5; // cent
-const ANGLE = 1.4; // gradi di lancetta per cent (±50 cent = ±70°)
+const IN_TUNE = 5; // cents
+const ANGLE = 1.4; // needle degrees per cent (±50 cents = ±70°)
 
-/** Tacche dell'arco, disegnate una volta. */
+/** Arc ticks, drawn once. */
 function drawTicks(group) {
   for (let cent = -50; cent <= 50; cent += 5) {
     const major = cent % 25 === 0;
@@ -32,7 +32,7 @@ export function initTuner({ settings, save }) {
   ].map(el);
 
   let mic = null;
-  let session = 0; // cambia a ogni apertura/chiusura: scarta i permessi arrivati tardi
+  let session = 0; // changes on every open/close: drops permissions that arrive late
   let timer = null;
   let locked = null;
   let history = [];
@@ -94,7 +94,7 @@ export function initTuner({ settings, save }) {
     const now = performance.now();
     if (found) {
       const midi = 69 + 12 * Math.log2(found.frequency / 440);
-      // nota nuova: si riparte, così la lancetta non attraversa i valori intermedi
+      // new note: start again, so the needle does not sweep through in-between values
       if (history.length && Math.abs(midi - history[history.length - 1]) > 0.6) history = [];
       history.push(midi);
       if (history.length > 5) history.shift();

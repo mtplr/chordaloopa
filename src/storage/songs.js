@@ -1,5 +1,5 @@
-// Brani standard di partenza, sempre presenti nella Library (puro, sola lettura).
-// Sono chart: `[A]` apre una sezione, `|: :|` è un ritornello, due accordi nella stessa battuta si dividono la durata.
+// Starting standards, always in the Library (pure, read only).
+// They are charts: `[A]` opens a section, `|: :|` is a repeat, two chords in one bar split its length.
 import { normalizeSettings } from "./settings.js";
 
 function song(id, name, info, { chart, ...rest }) {
@@ -36,7 +36,7 @@ export const BUILTIN_SONGS = Object.freeze([
   }),
 ]);
 
-/** Impostazioni complete di un brano: le preferenze correnti (mix, vista) restano. */
+/** Full settings of a song: current preferences (mix, view) are kept. */
 export function songSettings(builtin, current = {}) {
   return normalizeSettings({ ...current, ...builtin.settings });
 }

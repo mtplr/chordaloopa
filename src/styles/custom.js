@@ -1,4 +1,4 @@
-// Stili personali: validazione e persistenza (puro, lo storage è passato come argomento).
+// Custom styles: validation and persistence (pure, storage is passed in).
 import { DRUMS } from "../engine/drums.js";
 import { registerCustomStyles, STYLES } from "./index.js";
 
@@ -13,7 +13,7 @@ const BASSES = ["finger", "upright", "synth"];
 const fitLine = (line, grid, allowed) =>
   [...String(line ?? "")].map((c) => (allowed.includes(c) ? c : ".")).join("").slice(0, grid).padEnd(grid, ".");
 
-/** Rende sicuro uno stile letto da storage o file. Lancia se non è utilizzabile. */
+/** Makes a style read from storage or a file safe. Throws if it cannot be used. */
 export function normalizeStyle(raw) {
   if (!raw || typeof raw !== "object" || !raw.drums) throw new Error("This is not a Chordaloopa style.");
   const grid = Number(raw.grid);
@@ -86,7 +86,7 @@ export function deleteCustomStyle(storage, id) {
   write(storage, readCustomStyles(storage).filter((item) => item.id !== id));
 }
 
-/** Copia modificabile di uno stile (anche di serie). */
+/** Editable copy of a style (built-in ones too). */
 export function draftFrom(styleId) {
   const source = STYLES.find((s) => s.id === styleId);
   if (!source) return null;

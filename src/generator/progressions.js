@@ -1,9 +1,9 @@
-// Generatore e riarmonizzatore di progressioni (puro, deterministico a parità di seed).
+// Progression generator and reharmonizer (pure, deterministic for a given seed).
 import { createSeededRandom } from "../engine/random.js";
 import { FLAT_NOTES, NOTE_TO_SEMITONE, parseChord } from "../theory/chords.js";
 import { romanToChord, usesFlats } from "./roman.js";
 
-// Frasi di 4 accordi. La complessità aggiunge estensioni e riarmonizzazioni.
+// 4-chord phrases. Complexity adds extensions and reharmonizations.
 export const GENRES = {
   pop: {
     name: "Pop",
@@ -69,13 +69,13 @@ function extend(roman, level, random, sevenths) {
   return numeral + next;
 }
 
-/** Dominanti secondarie e sostituzioni di tritono sull'ultimo accordo della frase. */
+/** Secondary dominants and tritone substitutions on the last chord of the phrase. */
 function reharmonizeRomans(bars, level, random) {
   if (level < 4) return bars;
   const result = [...bars];
   for (let i = 1; i < result.length; i += 1) {
     const target = result[i].match(/^(ii|iii|vi)(?![iIvV])/);
-    // prima di ii, iii o vi si può inserire la sua dominante
+    // ii, iii or vi can be preceded by its dominant
     if (target && random() < 0.45) result[i - 1] = { ii: "VI7", iii: "VII7", vi: "III7" }[target[1]];
   }
   if (level >= 5) {
@@ -88,7 +88,7 @@ function reharmonizeRomans(bars, level, random) {
 }
 
 /**
- * @returns {text, romans} progressione di `length` accordi nella tonalità `tonic`.
+ * @returns {text, romans} progression of `length` chords in the key `tonic`.
  */
 export function generateProgression({ tonic = "C", minor = false, genre = "pop", length = 8, complexity = 2, seed = 1 }) {
   const definition = GENRES[genre] ?? GENRES.pop;
@@ -106,7 +106,7 @@ export function generateProgression({ tonic = "C", minor = false, genre = "pop",
   } else {
     const first = pick(random, definition[mode]);
     const second = pick(random, definition[mode]);
-    // forma A A B A: ripetere dà senso di frase
+    // A A B A form: repetition gives a sense of phrase
     const phrases = [first, first, second, first];
     for (let i = 0; bars.length < length; i += 1) bars.push(...phrases[i % phrases.length].split(" "));
     bars = bars.slice(0, length);
@@ -118,9 +118,9 @@ export function generateProgression({ tonic = "C", minor = false, genre = "pop",
   return { romans: romans.join(" "), text: `| ${romans.map((r) => romanToChord(r, tonic, flats)).join(" | ")} |` };
 }
 
-/** Riarmonizza simboli già scritti: sostituzioni leggere, una ogni due accordi circa. */
+/** Reharmonizes symbols already written: light substitutions, about one every two chords. */
 export function reharmonize(symbols, seed = 1) {
-  // qualche tentativo: se nessun accordo è sostituibile (dim, sus, slash...) si rinuncia
+  // a few attempts: if no chord can be replaced (dim, sus, slash...) give up
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const result = substitute(symbols, seed + attempt);
     if (result) return result;
@@ -134,7 +134,7 @@ function substitute(symbols, seed) {
   const result = [];
   symbols.forEach((symbol, index) => {
     if (symbol.includes("_")) {
-      result.push(symbol); // due accordi nella stessa battuta: restano come sono
+      result.push(symbol); // two chords in the same bar: left as they are
       return;
     }
     const chord = parseChord(symbol);

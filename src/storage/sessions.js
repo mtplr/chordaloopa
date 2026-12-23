@@ -1,14 +1,14 @@
-// Libreria dei preset salvati (puro: lo store è passato come argomento).
+// Library of saved presets (pure: the store is passed in).
 import { normalizeSettings } from "./settings.js";
 
-export const SESSIONS_KEY = "loopTrainerSessions"; // chiave storica, per non perdere le sessioni esistenti
+export const SESSIONS_KEY = "loopTrainerSessions"; // historical key, so existing sessions are not lost
 
 const newId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
-// Uno store è { get(key) → Promise<array|null>, update(key, fn) → Promise }:
-// update legge, trasforma e scrive in un colpo solo, così due scritture non si sovrascrivono.
+// A store is { get(key) → Promise<array|null>, update(key, fn) → Promise }:
+// update reads, transforms and writes in one go, so two writes cannot overwrite each other.
 
-/** Store su localStorage: lo usa chi non ha IndexedDB. */
+/** localStorage store: used when IndexedDB is missing. */
 export function localStore(storage) {
   const get = async (key) => {
     try {
@@ -42,7 +42,7 @@ async function write(store, change) {
 const mergeById = (current, incoming) =>
   [...new Map([...current, ...incoming].map((session) => [session.id, session])).values()];
 
-/** Sposta nello store le sessioni rimaste in localStorage; la chiave si toglie solo a scrittura riuscita. */
+/** Moves the sessions left in localStorage to the store; the key is removed only once written. */
 export async function migrateSessions(storage, store) {
   const legacy = await readSessions(localStore(storage));
   if (legacy.length === 0) return;
@@ -60,14 +60,14 @@ export async function addSession(store, name, settings, folder = "") {
   return session;
 }
 
-/** Aggiunge molte sessioni con una sola scrittura: o entrano tutte o nessuna. */
+/** Adds many sessions in one write: either all get in or none. */
 export async function addSessions(store, items) {
   const added = items.map(({ name, settings }) => createSession(name, settings));
   await write(store, (current) => [...current, ...added]);
   return added.length;
 }
 
-/** Sposta una sessione in una cartella (stringa vuota: nessuna cartella). */
+/** Moves a session into a folder (empty string: no folder). */
 export async function setSessionFolder(store, id, folder) {
   const name = String(folder ?? "").trim().slice(0, 40);
   await write(store, (current) => current.map((session) => {
@@ -85,7 +85,7 @@ export async function exportSessions(store) {
   return JSON.stringify({ app: "chordaloopa", version: 1, sessions: await readSessions(store) }, null, 2);
 }
 
-/** Aggiunge le sessioni di un file esportato; quelle con id già presente vengono sostituite. */
+/** Adds the sessions of an exported file; those with an existing id are replaced. */
 export async function importSessions(store, text) {
   let data;
   try {

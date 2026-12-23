@@ -1,10 +1,10 @@
-// Stampa (o PDF dal dialogo di stampa) di una o più chart, in stile lead sheet.
+// Printing (or PDF from the print dialog) of one or more charts, lead-sheet style.
 import { parseChart } from "../chart/parse.js";
 import { getStyle } from "../styles/index.js";
 import { renderGrid } from "./chartview.js";
 import { buildHarmonySummary } from "./harmonysummary.js";
 
-/** @param entries [{name, settings}] una pagina per brano */
+/** @param entries [{name, settings}] one page per song */
 export function printCharts(entries, { analyze = null } = {}) {
   document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
   const area = document.createElement("div");

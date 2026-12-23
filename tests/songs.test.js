@@ -13,26 +13,26 @@ const BARS = {
   Summertime: [16],
 };
 
-test("ogni brano ha le battute attese, anche nel motore", () => {
+test("every song has the expected bars, in the engine too", () => {
   assert.deepEqual(BUILTIN_SONGS.map((s) => s.name), Object.keys(BARS));
   BUILTIN_SONGS.forEach((builtin) => {
     const model = parseChart(songSettings(builtin).chart);
     assert.deepEqual(model.errors, [], builtin.name);
     assert.deepEqual(model.sections.map((section) => section.bars.length), BARS[builtin.name], builtin.name);
   });
-  // il ritornello di Autumn Leaves si svolge: A due volte, poi B
+  // the Autumn Leaves repeat unrolls: A twice, then B
   const leaves = compileChart(parseChart(songSettings(BUILTIN_SONGS[0]).chart));
-  assert.equal(leaves.sections.reduce((sum, s) => sum + s.progression.length, 0), 8 + 8 + 16 + 2); // due battute da due accordi
+  assert.equal(leaves.sections.reduce((sum, s) => sum + s.progression.length, 0), 8 + 8 + 16 + 2); // two bars with two chords
 });
 
-test("due accordi nella stessa battuta", () => {
+test("two chords in the same bar", () => {
   const progression = parseProgression("| Cmaj7_C7 | F |");
   const song = { progression, chordLength: "1m", timeSignature: [4, 4], style: "swing", bass: true, seed: 1 };
   const chords = buildTimeline(song, { cycles: 1 }).events.filter((e) => e.track === "chord");
   assert.deepEqual(chords.map((e) => [e.time, e.dur]), [[0, 2], [2, 2], [4, 4]]);
 });
 
-test("gli export chiudono sulla tonica, anche senza sezioni", () => {
+test("exports close on the tonic, even without sections", () => {
   const expected = { "Autumn Leaves": "Gm6", "Fly Me to the Moon": "Cmaj7", "Blue Bossa": "Cm7", Summertime: "Am6" };
   BUILTIN_SONGS.forEach((builtin) => {
     const settings = songSettings(builtin);

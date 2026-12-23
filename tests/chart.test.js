@@ -19,7 +19,7 @@ const play = (text) => {
   return unrollChart(model).order.map(({ si, bi }) => `${si}.${bi}`);
 };
 
-test("legge sezioni, ritornelli e volte di 9.20 Special", () => {
+test("reads sections, repeats and endings of 9.20 Special", () => {
   const model = parseChart(SPECIAL);
   assert.deepEqual(model.errors, []);
   assert.deepEqual(model.sections.map((s) => [s.label, s.bars.length]), [["A", 10], ["B", 8], ["A", 8]]);
@@ -29,21 +29,21 @@ test("legge sezioni, ritornelli e volte di 9.20 Special", () => {
   assert.equal(model.sections[0].bars[5].chords.length, 4);
 });
 
-test("lo svolgimento di 9.20 Special è di 32 battute", () => {
+test("9.20 Special unrolls to 32 bars", () => {
   const { order } = unrollChart(parseChart(SPECIAL));
   assert.equal(order.length, 32);
   const first = order.filter((item) => item.si === 0).map((item) => item.bi);
   assert.deepEqual(first, [0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 8, 9]);
 });
 
-test("serialize è idempotente e conserva la struttura", () => {
+test("serialize is idempotent and keeps the structure", () => {
   const once = serializeChart(parseChart(SPECIAL));
   const twice = serializeChart(parseChart(once));
   assert.equal(twice, once);
   assert.deepEqual(play(once), play(SPECIAL));
 });
 
-test("sintassi: %, %%, N.C., volte alla iReal, conteggio", () => {
+test("syntax: %, %%, N.C., iReal-style endings, count", () => {
   assert.equal(compileChart(parseChart("| C | % | G | % |")).progression.length, 4);
   assert.deepEqual(play("{ C | F } | G"), ["0.0", "0.1", "0.0", "0.1", "0.2"]);
   assert.deepEqual(play("|: C | F :| x3"), ["0.0", "0.1", "0.0", "0.1", "0.0", "0.1"]);
@@ -57,7 +57,7 @@ test("sintassi: %, %%, N.C., volte alla iReal, conteggio", () => {
   assert.deepEqual(pairs.map((c) => c.symbol), ["A", "B", "C", "B", "C"]);
 });
 
-test("Segno, Coda, D.S. e D.C.", () => {
+test("Segno, Coda, D.S. and D.C.", () => {
   const ds = "[A] | C | Segno F | G To Coda | Am D.S. al Coda | [B] | Coda E |";
   assert.deepEqual(play(ds).join(" "), "0.0 0.1 0.2 0.3 0.1 0.2 1.0");
   assert.deepEqual(play("| C | F Fine | G D.C. al Fine |").join(" "), "0.0 0.1 0.2 0.0 0.1");
@@ -66,12 +66,12 @@ test("Segno, Coda, D.S. e D.C.", () => {
   assert.match(warned.warnings[0], /Segno/);
 });
 
-test("dopo un salto i ritornelli suonano solo l'ultima volta", () => {
+test("after a jump repeats play only the last ending", () => {
   const order = play("|: C | F |1. G :| |2. A D.C. al Fine");
   assert.equal(order.join(" "), "0.0 0.1 0.2 0.0 0.1 0.3 0.0 0.1 0.3");
 });
 
-test("sezioni ripetute e opzioni", () => {
+test("repeated sections and options", () => {
   const model = parseChart("[Intro x2 int=1 fill=off] | Am | [Verse style=bossa] | C | G |");
   assert.deepEqual(model.errors, []);
   assert.equal(model.sections[0].label, "Intro");
@@ -83,24 +83,24 @@ test("sezioni ripetute e opzioni", () => {
   assert.equal(sections[1].style, "bossa");
 });
 
-test("un loop semplice resta tale; il metro cambia segmento", () => {
+test("a simple loop stays one; a meter change starts a segment", () => {
   assert.equal(compileChart(parseChart("| Am | F | G | E |")).plain, true);
   const { sections } = compileChart(parseChart("| C | T3/4 F | G |"), { timeSignature: "4/4" });
   assert.deepEqual(sections.map((s) => s.timeSignature ?? "4/4"), ["4/4", "3/4"]);
 });
 
-test("errori con riga e colonna", () => {
+test("errors carry line and column", () => {
   const { errors } = parseChart("| C | Hx |\n| G ? |");
   assert.equal(errors.length, 2);
   assert.deepEqual([errors[1].line, errors[1].col], [2, 5]);
   assert.match(parseChart("").errors[0].msg, /at least one chord/);
 });
 
-test("C7(b9) resta un accordo solo", () => {
+test("C7(b9) stays a single chord", () => {
   assert.equal(parseChart("| C7(b9) |").sections[0].bars[0].chords[0].sym, "C7b9");
 });
 
-test("migrazione dal vecchio formato", () => {
+test("migration from the old format", () => {
   assert.equal(compileChart(parseChart(legacyToChart({ progression: "| Dm7 G7 | Cmaj7_A7 |" }))).progression.length, 4);
   const chart = legacyToChart({
     progression: "| C |",
@@ -110,7 +110,7 @@ test("migrazione dal vecchio formato", () => {
   assert.deepEqual(compiled.sections.map((s) => [s.name, s.progression.length, s.intensity, s.fill]), [["Intro", 2, 1, false], ["Chorus", 3, 4, true]]);
 });
 
-test("modifiche della griglia", () => {
+test("grid edits", () => {
   const model = parseChart("| A | B | C | D |");
   moveBars(model, [{ si: 0, bi: 0 }], { si: 0, bi: 3 });
   assert.equal(serializeChart(model), "| B | C | A | D |");

@@ -1,4 +1,4 @@
-// Dal testo alla chart (puro). La sintassi è descritta nel README ("Writing a chart").
+// From text to chart (pure). The syntax is described in the README ("Writing a chart").
 import { parseChord } from "../theory/chords.js";
 import { blankBar, blankSection, hasContent } from "./model.js";
 
@@ -34,7 +34,7 @@ const TOKEN = new RegExp([
   String.raw`(?<bad>[\s\S])`,
 ].join("|"), "gu");
 
-/** Opzioni di una sezione: "Verse 2 x2 int=4 style=bossa fill=off". */
+/** Section options: "Verse 2 x2 int=4 style=bossa fill=off". */
 function readHeader(text, section, fail) {
   const words = text.trim().split(/\s+/).filter(Boolean);
   while (words.length) {
@@ -54,8 +54,8 @@ function readHeader(text, section, fail) {
 
 /**
  * @returns {sections, warnings, errors:[{line, col, msg}]}
- * Gli errori non interrompono la lettura: il modello è comunque utilizzabile, ma chi lo modifica
- * deve rifiutare un testo con errori.
+ * Errors do not stop the reading: the model is still usable, but whoever edits it
+ * must reject a text with errors.
  */
 export function parseChart(source) {
   const text = String(source ?? "");
@@ -70,7 +70,7 @@ export function parseChart(source) {
 
   let section = null;
   let bar = blankBar();
-  let run = null; // volta in corso
+  let run = null; // current ending
   let at = 0;
   const fail = (msg) => model.errors.push({ ...where(at), msg });
   const ensureSection = () => {
@@ -94,7 +94,7 @@ export function parseChart(source) {
     bar = blankBar();
   };
 
-  /** Segni scritti dopo l'ultima barra: appartengono alla battuta che precede. */
+  /** Marks written after the last barline belong to the previous bar. */
   const flushTrailing = () => {
     if (hasContent(bar)) {
       finalize("|");
@@ -178,7 +178,7 @@ export function parseChart(source) {
       if (!last) fail("An alternate chord needs a chord before it");
       else if (/^[A-G]/.test(inner)) last.alt = inner;
       else {
-        // "C7(b9)": le parentesi attaccate a un accordo fanno parte della sigla
+        // "C7(b9)": parentheses attached to a chord are part of the symbol
         try {
           parseChord(`${last.sym}${inner}`);
           last.sym += inner;

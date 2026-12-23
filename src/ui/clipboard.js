@@ -1,4 +1,4 @@
-// Copia un testo negli appunti, anche dove l'API asincrona non c'è.
+// Copies a text to the clipboard, even where the async API is missing.
 export async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);

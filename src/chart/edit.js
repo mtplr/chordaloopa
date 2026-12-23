@@ -1,12 +1,12 @@
-// Operazioni della griglia sul modello (puro). Ogni funzione modifica il modello e ritorna la nuova selezione.
-// Una posizione è {si, bi}; un intervallo è un elenco di posizioni nella stessa sezione.
+// Grid operations on the model (pure). Each function edits the model and returns the new selection.
+// A position is {si, bi}; a range is a list of positions in the same section.
 import { cloneBar, makeBar, blankSection, isShadow, END_MARKS, START_MARKS } from "./model.js";
 import { parseChart } from "./parse.js";
 import { transposeChordToken } from "../theory/chords.js";
 
 const keyOf = ({ si, bi }) => `${si}:${bi}`;
 
-/** Allarga la selezione perché non separi un %% dalla sua ombra. */
+/** Widens the selection so a %% is never split from its shadow. */
 function span(model, positions) {
   const out = new Map();
   positions.forEach(({ si, bi }) => {
@@ -21,7 +21,7 @@ function span(model, positions) {
 
 export const selectionBars = (model, positions) => span(model, positions).map(({ si, bi }) => model.sections[si].bars[bi]);
 
-/** Rimuove le battute e le ritorna (con le loro barre). */
+/** Removes the bars and returns them (with their barlines). */
 function take(model, positions) {
   const taken = span(model, positions);
   const bySection = new Map();
@@ -41,7 +41,7 @@ function cleanup(model) {
   if (!model.sections.length) model.sections.push({ ...blankSection(), bars: [makeBar(["C"])] });
 }
 
-/** Una posizione in cui inserire: {si, bi} = prima della battuta bi. */
+/** A place to insert at: {si, bi} = before bar bi. */
 function insertAt(model, at, bars) {
   const section = model.sections[at.si] ?? model.sections.at(-1);
   const index = Math.min(Math.max(0, at.bi), section.bars.length);
@@ -64,7 +64,7 @@ export function moveBars(model, positions, at) {
 export function copyBars(model, positions, at) {
   const bars = span(model, positions).map(({ si, bi }) => {
     const copy = cloneBar(model.sections[si].bars[bi]);
-    // un ritornello copiato non porta con sé segni di salto o volte
+    // a copied repeat does not carry jump marks or endings
     copy.marks = [];
     copy.voltaStart = false;
     copy.volta = null;
@@ -84,7 +84,7 @@ export function insertBar(model, at, symbols = ["C"]) {
   return insertAt(model, at, [makeBar(symbols)]);
 }
 
-/** Sostituisce gli accordi di una battuta con quelli del testo (già diviso in simboli). */
+/** Replaces the chords of a bar with those of the text (already split into symbols). */
 export function setBarChords(model, { si, bi }, symbols) {
   const bar = model.sections[si]?.bars[bi];
   if (!bar) return;
@@ -97,7 +97,7 @@ export function moveSection(model, from, to) {
   model.sections.splice(Math.max(0, Math.min(model.sections.length, to)), 0, section);
 }
 
-/** Divide una sezione prima della battuta e ne apre una nuova. */
+/** Splits a section before the bar and opens a new one. */
 export function splitSection(model, { si, bi }, label) {
   const section = model.sections[si];
   if (bi <= 0) {
@@ -113,7 +113,7 @@ export function renameSection(model, si, label) {
   model.sections[si].label = label;
 }
 
-/** Elementi della tavolozza: cosa fanno su una battuta. */
+/** Palette items: what they do on a bar. */
 export const PALETTE = [
   { id: "repeatStart", label: "|:", title: "Repeat start" },
   { id: "repeatEnd", label: ":|", title: "Repeat end" },
@@ -139,7 +139,7 @@ export const PALETTE = [
 
 const clearVoltas = (section) => section.bars.forEach((bar) => { bar.volta = null; bar.voltaStart = false; });
 
-/** Applica un elemento della tavolozza a una battuta. `value` serve solo per "section" (il nome). */
+/** Applies a palette item to a bar. `value` is used only by "section" (its name). */
 export function applyPalette(model, id, { si, bi }, value = "") {
   const section = model.sections[si];
   const bar = section?.bars[bi];
@@ -148,7 +148,7 @@ export function applyPalette(model, id, { si, bi }, value = "") {
     bar.marks = bar.marks.includes(mark) ? bar.marks.filter((m) => m !== mark) : [...bar.marks, mark];
   };
   const mark = (name) => {
-    // un solo salto per battuta
+    // only one jump per bar
     if (END_MARKS.includes(name) && name !== "tocoda" && name !== "fine") bar.marks = bar.marks.filter((m) => !/^d[cs]/.test(m));
     toggle(name);
   };
@@ -187,14 +187,14 @@ export function applyPalette(model, id, { si, bi }, value = "") {
     case "section": splitSection(model, { si, bi }, value || "Section"); break;
     default: return null;
   }
-  // le volte hanno senso solo dove ce n'è una
+  // endings only make sense where there is one
   if (!section.bars.some((b) => b.voltaStart)) clearVoltas(section);
   return [{ si, bi }];
 }
 
 export { START_MARKS };
 
-/** Riscrive il contenuto di una battuta dal testo scritto (accordi, %, N.C., segni); le barre restano. */
+/** Rewrites the content of a bar from the typed text (chords, %, N.C., marks); barlines stay. */
 export function editBarText(model, { si, bi }, text) {
   const bar = model.sections[si]?.bars[bi];
   if (!bar) return false;
@@ -214,7 +214,7 @@ export function appendSection(model, label, bars) {
   model.sections.push({ ...blankSection(label), bars: bars.map(cloneBar) });
 }
 
-/** Sostituisce le battute scelte con altre, a partire dalla posizione della prima. */
+/** Replaces the chosen bars with others, starting from the position of the first. */
 export function replaceBars(model, positions, bars) {
   const [first] = span(model, positions);
   if (!first) return null;
@@ -227,7 +227,7 @@ export function replaceBars(model, positions, bars) {
   return keep ? bars.map((_, i) => ({ si: model.sections.indexOf(target), bi: at + i })) : [];
 }
 
-/** Trasporta tutti gli accordi (anche gli alternativi). Lancia se non ce n'è nessuno. */
+/** Transposes every chord (alternate ones too). Throws if there is none. */
 export function transposeChart(model, semitones) {
   let changed = false;
   model.sections.forEach((section) => section.bars.forEach((bar) => bar.chords.forEach((chord) => {

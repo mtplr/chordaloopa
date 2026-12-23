@@ -1,4 +1,4 @@
-// Voicing degli accordi (puro).
+// Chord voicing (pure).
 export function getClosedVoicingNotes(chord) {
   const pitchClasses = [];
   chord.intervals.forEach((interval) => {
@@ -49,7 +49,7 @@ export function chordMidiNotes(chord, mode = "closed", semitones = 0) {
   return applyVoicing(chord.notes, mode, chord).map((note) => note + semitones);
 }
 
-/** Note essenziali: con più di 4 suoni si tolgono prima la quinta e poi la fondamentale. */
+/** Essential notes: with more than 4 tones drop the fifth first, then the root. */
 function essentialPitchClasses(chord, semitones) {
   let intervals = [...chord.intervals];
   if (intervals.length > 4) intervals = intervals.filter((i) => i !== 7);
@@ -58,8 +58,8 @@ function essentialPitchClasses(chord, semitones) {
 }
 
 /**
- * Voicing con voice leading: tra tutti i rivolti intorno al Do centrale sceglie
- * quello più vicino all'accordo precedente.
+ * Voicing with voice leading: among all inversions around middle C picks
+ * the one closest to the previous chord.
  */
 export function voiceLead(chord, previous, semitones = 0, center = 60) {
   const pitchClasses = essentialPitchClasses(chord, semitones).sort((a, b) => a - b);

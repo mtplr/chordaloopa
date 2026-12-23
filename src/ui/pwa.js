@@ -1,4 +1,4 @@
-// Service worker, installazione, stato offline, Wake Lock, Media Session e sblocco audio.
+// Service worker, installation, offline state, Wake Lock, Media Session and audio unlock.
 import { toast } from "./toast.js";
 
 function registerServiceWorker() {
@@ -57,7 +57,7 @@ function initOfflineBadge(badge) {
 
 let wakeLock = null;
 let playing = false;
-const awake = new Set(); // chi tiene acceso lo schermo: loop, metronomo, tuner
+const awake = new Set(); // who keeps the screen on: loop, metronome, tuner
 
 async function requestWakeLock() {
   try {
@@ -77,7 +77,7 @@ export function setKeepAwake(source, on) {
   else void wakeLock?.release();
 }
 
-/** Da chiamare a ogni play/stop. */
+/** To be called on every play/stop. */
 export function setPlaybackState(isPlaying) {
   if (isPlaying === playing) return;
   playing = isPlaying;
@@ -90,12 +90,12 @@ export function initPwa({ onPlay, onStop }) {
   initInstallButton(document.getElementById("installBtn"));
   initOfflineBadge(document.getElementById("offlineBadge"));
 
-  // Il wake lock viene perso quando la pagina va in background.
+  // The wake lock is lost when the page goes to the background.
   document.addEventListener("visibilitychange", () => {
     if (awake.size && document.visibilityState === "visible") void requestWakeLock();
   });
 
-  // iOS richiede che l'audio parta da un gesto dell'utente.
+  // iOS requires audio to start from a user gesture.
   window.addEventListener("pointerdown", () => { void window.Tone?.start(); }, { once: true });
 
   if (navigator.mediaSession && window.MediaMetadata) {

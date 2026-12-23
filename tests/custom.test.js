@@ -10,7 +10,7 @@ const memory = () => {
   return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)) };
 };
 
-test("salva, usa ed elimina uno stile personale", () => {
+test("saves, uses and deletes a custom style", () => {
   const storage = memory();
   const draft = draftFrom("rock");
   draft.drums.A = { kick: "?".repeat(16) };
@@ -32,7 +32,7 @@ test("salva, usa ed elimina uno stile personale", () => {
   assert.equal(getStyle(saved.id).id, "rock");
 });
 
-test("dati non validi vengono rifiutati o ripuliti", () => {
+test("invalid data is rejected or cleaned up", () => {
   assert.throws(() => normalizeStyle({ name: "x" }));
   assert.throws(() => normalizeStyle({ drums: {}, grid: 7, meter: "4/4" }));
   const style = normalizeStyle({

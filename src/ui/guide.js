@@ -1,4 +1,4 @@
-// Guida in-app: è il README, così resta allineata alla pagina su GitHub.
+// In-app guide: it is the README, so it stays in step with the GitHub page.
 import { renderMarkdown } from "./markdown.js";
 
 export function initGuide() {

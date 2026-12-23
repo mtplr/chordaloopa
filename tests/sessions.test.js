@@ -9,7 +9,7 @@ const memory = () => {
 };
 const memoryStore = () => localStore(memory());
 
-test("salva, esporta, importa ed elimina", async () => {
+test("saves, exports, imports and deletes", async () => {
   const a = memoryStore();
   const saved = await addSession(a, "Blues", { progression: "| C7 | F7 |", bpm: "120" });
   const b = memoryStore();
@@ -22,7 +22,7 @@ test("salva, esporta, importa ed elimina", async () => {
   await assert.rejects(importSessions(b, "nope"));
 });
 
-test("spazio esaurito: non entra nessuna sessione e il messaggio lo dice", async () => {
+test("out of space: no session gets in and the message says so", async () => {
   const storage = memory();
   const store = localStore(storage);
   await addSession(store, "Prima", { progression: "| C |" });
@@ -34,7 +34,7 @@ test("spazio esaurito: non entra nessuna sessione e il messaggio lo dice", async
   assert.deepEqual((await readSessions(store)).map((s) => s.name), ["Prima"]);
 });
 
-test("le vecchie sessioni passano nel nuovo store e la chiave storica sparisce", async () => {
+test("old sessions move to the new store and the historical key disappears", async () => {
   const legacy = memory();
   await addSession(localStore(legacy), "Vecchia", { progression: "| C |" });
   const store = memoryStore();
@@ -45,7 +45,7 @@ test("le vecchie sessioni passano nel nuovo store e la chiave storica sparisce",
   assert.equal(legacy.getItem(SESSIONS_KEY), null);
 });
 
-test("se la migrazione fallisce la chiave storica resta", async () => {
+test("if the migration fails the historical key stays", async () => {
   const legacy = memory();
   await addSession(localStore(legacy), "Vecchia", { progression: "| C |" });
   const broken = { get: async () => null, update: async () => { throw new Error("boom"); } };
@@ -53,7 +53,7 @@ test("se la migrazione fallisce la chiave storica resta", async () => {
   assert.notEqual(legacy.getItem(SESSIONS_KEY), null);
 });
 
-test("i link condivisi si rileggono", () => {
+test("shared links are read back", () => {
   const settings = normalizeSettings({ progression: "| Am | G7 |", bpm: "133", bassNote: false, formRepeats: "3", playTranspose: "-2" });
   assert.equal(settings.chart, "| Am | G7 |");
   assert.deepEqual(settingsFromQuery(`?${settingsToParams(settings)}`), settings);
