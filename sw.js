@@ -209,7 +209,6 @@ const APP_SHELL = [
   "vendor/samples/salamander/Fs3.mp3",
   "vendor/samples/salamander/Fs4.mp3",
   "vendor/samples/salamander/Fs5.mp3",
-  "vendor/samples/tree.txt",
 ];
 
 self.addEventListener("install", (event) => {
