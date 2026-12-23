@@ -2,6 +2,7 @@
 import { addSession, addSessions, deleteSession, exportSessions, importSessions, readSessions, setSessionFolder } from "../storage/sessions.js";
 import { BUILTIN_SONGS, songSettings } from "../storage/songs.js";
 import { exportIReal, parseIReal } from "../storage/ireal.js";
+import { parseChordSheet } from "../storage/chordsheet.js";
 import { copyText } from "./clipboard.js";
 import { initSetlists } from "./setlists.js";
 import { getStyle } from "../styles/index.js";
@@ -29,7 +30,9 @@ export function initLibrary({ getSettings, loadSettings, download, playSetlist, 
   const search = document.getElementById("sessionSearch");
   const irealFile = document.getElementById("irealFile");
   const irealLink = document.getElementById("irealLink");
-  const irealNotes = document.getElementById("irealNotes");
+  const importNotes = document.getElementById("importNotes");
+  const sheetTitle = document.getElementById("sheetTitle");
+  const sheetText = document.getElementById("sheetText");
   const folderFilter = document.getElementById("folderFilter");
 
   const opened = openSessionStore();
@@ -54,21 +57,24 @@ export function initLibrary({ getSettings, loadSettings, download, playSetlist, 
   // Dopo un import grosso chiede al browser di non cancellare i dati se lo spazio scarseggia.
   const keepData = () => navigator.storage?.persist?.().catch(() => {});
 
-  async function importIReal(text) {
+  /** Shared by the iReal Pro and the chord sheet imports; `parse` returns {songs, warnings}. */
+  async function importSongs(parse, source, clearInputs) {
     try {
-      const { songs, warnings } = parseIReal(text);
+      const { songs, warnings } = parse();
       const current = getSettings();
       const count = await addSessions(await opened, songs.map((item) => ({ name: item.name, settings: songSettings(item, current) })));
-      irealLink.value = "";
+      clearInputs();
       search.value = "";
       await refresh();
       keepData();
-      irealNotes.textContent = warnings.length ? `Check by ear: ${warnings.join("; ")}.` : "";
-      toast(`Imported ${count} song${count === 1 ? "" : "s"} from iReal Pro ✓`);
+      importNotes.textContent = warnings.length ? `Check by ear: ${warnings.join("; ")}.` : "";
+      toast(`Imported ${count} song${count === 1 ? "" : "s"} from ${source} ✓`);
     } catch (error) {
       fail(error);
     }
   }
+
+  const importIReal = (text) => importSongs(() => parseIReal(text), "iReal Pro", () => { irealLink.value = ""; });
 
   function row(title, meta, buttons) {
     const item = document.createElement("li");
@@ -175,7 +181,7 @@ export function initLibrary({ getSettings, loadSettings, download, playSetlist, 
 
   function open() {
     search.value = "";
-    irealNotes.textContent = "";
+    importNotes.textContent = "";
     renderSongs();
     render();
     dialog.showModal();
@@ -213,6 +219,17 @@ export function initLibrary({ getSettings, loadSettings, download, playSetlist, 
     event.preventDefault();
     if (irealLink.value.trim()) importIReal(irealLink.value);
     else irealLink.focus();
+  });
+  document.getElementById("sheetForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!sheetText.value.trim()) {
+      sheetText.focus();
+      return;
+    }
+    void importSongs(() => parseChordSheet(sheetText.value, { title: sheetTitle.value }), "the chord sheet", () => {
+      sheetText.value = "";
+      sheetTitle.value = "";
+    });
   });
   document.getElementById("libraryExport").addEventListener("click", async () => {
     try {

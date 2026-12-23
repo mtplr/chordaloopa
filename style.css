@@ -1261,6 +1261,16 @@ textarea.invalid {
   min-width: 0;
 }
 
+.sheet-form {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.sheet-form input {
+  flex: none;
+  width: 100%;
+}
+
 #libraryList {
   list-style: none;
   margin: 0 0 16px;
